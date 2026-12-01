@@ -294,6 +294,12 @@
     "impact": "Low"
   },
   {
+    "title": "GDT Price Index",
+    "country": "NZD",
+    "date": "2026-12-01T09:13:00-05:00",
+    "impact": "Low"
+  },
+  {
     "title": "Manufacturing PMI",
     "country": "CAD",
     "date": "2026-12-01T09:30:00-05:00",
@@ -338,19 +344,13 @@
   {
     "title": "RCM/TIPP Economic Optimism",
     "country": "USD",
-    "date": "2026-12-01T10:10:00-05:00",
+    "date": "2026-12-01T10:02:00-05:00",
     "impact": "Low"
   },
   {
     "title": "Omdia Total Vehicle Sales",
     "country": "USD",
     "date": "2026-12-01T10:15:00-05:00",
-    "impact": "Low"
-  },
-  {
-    "title": "GDT Price Index",
-    "country": "NZD",
-    "date": "2026-12-01T10:50:00-05:00",
     "impact": "Low"
   },
   {
