@@ -324,6 +324,12 @@
     "impact": "Medium"
   },
   {
+    "title": "MPC Member Breeden Speaks",
+    "country": "GBP",
+    "date": "2026-12-09T05:00:00-05:00",
+    "impact": "Low"
+  },
+  {
     "title": "BOC Rate Statement",
     "country": "CAD",
     "date": "2026-12-09T09:45:00-05:00",
@@ -510,6 +516,12 @@
     "impact": "Low"
   },
   {
+    "title": "Mid-Year Economic and Fiscal Outlook",
+    "country": "AUD",
+    "date": "2026-12-10T19:03:00-05:00",
+    "impact": "Low"
+  },
+  {
     "title": "GDP m/m",
     "country": "GBP",
     "date": "2026-12-11T02:00:00-05:00",
@@ -573,12 +585,6 @@
     "title": "ECOFIN Meetings",
     "country": "EUR",
     "date": "2026-12-11T05:15:00-05:00",
-    "impact": "Low"
-  },
-  {
-    "title": "Italian 10-y Bond Auction",
-    "country": "EUR",
-    "date": "2026-12-11T05:33:00-05:00",
     "impact": "Low"
   },
   {
