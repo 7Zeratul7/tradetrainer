@@ -1,0 +1,51 @@
+# The market board: every 15 minutes, reads prices for the app's markets and
+# says per market and timeframe whether the chart is in a trend, in a range or
+# unclear (scripts/board.js). The result is board.json on the board-data
+# branch, which holds only that one file and one commit, so main's history
+# stays clean. The app reads it from there.
+name: Market board
+
+on:
+  schedule:
+    - cron: "3-59/15 * * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/board.yml"
+      - "scripts/board.js"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: board
+  cancel-in-progress: false
+
+jobs:
+  board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Read the charts
+        run: |
+          set -euo pipefail
+          mkdir out
+          node scripts/board.js > out/board.json
+          jq -e '.at and (.m | length == 8)' out/board.json > /dev/null
+          echo "bytes: $(wc -c < out/board.json)"
+      - name: Publish to the board-data branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd out
+          git init -q -b board-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add board.json
+          git commit -q -m "Market board"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" board-data
