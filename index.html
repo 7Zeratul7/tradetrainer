@@ -730,6 +730,10 @@
   #hbMini{width:100%;height:150px;display:block;background:#0B0E13;border-radius:8px}
   body.athome .rank,body.athome .xpwrap{display:none}body.athome nav{margin-left:auto}
   @media(max-width:620px){nav button[data-view="home"],#trainBtn{font-size:11px;padding:6px 7px}nav button[data-view="home"]::after,#trainBtn::after{content:none}}
+  .hmct{margin-top:8px}.ctl{display:block;font-size:11.5px;color:var(--muted);margin-top:8px}.ctl .btin{margin-top:3px;font-size:16px;padding:9px 8px}
+  .ctlog{margin-top:10px;font-size:13px;line-height:1.5}.ctlog.bad{color:var(--dn)}.ctres{margin-top:10px;font-size:14px;line-height:1.6}
+  .cttab{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}.cttab th,.cttab td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}.cttab th{color:var(--muted);font-weight:500}
+  .ctraw{margin-top:8px;font-size:12.5px}.ctraw summary{cursor:pointer;color:var(--amber)}.ctraw pre{white-space:pre-wrap;word-break:break-all;font-size:11px;max-height:220px;overflow:auto}
 </style>
 </head>
 <body>
@@ -845,7 +849,7 @@ var SYNC = (function () {
   var CFG = "tt_sync", MT = "tt_syncm", META = "_meta.json", API = "https://api.github.com";
   var DESC = "Trade Trainer sync (made by the app, do not edit)";
   /* device-only keys stay here: the token itself, the news cache, and the voice (voices differ per device) */
-  var LOCAL = { "tt_news": 1, "tt.prefs.v1": 1 };
+  var LOCAL = { "tt_news": 1, "tt.prefs.v1": 1, "tt_ctr": 1 };   /* tt_ctr holds the cTrader keys: this device only */
   function synced(k) { return typeof k === "string" && /^tt[_.]/.test(k) && k.indexOf("tt_sync") !== 0 && !LOCAL[k]; }
   function jget(k, d) { try { var v = JSON.parse(rawGet.call(LS, k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
   function jset(k, v) { try { rawSet.call(LS, k, JSON.stringify(v)); } catch (e) { } }
@@ -1090,7 +1094,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.3.1", build: "2026-12-09", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.4.0", build: "2026-12-09", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19519,7 +19523,8 @@ var PROG = (function () {
       '<label>Risk per trade (%)<input class="btin" data-acc="risk" inputmode="decimal" value="' + esc(String(C.risk)) + '"></label>' +
       (C.cur === "EUR" ? '<label>EURUSD price now<input class="btin" data-acc="fx" inputmode="decimal" placeholder="' + (hmFx(C) > 0 ? "board: " + hmFx(C) : "from cTrader") + '" value="' + esc(String(C.fx || "")) + '"></label>' : '') +
       '</div><div class="mu hmsm">' + (C.cur === "EUR" ? 'Profit and loss on most markets is counted in dollars, so a euro account needs the EURUSD price to work out the size. Leave it empty to use the board\'s EURUSD price, or type the one from cTrader; on EURUSD itself the card uses your entry price. ' : '') +
-      '<button type="button" class="hmlink" data-a="accok">Done</button></div></div>';
+      '<button type="button" class="hmlink" data-a="accok">Done</button></div>' +
+      '<div class="mu hmsm hmct">' + (ctGet().last ? 'cTrader is connected (read only). ' : 'Rather not type the balance? ') + '<button type="button" class="hmlink" data-a="ct">' + (ctGet().last ? 'Read the balance again' : 'Connect cTrader (read only)') + '</button></div></div>';
   }
   /** the card's output: everything that changes while you type */
   function hmOutHtml(H, C) {
@@ -19655,6 +19660,7 @@ var PROG = (function () {
       else if (D.a === "info") H.info = !H.info;
       else if (D.a === "pic") H.pic = !H.pic;
       else if (D.a === "acc") H.accOpen = true;
+      else if (D.a === "ct") { ctShow(ctGet().last ? "run" : ""); return; }
       else if (D.a === "accok") { H.accOpen = false; H.accSeen = true; }
       else if (D.a === "clear") { H.entry = H.stop = H.top = H.bot = ""; H.sug = 0; }
       else if (D.a === "took" || D.a === "skip") {
@@ -19697,6 +19703,182 @@ var PROG = (function () {
   }
   $("trainBtn").addEventListener("click", showTraining);
 
+  /* ---------------- cTrader connection (read only) ----------------
+     Reads the account over the cTrader Open API with the "accounts" scope:
+     the balance and the contract details of each market. It cannot place,
+     change or close an order. Everything is kept on this device only. */
+  var CT_KEY = "tt_ctr";
+  var CT_HOST = { live: "wss://live.ctraderapi.com:5036", demo: "wss://demo.ctraderapi.com:5036" };
+  var CT_NAMES = { XAUUSD: ["XAUUSD"], NQ: ["NAS100", "USTEC", "US100"], ES: ["US500", "SPX500"], GER40: ["GER40", "DE40"], EURUSD: ["EURUSD"],
+    USDJPY: ["USDJPY"], CL: ["SpotCrude", "XTIUSD", "USOIL", "WTI", "SpotBrent", "XBRUSD", "UKOIL"], BTCUSD: ["BTCUSD"] };
+  function ctGet() { try { return JSON.parse(localStorage.getItem(CT_KEY)) || {}; } catch (e) { return {}; } }
+  function ctPut(S) { try { localStorage.setItem(CT_KEY, JSON.stringify(S)); } catch (e) {} }
+  function ctRedirect() { return location.origin + location.pathname; }
+  /** one connection: the app is identified first, then the caller asks its questions */
+  function ctOpen(host, S, onReady, fail) {
+    var ws, n = 0, wait = {}, dead = false, hb = 0, to = 0;
+    var api = {
+      req: function (type, payload, cb) { var id = "m" + (++n); wait[id] = cb; ws.send(JSON.stringify({ clientMsgId: id, payloadType: type, payload: payload })); },
+      close: function () { dead = true; clearInterval(hb); clearTimeout(to); try { ws.close(); } catch (e) {} }
+    };
+    var stop = function (msg, code) { if (dead) return; api.close(); fail(msg, code); };
+    try { ws = new WebSocket((window.TT_CT_HOST || CT_HOST)[host]); } catch (e) { fail("This browser could not open a connection to cTrader."); return; }
+    to = setTimeout(function () { stop("No answer from cTrader within 20 seconds."); }, 20000);
+    ws.onopen = function () {
+      hb = setInterval(function () { try { ws.send(JSON.stringify({ payloadType: 51, payload: {} })); } catch (e) {} }, 10000);
+      api.req(2100, { clientId: S.id, clientSecret: S.secret }, function () { onReady(api); });
+    };
+    ws.onmessage = function (ev) {
+      var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (!m || m.payloadType === 51) return;
+      var p = m.payload || {};
+      if (m.payloadType === 2142 || m.payloadType === 50) { stop("cTrader says: " + (p.description || p.errorCode || "an error without a text") + (p.errorCode && p.description ? " (" + p.errorCode + ")" : ""), String(p.errorCode || "")); return; }
+      var cb = wait[m.clientMsgId]; if (cb) { delete wait[m.clientMsgId]; cb(p); }
+    };
+    ws.onerror = function () { stop("Could not reach cTrader from this browser."); };
+    ws.onclose = function () { stop("cTrader closed the connection before it was done."); };
+  }
+  /** swap an expired access token for a new one */
+  function ctRefresh(done) {
+    var S = ctGet();
+    ctOpen("live", S, function (api) {
+      api.req(2173, { refreshToken: S.refresh }, function (r) {
+        api.close();
+        if (!r.accessToken) return done("cTrader gave no new token. Sign in again.");
+        S.token = r.accessToken; if (r.refreshToken) S.refresh = r.refreshToken; S.exp = Date.now() + (+r.expiresIn || 0) * 1000; ctPut(S); done(null);
+      });
+    }, function (msg) { done(msg); });
+  }
+  function ctFindSym(list, names) {
+    var i, j, up = list.map(function (s) { return String(s.symbolName || "").toUpperCase(); });
+    for (j = 0; j < names.length; j++) { i = up.indexOf(names[j].toUpperCase()); if (i >= 0) return list[i]; }
+    for (j = 0; j < names.length; j++) for (i = 0; i < up.length; i++) if (up[i].indexOf(names[j].toUpperCase()) === 0 && list[i].enabled !== false) return list[i];
+    return null;
+  }
+  /** the whole read: accounts, balance, currency, contract details. done(err, result) */
+  function ctRun(say, done, retried) {
+    var S = ctGet();
+    if (!(S.id && S.secret)) return done("Fill in the client ID and the client secret first.");
+    if (!S.token) return done("There is no access token yet. Press Sign in with cTrader, or paste a token.");
+    var fail = function (msg, code) {
+      if (!retried && S.refresh && /TOKEN/.test(code || "")) { say("The access token is no longer valid. Asking cTrader for a new one."); ctRefresh(function (err) { if (err) done(err); else ctRun(say, done, true); }); return; }
+      done(msg);
+    };
+    var go = function (host) {
+      say("Connecting to cTrader (" + host + ").");
+      ctOpen(host, S, function (api) {
+        say("cTrader accepts the app.");
+        api.req(2149, { accessToken: S.token }, function (r) {
+          var list = r.ctidTraderAccount || [], a = null, i;
+          if (!list.length) { api.close(); return done("The token is valid, but it gives access to no trading account. Sign in again and tick your Pepperstone account."); }
+          for (i = 0; i < list.length; i++) if (String(list[i].ctidTraderAccountId) === String(S.acct)) a = list[i];
+          if (!a) for (i = 0; i < list.length; i++) if (list[i].isLive) { a = list[i]; break; }
+          a = a || list[0];
+          if (!!a.isLive !== (host === "live")) { api.close(); return go(a.isLive ? "live" : "demo"); }
+          var id = +a.ctidTraderAccountId, R = { t: Date.now(), acct: id, live: !!a.isLive, login: a.traderLogin || "", broker: a.brokerTitleShort || "", n: list.length, syms: {} };
+          say("Account " + (R.login || id) + (R.broker ? " at " + R.broker : "") + " found (" + (R.live ? "live" : "demo") + ").");
+          api.req(2102, { ctidTraderAccountId: id, accessToken: S.token }, function () {
+            api.req(2121, { ctidTraderAccountId: id }, function (t) {
+              var tr = t.trader || {}, md = tr.moneyDigits == null ? 2 : +tr.moneyDigits;
+              R.bal = +tr.balance / Math.pow(10, md);
+              say("Balance read.");
+              api.req(2112, { ctidTraderAccountId: id }, function (as) {
+                (as.asset || []).forEach(function (x) { if (String(x.assetId) === String(tr.depositAssetId)) R.cur = x.name; });
+                api.req(2114, { ctidTraderAccountId: id }, function (sl) {
+                  var all = sl.symbol || [], ids = [], by = {};
+                  Object.keys(CT_NAMES).forEach(function (mk) { var s = ctFindSym(all, CT_NAMES[mk]); if (s) { ids.push(+s.symbolId); by[s.symbolId] = [mk, s.symbolName]; } });
+                  R.total = all.length;
+                  if (!ids.length) { api.close(); return done(null, R); }
+                  api.req(2116, { ctidTraderAccountId: id, symbolId: ids }, function (sd) {
+                    (sd.symbol || []).forEach(function (s) {
+                      var b = by[s.symbolId]; if (!b) return;
+                      var lot = +s.lotSize / 100;
+                      R.syms[b[0]] = { name: b[1], lot: lot, min: lot > 0 ? +s.minVolume / 100 / lot : 0, step: lot > 0 ? +s.stepVolume / 100 / lot : 0, digits: s.digits, pip: s.pipPosition,
+                        raw: { commissionType: s.commissionType, commission: s.commission, preciseTradingCommissionRate: s.preciseTradingCommissionRate, minCommission: s.minCommission, preciseMinCommission: s.preciseMinCommission,
+                          minCommissionType: s.minCommissionType, minCommissionAsset: s.minCommissionAsset, swapLong: s.swapLong, swapShort: s.swapShort, swapCalculationType: s.swapCalculationType, swapRollover3Days: s.swapRollover3Days,
+                          measurementUnits: s.measurementUnits, lotSize: s.lotSize, minVolume: s.minVolume, stepVolume: s.stepVolume } };
+                    });
+                    api.close(); done(null, R);
+                  });
+                });
+              });
+            });
+          });
+        });
+      }, fail);
+    };
+    go(S.host === "demo" ? "demo" : "live");
+  }
+  function ctNum(x) { return isFinite(x) ? String(+(+x).toFixed(4)) : "?"; }
+  function ctResultHtml(R) {
+    if (!R) return "";
+    var o = ['<div class="ctres"><b class="up">Connected.</b> Read ' + new Date(R.t).toLocaleString() + ', straight from your account.<br>Account <b>' + esc(String(R.login || R.acct)) + '</b>' + (R.broker ? ' at <b>' + esc(R.broker) + '</b>' : '') + ' (' + (R.live ? "live" : "demo") + ')' +
+      (R.n > 1 ? ', one of ' + R.n + ' accounts on this sign-in' : '') + '.<br>Balance <b>' + esc(String(R.cur || "")) + ' ' + (isFinite(R.bal) ? R.bal.toFixed(2) : "?") + '</b> ' +
+      (isFinite(R.bal) && R.bal > 0 ? '<button type="button" class="hmlink" id="ctUse">Use this balance</button>' : '') + '</div>'];
+    var rows = Object.keys(CT_NAMES).map(function (mk) {
+      var s = R.syms[mk];
+      return '<tr><td>' + esc(HM_NAME[mk] || mk) + '</td>' + (s ? '<td>' + esc(s.name) + '</td><td>' + ctNum(s.lot) + ' ' + esc(String(s.raw.measurementUnits || "units")) + '</td><td>' + ctNum(s.min) + ' lots</td>' : '<td colspan="3" class="mu">not found under the names the app tried</td>') + '</tr>';
+    });
+    o.push('<table class="cttab"><tr><th>Market</th><th>Name at the broker</th><th>1 lot is</th><th>Smallest size</th></tr>' + rows.join("") + '</table>' +
+      '<div class="mu hmsm">These are from your account, not estimates. The order card does not use them yet: send a screenshot of this box (with the raw figures open) and the next version takes the lot sizes, the commission and the swap from here.</div>' +
+      '<details class="ctraw"><summary>Raw figures</summary><pre>' + esc(JSON.stringify(R.syms, null, 1)) + '</pre></details>');
+    return o.join("");
+  }
+  function ctShow(note) {
+    var S = ctGet(), exp = S.exp ? Math.round((S.exp - Date.now()) / 864e5) : null;
+    modal('<h2>cTrader connection</h2>' +
+      '<p>Reads your Pepperstone account: the balance and, per market, what one lot is and the smallest size. <b>It only reads.</b> The permission is "account info", so the app cannot place, change or close an order.</p>' +
+      '<p class="mu hmsm">Where to find these: openapi.ctrader.com, your application, <b>Credentials</b> shows the client ID and the secret. They stay on this device only and are not part of the sync, so type them once per device. Never share the secret in a chat.</p>' +
+      '<label class="ctl">Client ID<input class="btin" id="ctId" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(S.id || "") + '"></label>' +
+      '<label class="ctl">Client secret<input class="btin" id="ctSecret" type="password" autocomplete="off" value="' + esc(S.secret || "") + '"></label>' +
+      '<div class="row" style="margin:10px 0"><button class="btn" id="ctIn">Sign in with cTrader</button></div>' +
+      '<details class="ctraw"' + (S.token ? '' : ' open') + '><summary>Or paste an access token' + (S.token ? ' (one is saved' + (exp != null ? ', about ' + Math.max(0, exp) + ' days left' : '') + ')' : '') + '</summary>' +
+      '<p class="mu hmsm">On the same page, <b>Sandbox</b> or <b>Playground</b> gives a token. Choose the permission "Account info" and tick your account.</p>' +
+      '<label class="ctl">Access token<input class="btin" id="ctTok" type="password" autocomplete="off" value="' + esc(S.token || "") + '"></label>' +
+      '<label class="ctl">Refresh token (optional)<input class="btin" id="ctRef" type="password" autocomplete="off" value="' + esc(S.refresh || "") + '"></label></details>' +
+      '<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn" id="ctTest">Test the connection</button><button class="btn ghost" id="ctDel">Forget everything</button><button class="btn ghost" id="ctClose">Close</button></div>' +
+      '<div id="ctLog" class="ctlog">' + (note ? esc(note) : '') + '</div><div id="ctOut">' + ctResultHtml(S.last) + '</div>');
+    var keep = function () { var T = ctGet(), tk = $("ctTok").value.trim(); T.id = $("ctId").value.trim(); T.secret = $("ctSecret").value.trim();
+      if (tk !== (T.token || "")) { T.token = tk; T.exp = 0; } T.refresh = $("ctRef").value.trim(); ctPut(T); return T; };
+    var wireUse = function () { var u = $("ctUse"); if (u) u.onclick = function () { var T = ctGet().last, C = hmAcc(); if (!T) return; C.bal = Math.round(T.bal * 100) / 100; if (T.cur === "EUR" || T.cur === "USD") C.cur = T.cur; learnSave(); toast("Balance set to " + C.bal); closeModal(); paintHome(); }; };
+    wireUse();
+    $("ctClose").onclick = function () { keep(); closeModal(); };
+    $("ctDel").onclick = function () { try { localStorage.removeItem(CT_KEY); } catch (e) {} ctShow("Removed from this device."); };
+    $("ctIn").onclick = function () {
+      var T = keep(); if (!T.id || !T.secret) { $("ctLog").textContent = "Fill in the client ID and the client secret first."; return; }
+      T.pending = Date.now(); ctPut(T);
+      location.href = "https://id.ctrader.com/my/settings/openapi/grantingaccess/?client_id=" + encodeURIComponent(T.id) + "&redirect_uri=" + encodeURIComponent(ctRedirect()) + "&scope=accounts&product=web";
+    };
+    $("ctTest").onclick = function () {
+      keep(); var log = $("ctLog"), lines = [], btn = $("ctTest"); btn.disabled = true; $("ctOut").innerHTML = "";
+      var say = function (m) { lines.push(m); if ($("ctLog") === log) log.innerHTML = lines.map(esc).join("<br>"); };
+      ctRun(say, function (err, R) {
+        btn.disabled = false;
+        if (err) { say("Not connected. " + err); if ($("ctLog") === log) log.classList.add("bad"); return; }
+        var T = ctGet(); T.last = R; T.acct = R.acct; T.host = R.live ? "live" : "demo"; ctPut(T);
+        if ($("ctLog") === log) { log.classList.remove("bad"); log.innerHTML = ""; $("ctOut").innerHTML = ctResultHtml(R); wireUse(); }
+      });
+    };
+    if (note === "run") { $("ctLog").textContent = ""; $("ctTest").onclick(); }
+  }
+  /** back from the cTrader sign-in page: the address carries a one-time code, swapped here for a token */
+  function ctBoot() {
+    var m = /[?&]code=([^&#]+)/.exec(location.search), S = ctGet();
+    if (!m || !S.pending) return;
+    var code = decodeURIComponent(m[1]), red = ctRedirect();
+    delete S.pending; ctPut(S);
+    try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
+    var bad = function () { ctShow("The sign-in worked, but this browser was not allowed to collect the token. Use \"Or paste an access token\" below instead."); };
+    if (!window.fetch) return bad();
+    fetch((window.TT_CT_TOKEN_URL || "https://openapi.ctrader.com/apps/token") + "?grant_type=authorization_code&code=" + encodeURIComponent(code) + "&redirect_uri=" + encodeURIComponent(red) +
+      "&client_id=" + encodeURIComponent(S.id || "") + "&client_secret=" + encodeURIComponent(S.secret || ""), { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.accessToken) { ctShow("cTrader did not give a token: " + ((j && (j.description || j.errorCode)) || "no reason given") + ". Try Sign in again, or paste a token."); return; }
+        var T = ctGet(); T.token = j.accessToken; T.refresh = j.refreshToken || ""; T.exp = Date.now() + (+j.expiresIn || 0) * 1000; ctPut(T); ctShow("run");
+      }).catch(bad);
+  }
+
   /* ---------------- boot ---------------- */
   $("verTag").textContent = "v" + APP.version;
   document.title = "TRADE TRAINER v" + APP.version + " \u2014 Cadet to Master";
@@ -19705,7 +19887,8 @@ var PROG = (function () {
   if (/^#learn/.test(location.hash)) {
     var lid = location.hash.split("/")[1];
     setView("learn"); if (lid && LCH_BY[lid]) paintLearn(lid);
-  } else setView("home");   /* straight to the trading screen; "how it works" opens only from Help */
+  } else setView("home");
+  ctBoot();   /* straight to the trading screen; "how it works" opens only from Help */
   window.addEventListener("resize", function () { chD.render(); chP.render(); if (BT.ch) { chB.render(); drawCurve(); } });
   /* the toolbars rebuild their innerHTML on every render, which is fine — the
      listener stays on the same element, only its content and width change */
