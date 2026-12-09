@@ -1089,7 +1089,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.2.0", build: "2026-12-09", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.3.0", build: "2026-12-09", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -13119,7 +13119,7 @@ var PROG = (function () {
         lp("The stop comes from the chart. The size comes from the stop. <b>The wider the stop, the smaller the position</b>, because the same money at risk is spread over more pips. And since you pay spread and commission per lot, a smaller position pays less: a wide stop makes the costs a <i>smaller</i> share of the trade, not a bigger one.") +
         lfigs([lfig("stops", "Standard stop", "<b>A close stop</b>, just beyond the signal bar: few pips, so the same money buys <b>more lots</b>. It is also hit more easily."),
           lfig("stops", "Structural stop", "<b>A wide stop</b>, beyond the whole pullback: more pips, so the same money buys <b>fewer lots</b>. Same money at risk, smaller position.")]) +
-        lp("The same $50 at risk on EURUSD, with your FxPro figures:") +
+        lp("The same $50 at risk on EURUSD, with the figures of your old FxPro account (a worked example; your current broker can differ):") +
         ltodayExample() +
         lp("Two things to notice. The lots are <b>rounded down</b> to 0.01, so the money at risk ends a little under $50: at 30 pips, 0.16 lots risks $48, not $50. And at 10 pips the costs eat about a tenth of every trade; at 30 pips about a thirtieth. What the wide stop costs you is not fees but distance: the target is also three times further away. " + lgo("cminimum", "The smallest stop and the smallest target")) +
         lp("Fill in your trade below. It gives the size, the costs in money and in R, and says which figures come from your own broker screen and which are still estimates.") +
@@ -14955,7 +14955,9 @@ var PROG = (function () {
   function ltcState() {
     var C = LSt.tcalc || (LSt.tcalc = {});
     C.bal = C.bal || 10000; C.risk = C.risk || 0.5; C.mk = C.mk || "EURUSD"; C.stopU = C.stopU || {}; C.rr = C.rr || 1.5;
-    C.acc = C.acc && COST_PRE[C.acc] && C.acc !== "off" ? C.acc : (COST_PRE.fxpro ? "fxpro" : "raw"); C.adv = !!C.adv;
+    if (C.acc === "fxpro" && !C.movedBroker) C.acc = "pepper";   /* the FxPro account is closed: move once to the current broker */
+    C.movedBroker = 1;
+    C.acc = C.acc && COST_PRE[C.acc] && C.acc !== "off" ? C.acc : (COST_PRE.pepper ? "pepper" : "raw"); C.adv = !!C.adv;
     return C;
   }
   /** the size for one stop distance, in one line: lots, the money at risk, the costs and where each figure comes from */
@@ -16309,7 +16311,7 @@ var PROG = (function () {
        in the row of broker accounts; est names the figures that are not from the
        broker's own screen yet ("spread", or "both"). Another broker (FTMO...) is
        one more entry like this. */
-    fxpro: { n: "FxPro", broker: true, src: "FxPro cTrader, symbol information, 11 Oct 2026",
+    fxpro: { n: "FxPro (old account)", broker: true, src: "FxPro cTrader, symbol information, 11 Oct 2026",
       d: "Your FxPro cTrader account: commission $35 per million traded on FX and gold, none on indices and oil. The spreads marked as estimates still need to be checked in cTrader when the market is open.",
       v: { EURUSD: [0.3, 7.84], USDJPY: [0.3, 7], XAUUSD: [0.15, 28], NQ: [1.5, 0], ES: [0.5, 0], GER40: [1.2, 0],
         CL: [0.03, 0], BTCUSD: [25, 0], GBPUSD: [0.4, 9.31], GBPJPY: [0.9, 9.31] },
@@ -16318,6 +16320,13 @@ var PROG = (function () {
         EURUSD: "$35 per million: 1 lot (€100,000 ≈ $112,000) is about $3.92 a side, $7.84 round trip.",
         USDJPY: "$35 per million: 1 lot ($100,000) is $3.50 a side, $7 round trip.",
         CL: "Brent: no commission; the spread of about 0.03 was read off your screen." } },
+    /* Pepperstone: the user's broker since December 2026. Nothing has been read off its screen yet, so every
+       figure is the typical raw-account one and is marked as an estimate until the symbol information is shared. */
+    pepper: { n: "Pepperstone", broker: true, src: "no figures from your screen yet",
+      d: "Your Pepperstone account. Nothing here is from your screen yet: every spread and commission is a typical raw-account figure, marked as an estimate, until cTrader's symbol information for each market has been checked.",
+      v: { XAUUSD: [0.12, 7], NQ: [1.2, 0], ES: [0.5, 0], GER40: [1.2, 0], EURUSD: [0.2, 7],
+        USDJPY: [0.3, 7], CL: [0.03, 0], BTCUSD: [25, 0], GBPUSD: [0.4, 7], GBPJPY: [0.9, 7] },
+      est: { XAUUSD: "both", NQ: "both", ES: "both", GER40: "both", EURUSD: "both", USDJPY: "both", CL: "both", BTCUSD: "both", GBPUSD: "both", GBPJPY: "both" } },
     own: { n: "My broker", d: "Your own figures, typed in per market." },
     off: { n: "Off", d: "No costs at all: how the app traded before. Flattering." }
   };
@@ -19313,7 +19322,7 @@ var PROG = (function () {
     x: "<b>Unclear.</b> Overlapping bars with long tails around a flat EMA, or you cannot say in one sentence what the market is doing. There is nothing to trade on this chart. Go to the next market or the next timeframe: one of them is nearly always clearer."
   };
   /* contract sizes that were never read off the broker's screen */
-  var HM_UNSURE = { NQ: 1, ES: 1, GER40: 1, CL: 1, BTCUSD: 1 };
+  var HM_UNSURE = { XAUUSD: 1, NQ: 1, ES: 1, GER40: 1, CL: 1, BTCUSD: 1 };
   function hmNum(v) { var x = parseFloat(String(v == null ? "" : v).replace(",", ".")); return isFinite(x) ? x : NaN; }
   function hmState() {
     var H = LSt.home || (LSt.home = {});
@@ -19347,9 +19356,9 @@ var PROG = (function () {
     return "https://raw.githubusercontent.com/" + (m && repo ? m[1] + "/" + repo : "7Zeratul7/tradetrainer") + "/board-data/board.json";
   }
   function hbLoad(force) {
-    if (HB.busy || !window.fetch || (!force && Date.now() - HB.at < 240000)) return;
+    if (HB.busy || !window.fetch || (!force && Date.now() - HB.at < 120000)) return;
     HB.busy = true; HB.at = Date.now();
-    fetch(hbUrl() + "?t=" + Math.floor(Date.now() / 240000), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    fetch(hbUrl() + "?t=" + Math.floor(Date.now() / 120000), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) { if (!j || !j.m || !j.at) throw new Error("not a board"); HB.data = j; HB.err = ""; }, function (e) { HB.err = e.message || "no connection"; })
       .then(function () { HB.busy = false; if ($("view-home").classList.contains("on") && !document.querySelector("#homeBody input:focus")) paintHome(); });
   }
@@ -19418,7 +19427,7 @@ var PROG = (function () {
   }
   function hbHtml(H, C) {
     var B = HB.data, o = ['<div class="hmbox" id="hmBoard"><h5>Where is something to do? <button class="lgi' + (H.binfo ? " on" : "") + '" type="button" data-a="binfo" title="How to read the board">i</button></h5>'];
-    if (H.binfo) o.push('<div class="lginfo"><b>How to read it.</b> One row per market, one box per timeframe. <b class="up">\u25B2</b> trend up, <b class="dn">\u25BC</b> trend down, <b class="am">\u25AD</b> range, a dot is unclear. A bright border means something is happening <b>now</b>: a trend that is back at its EMA, or a range with price in its outer third. A faded, crossed box does not fit your account: 0.01 lots would already risk more than you allow. Tap a box to see its chart and to fill in the order card.<br><br>The board is a help for your eyes, not a signal. A job reads prices from Yahoo Finance every 15 minutes, so the board runs 15 to 30 minutes behind and its prices can differ a little from cTrader. It is fine for the 15-minute chart and up; there is no 5-minute column. Always check the chart in cTrader before you place anything.</div>');
+    if (H.binfo) o.push('<div class="lginfo"><b>How to read it.</b> One row per market, one box per timeframe. <b class="up">\u25B2</b> trend up, <b class="dn">\u25BC</b> trend down, <b class="am">\u25AD</b> range, a dot is unclear. A bright border means something is happening <b>now</b>: a trend that is back at its EMA, or a range with price in its outer third. A faded, crossed box does not fit your account: 0.01 lots would already risk more than you allow. Tap a box to see its chart and to fill in the order card.<br><br>The board is a help for your eyes, not a signal. A job reads prices from Yahoo Finance every 5 minutes, so the board runs 5 to 15 minutes behind and its prices can differ a little from cTrader. It is fine for the 15-minute chart and up; there is no 5-minute column. Always check the chart in cTrader before you place anything.</div>');
     if (!B) { o.push('<div class="hmneed">' + (HB.err ? 'The board could not be loaded (' + esc(HB.err) + '). You can still pick the market and the situation yourself below. <button type="button" class="hmlink" data-a="bload">Try again</button>' : 'Loading the board\u2026') + '</div></div>'); return o.join(""); }
     var age = Math.round((Date.now() / 1000 - B.at) / 60), now = [];
     o.push('<div class="hbgrid"><span></span>' + HB_TFS.map(function (t) { return '<span class="hbh">' + HB_TFN[t] + '</span>'; }).join(""));
@@ -19437,7 +19446,7 @@ var PROG = (function () {
     var sel = (H.bsel || "").split(":"), sc = sel.length === 2 ? hbCell(sel[0], sel[1]) : null;
     if (sc) o.push('<div class="hbwhy"><canvas id="hbMini"></canvas><div class="hmsm">' + hbWhy(sel[0], sel[1], sc, C) + '</div></div>');
     var d = new Date(B.at * 1000);
-    o.push('<div class="hmsm mu' + (age > 50 ? " am" : "") + '">Updated ' + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + (age > 50 ? " (" + (age >= 120 ? Math.round(age / 60) + " hours" : age + " minutes") + " ago: the board is behind)" : "") + ' \u00B7 prices from ' + esc(B.src || "a public feed") + ', not from your broker <button type="button" class="hmlink" data-a="bload">Refresh</button></div></div>');
+    o.push('<div class="hmsm mu' + (age > 25 ? " am" : "") + '">Updated ' + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + (age > 25 ? " (" + (age >= 120 ? Math.round(age / 60) + " hours" : age + " minutes") + " ago: the board is behind)" : "") + ' \u00B7 prices from ' + esc(B.src || "a public feed") + ', not from your broker <button type="button" class="hmlink" data-a="bload">Refresh</button></div></div>');
     return o.join("");
   }
   function hmLogged(ch) { return lglogGet().filter(function (x) { return x.took && x.ch === ch; }).length; }
