@@ -1,4 +1,4 @@
-# The market board: every 15 minutes, reads prices for the app's markets and
+# The market board: every 5 minutes, reads prices for the app's markets and
 # says per market and timeframe whether the chart is in a trend, in a range or
 # unclear (scripts/board.js). The result is board.json on the board-data
 # branch, which holds only that one file and one commit, so main's history
@@ -7,7 +7,7 @@ name: Market board
 
 on:
   schedule:
-    - cron: "3-59/15 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
   push:
     paths:

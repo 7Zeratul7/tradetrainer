@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* The market board: for every market and timeframe, is the chart in a trend,
-   in a range, or unclear? Run by .github/workflows/board.yml every 15 minutes;
+   in a range, or unclear? Run by .github/workflows/board.yml every 5 minutes;
    the app reads the result (board.json on the board-data branch).
 
    The prices come from Yahoo Finance's public chart feed, not from the broker,
