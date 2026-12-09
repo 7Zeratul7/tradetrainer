@@ -710,6 +710,7 @@
   .hmkv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:4px 0;border-top:1px solid var(--line)}
   .hmkv span{color:var(--muted)}.hmkv b{font-family:'IBM Plex Mono',monospace;white-space:nowrap}
   .hmneed{border:1px dashed var(--line);border-radius:10px;padding:12px;font-size:13.5px;line-height:1.5;color:var(--muted)}
+  .hmwarn.am{border-left-color:var(--amber);background:#241a08;color:#efe2c8}
   .hmwarn{border-left:3px solid var(--dn);background:#231311;padding:9px 11px;border-radius:0 9px 9px 0;margin:8px 0;font-size:13px;line-height:1.5;color:#ecd9d4}
   .hmsm{font-size:12.5px;line-height:1.5;margin-top:8px}.hmp{font-size:14px;line-height:1.6;margin-bottom:8px}
   .hmbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.hmbtns .btn{padding:12px 16px;font-size:14px}.hmbtns .primary{flex:1}
@@ -1089,7 +1090,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.3.0", build: "2026-12-09", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.3.1", build: "2026-12-09", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19370,7 +19371,7 @@ var PROG = (function () {
     if (!c || !(c.sd > 0) || !(C.bal > 0 && C.risk > 0) || HM_UNSURE[mk]) return null;   /* no verdict where the contract size is not from the broker's screen */
     var fx = C.cur === "USD" ? 1 : hmFx(C); if (!(fx > 0)) return null;
     var min = 0.01 * c.sd * hmPerMove(mk, c.px, fx) / fx;
-    return { ok: min <= C.bal * C.risk / 100 * 1.05, min: min };
+    return { ok: min <= C.bal * C.risk / 100 * 1.5, min: min };
   }
   function hbClosed(c, tf) { return tf !== "1440" && HB.data && HB.data.at - c.t > HB_SEC[tf] * 3 + 3600; }
   var HB_SYM = { tu: "\u25B2", td: "\u25BC", r: "\u25AD", x: "\u00B7" };
@@ -19427,7 +19428,7 @@ var PROG = (function () {
   }
   function hbHtml(H, C) {
     var B = HB.data, o = ['<div class="hmbox" id="hmBoard"><h5>Where is something to do? <button class="lgi' + (H.binfo ? " on" : "") + '" type="button" data-a="binfo" title="How to read the board">i</button></h5>'];
-    if (H.binfo) o.push('<div class="lginfo"><b>How to read it.</b> One row per market, one box per timeframe. <b class="up">\u25B2</b> trend up, <b class="dn">\u25BC</b> trend down, <b class="am">\u25AD</b> range, a dot is unclear. A bright border means something is happening <b>now</b>: a trend that is back at its EMA, or a range with price in its outer third. A faded, crossed box does not fit your account: 0.01 lots would already risk more than you allow. Tap a box to see its chart and to fill in the order card.<br><br>The board is a help for your eyes, not a signal. A job reads prices from Yahoo Finance every 5 minutes, so the board runs 5 to 15 minutes behind and its prices can differ a little from cTrader. It is fine for the 15-minute chart and up; there is no 5-minute column. Always check the chart in cTrader before you place anything.</div>');
+    if (H.binfo) o.push('<div class="lginfo"><b>How to read it.</b> One row per market, one box per timeframe. <b class="up">\u25B2</b> trend up, <b class="dn">\u25BC</b> trend down, <b class="am">\u25AD</b> range, a dot is unclear. A bright border means something is happening <b>now</b>: a trend that is back at its EMA, or a range with price in its outer third. A faded, crossed box does not fit your account: 0.01 lots would already risk more than one and a half times what you allow. Tap a box to see its chart and to fill in the order card.<br><br>The board is a help for your eyes, not a signal. A job reads prices from Yahoo Finance every 5 minutes, so the board runs 5 to 15 minutes behind and its prices can differ a little from cTrader. It is fine for the 15-minute chart and up; there is no 5-minute column. Always check the chart in cTrader before you place anything.</div>');
     if (!B) { o.push('<div class="hmneed">' + (HB.err ? 'The board could not be loaded (' + esc(HB.err) + '). You can still pick the market and the situation yourself below. <button type="button" class="hmlink" data-a="bload">Try again</button>' : 'Loading the board\u2026') + '</div></div>'); return o.join(""); }
     var age = Math.round((Date.now() / 1000 - B.at) / 60), now = [];
     o.push('<div class="hbgrid"><span></span>' + HB_TFS.map(function (t) { return '<span class="hbh">' + HB_TFN[t] + '</span>'; }).join(""));
@@ -19463,7 +19464,7 @@ var PROG = (function () {
     var lots = Math.floor(riskAcc * toUsd / perLot * 100 + 1e-9) / 100, rr = hmNum(H.rr) > 0 ? hmNum(H.rr) : 1.5, v = COSTS.get(mk, C.acc);
     var size = lots > 0 ? lots : 0.01, risk = size * perLot / toUsd, cost = size * (v[0] * unit * perMove + v[1]) / toUsd;
     return { d: d, e: e, s: s, dec: dec, isFx: isFx, unit: unit, dist: dist, distU: dist / unit, lots: lots, fits: lots > 0, half: half, rr: rr, tp: e + d * dist * rr, tpU: dist * rr / unit,
-      allowed: riskAcc, risk: risk, riskPct: risk / C.bal * 100, maxDist: riskAcc * toUsd / (0.01 * perMove), cost: cost, costR: cost / risk, cur: eur ? "€" : "$", v: v, mk: mk };
+      near: !(lots > 0) && risk <= riskAcc * 1.5 + 1e-9, allowed: riskAcc, risk: risk, riskPct: risk / C.bal * 100, maxDist: riskAcc * toUsd / (0.01 * perMove), cost: cost, costR: cost / risk, cur: eur ? "€" : "$", v: v, mk: mk };
   }
   /** the range scale-in: two limits and one stop, from the range's top and bottom */
   function hmScale(H, C) {
@@ -19475,7 +19476,7 @@ var PROG = (function () {
     if (eur && !(fx > 0)) return { need: "fx" };
     var toUsd = eur ? fx : 1, perMove = hmPerMove(mk, X.e1, fx), d1 = Math.abs(X.e1 - X.stop), d2 = Math.abs(X.e2 - X.stop), half = !!H.half;
     var riskAcc = C.bal * C.risk / 100 * (half ? 0.5 : 1), lots = Math.floor(riskAcc * toUsd / ((d1 + d2) * perMove) * 100 + 1e-9) / 100, size = lots > 0 ? lots : 0.01;
-    return { d: X.d, dec: X.dec, e1: X.e1, e2: X.e2, stop: X.stop, mid: X.mid, inThird: X.inThird, lots: lots, fits: lots > 0, half: half, allowed: riskAcc,
+    return { d: X.d, dec: X.dec, e1: X.e1, e2: X.e2, stop: X.stop, mid: X.mid, inThird: X.inThird, lots: lots, fits: lots > 0, half: half, allowed: riskAcc, near: !(lots > 0) && size * (d1 + d2) * perMove / toUsd <= riskAcc * 1.5 + 1e-9,
       risk: size * (d1 + d2) * perMove / toUsd, riskPct: size * (d1 + d2) * perMove / toUsd / C.bal * 100, win1: size * Math.abs(X.mid - X.e1) * perMove / toUsd,
       win2: size * Math.abs(X.e1 - X.e2) * perMove / toUsd, cur: eur ? "€" : "$", mk: mk };
   }
@@ -19530,7 +19531,8 @@ var PROG = (function () {
       if (S.need === "fx") return '<div class="hmneed">Type the EURUSD price under <button type="button" class="hmlink" data-a="acc">your account</button>: your account is in euros.</div>';
       var f = function (p) { return (+p).toFixed(S.dec); }, B = S.d > 0 ? "BUY" : "SELL", L = S.fits ? S.lots.toFixed(2) : "0.01";
       if (!S.inThird) o.push('<div class="hmwarn">Entry 1 is not in the ' + (S.d > 0 ? "bottom" : "top") + ' third of this range. The plan needs it there.</div>');
-      if (!S.fits) o.push('<div class="hmwarn"><b>Does not fit.</b> You may risk ' + S.cur + S.allowed.toFixed(2) + (S.half ? ' (half risk)' : '') + '. The smallest size, 0.01 lots on each limit, risks ' + S.cur + S.risk.toFixed(2) + ' = ' + S.riskPct.toFixed(1) + '% of the account. Skip it, or take a narrower range.</div>');
+      if (S.near) o.push('<div class="hmwarn am"><b>The smallest size.</b> 0.01 lots on each limit risks ' + S.cur + S.risk.toFixed(2) + ' = ' + S.riskPct.toFixed(1) + '% of the account, a little more than the ' + S.cur + S.allowed.toFixed(2) + ' you chose. Your rule allows that when the lot size leaves no choice.</div>');
+      else if (!S.fits) o.push('<div class="hmwarn"><b>Does not fit.</b> You may risk ' + S.cur + S.allowed.toFixed(2) + (S.half ? ' (half risk)' : '') + '. The smallest size, 0.01 lots on each limit, risks ' + S.cur + S.risk.toFixed(2) + ' = ' + S.riskPct.toFixed(1) + '% of the account. Skip it, or take a narrower range.</div>');
       o.push('<div class="hmtiles">' + hmTile(B + " LIMIT 1", f(S.e1), L + " lots", S.d > 0 ? "up" : "dn") + hmTile(B + " LIMIT 2", f(S.e2), L + " lots", S.d > 0 ? "up" : "dn") +
         hmTile("Stop loss, on both", f(S.stop), "", "dn") + hmTile("Take profit, on both", f(S.mid), "the middle", "up") + '</div>' +
         '<div class="hmsm">If limit 2 fills: move <b>both</b> take profits to <b>' + f(S.e1) + '</b>. ' + (S.fits ? 'Only limit 1 fills and the middle is reached: <b class="up">+' + S.cur + S.win1.toFixed(2) + '</b>. Both fill and price returns to limit 1: <b class="up">+' + S.cur + S.win2.toFixed(2) + '</b>. Both fill and the stop is hit: <b class="dn">−' + S.cur + S.risk.toFixed(2) + '</b> (' + S.riskPct.toFixed(1) + '%). Before spread and commission.' : '') + '</div>');
@@ -19543,10 +19545,11 @@ var PROG = (function () {
     var fp = function (p) { return (+p).toFixed(X.dec); }, un = X.isFx ? " pips" : "", fu = function (u) { return X.isFx ? u.toFixed(1) + " pips" : u.toFixed(X.dec); };
     var ot = H.ch === "late" ? "MARKET" : "STOP";
     if (H.ch && X.d !== want) o.push('<div class="hmwarn">These prices make a <b>' + (X.d > 0 ? "buy" : "sell") + '</b> (the stop is ' + (X.d > 0 ? "below" : "above") + ' the entry), but this choice is a <b>' + (want > 0 ? "buy" : "sell") + '</b>. Check the two prices, or what you picked above.</div>');
-    if (!X.fits) o.push('<div class="hmwarn"><b>Does not fit.</b> You may risk ' + X.cur + X.allowed.toFixed(2) + (X.half ? ' (half risk)' : '') + '. The smallest size, 0.01 lots, risks ' + X.cur + X.risk.toFixed(2) + ' with this stop = ' + X.riskPct.toFixed(1) + '% of the account. For 0.01 lots the stop may be at most <b>' + fu(X.maxDist / X.unit) + '</b> away. Skip it, or take a smaller timeframe.</div>');
+    if (X.near) o.push('<div class="hmwarn am"><b>The smallest size.</b> 0.01 lots risks ' + X.cur + X.risk.toFixed(2) + ' with this stop = ' + X.riskPct.toFixed(1) + '% of the account, a little more than the ' + X.cur + X.allowed.toFixed(2) + ' you chose. Your rule allows that when the lot size leaves no choice.</div>');
+    else if (!X.fits) o.push('<div class="hmwarn"><b>Does not fit.</b> You may risk ' + X.cur + X.allowed.toFixed(2) + (X.half ? ' (half risk)' : '') + '. The smallest size, 0.01 lots, risks ' + X.cur + X.risk.toFixed(2) + ' with this stop = ' + X.riskPct.toFixed(1) + '% of the account. For 0.01 lots the stop may be at most <b>' + fu(X.maxDist / X.unit) + '</b> away. Skip it, or take a smaller timeframe.</div>');
     o.push('<div class="hmtiles">' +
       hmTile((X.d > 0 ? "BUY " : "SELL ") + ot, H.ch === "late" ? "at market" : fp(X.e), "order type and entry", X.d > 0 ? "up" : "dn") +
-      hmTile("Volume", (X.fits ? X.lots : 0.01).toFixed(2), "lots" + (X.fits ? "" : ": the smallest, too big"), X.fits ? "am" : "dn") +
+      hmTile("Volume", (X.fits ? X.lots : 0.01).toFixed(2), "lots" + (X.fits ? "" : X.near ? ": the smallest" : ": the smallest, too big"), X.fits || X.near ? "am" : "dn") +
       hmTile("Stop loss", fp(X.s), fu(X.distU), "dn") +
       hmTile("Take profit", fp(X.tp), fu(X.tpU) + " = " + X.rr + "R", "up") + '</div>');
     o.push('<div class="hmkv"><span>If the stop is hit</span><b class="dn">−' + X.cur + X.risk.toFixed(2) + ' (' + X.riskPct.toFixed(1) + '%)</b></div>' +
@@ -19657,9 +19660,9 @@ var PROG = (function () {
       else if (D.a === "took" || D.a === "skip") {
         var took = D.a === "took", isScale = H.ch === "limits", X = isScale ? hmScale(H, C) : hmCalc(H, C), d = hmDir(H), rec;
         if (took && X.need) { toast(isScale ? "Type the range first" : "Type the entry and the stop first"); return; }
-        if (took && !X.fits) { toast("This size does not fit your risk: not logged as taken"); return; }
+        if (took && !X.fits && !X.near) { toast("This size does not fit your risk: not logged as taken"); return; }
         rec = { t: Date.now(), ch: H.ch, nm: HM_NAME[H.ch], d: X.need ? d : X.d, took: took, mk: H.mk, tf: H.tf, sit: H.sit };
-        if (!X.need) { rec.e = isScale ? X.e1 : X.e; rec.s = isScale ? X.stop : X.s; rec.lots = X.lots; rec.rk = +X.risk.toFixed(2); rec.cur = X.cur; rec.rr = isScale ? 1 : X.rr; rec.half = X.half ? 1 : 0; }
+        if (!X.need) { rec.e = isScale ? X.e1 : X.e; rec.s = isScale ? X.stop : X.s; rec.lots = X.fits ? X.lots : 0.01; rec.rk = +X.risk.toFixed(2); rec.cur = X.cur; rec.rr = isScale ? 1 : X.rr; rec.half = X.half ? 1 : 0; }
         L = lglogGet(); L.push(rec); lglogSet(L);
         H.entry = H.stop = ""; H.sug = 0; toast(took ? "Logged. Press how it ended when the trade is over." : "Logged as skipped");
       }
