@@ -8,9 +8,10 @@
    order's prices are always read off the broker's own chart.
 
    The rules are the same checks the app's guide asks by hand:
-     trend  = the 20-bar EMA has moved at least one average bar (ATR) over the
-              last 10 bars, and at least 15 of the last 20 closes are on its side
-     range  = no trend, and in the last 40 bars both the top and the bottom
+     trend  = the 20-bar EMA has moved at least 0.6 of an average bar (ATR) over
+              the last 10 bars and at least 16 of the last 20 closes are on its
+              side (or a full ATR and 15 closes)
+     range  = a flat EMA, and in the last 40 bars both the top and the bottom
               have turned price at least twice
      unclear = neither                                                      */
 "use strict";
@@ -37,20 +38,20 @@ function pivots(b, from, dir) {
 }
 function sig(x) { return +(+x).toPrecision(7); }
 /** one chart's verdict. b = closed bars, oldest first, each {t,o,h,l,c} */
-function classify(b) {
+function classify(b, e0) {
   const n = b.length; if (n < 45) return null;
-  const c = b.map(x => x.c), e = ema(c, 20), A = atr(b, 14); if (!(A > 0)) return null;
+  const c = b.map(x => x.c), e = e0 || ema(c, 20), A = atr(b, 14); if (!(A > 0)) return null;
   const slope = (e[n - 1] - e[n - 11]) / A;
   let above = 0; for (let i = n - 20; i < n; i++) if (c[i] > e[i]) above++;
   const last = b[n - 1], w0 = n - 40, W = b.slice(w0);
   const top = Math.max(...W.map(x => x.h)), bot = Math.min(...W.map(x => x.l)), H = top - bot;
   const out = { s: "x", now: "", sl: +slope.toFixed(2), ab: above, px: sig(last.c), t: last.t, atr: sig(A) };
-  if (slope >= 1 && above >= 15) out.s = "tu";
-  else if (slope <= -1 && above <= 5) out.s = "td";
+  if ((slope >= 0.6 && above >= 16) || (slope >= 1 && above >= 15)) out.s = "tu";
+  else if ((slope <= -0.6 && above <= 4) || (slope <= -1 && above <= 5)) out.s = "td";
   else {
     const th = pivots(b, w0, 1).filter(p => p.v >= top - 0.2 * H).length, tl = pivots(b, w0, -1).filter(p => p.v <= bot + 0.2 * H).length;
     out.th = th; out.tl = tl;
-    if (Math.abs(slope) < 1 && th >= 2 && tl >= 2 && H >= 3 * A) out.s = "r";
+    if (Math.abs(slope) < 0.6 && th >= 2 && tl >= 2 && H >= 3 * A) out.s = "r";
   }
   if (out.s === "tu" || out.s === "td") {
     const d = out.s === "tu" ? 1 : -1, r3 = b.slice(n - 3);
