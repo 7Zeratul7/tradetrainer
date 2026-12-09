@@ -716,6 +716,16 @@
   .hmop{padding:8px 0;border-top:1px solid var(--line);font-size:13px}.hmop:first-of-type{border-top:none}
   .hmopb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}.hmpl{width:96px;font-size:14px;padding:6px 7px}
   .hmtr{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:7px;text-align:left}.hmtr span{font-weight:400;color:var(--muted);font-size:12px}
+  .hbgrid{display:grid;grid-template-columns:minmax(62px,auto) repeat(4,minmax(0,1fr));gap:5px;align-items:center}
+  .hbh{font:700 10.5px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center}
+  .hbm{font-size:12.5px;font-weight:600;color:#cfd4dd}
+  .hbc{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg3);font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .hbc.tu{background:#12291d;color:var(--up);border-color:#20452f}.hbc.td{background:#2c1512;color:var(--dn);border-color:#4a2019}.hbc.r{background:#241a08;color:var(--amber);border-color:var(--amber-dim)}
+  .hbc.hot{border-width:2px;border-color:currentColor;box-shadow:0 0 0 2px rgba(255,255,255,.08)}
+  .hbc.nf,.hbc.cl{opacity:.38}.hbc.nf{text-decoration:line-through}
+  .hbc.sel{outline:2px solid var(--paper);outline-offset:1px}.hbc.none{border-style:dashed}
+  .hbwhy{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+  #hbMini{width:100%;height:150px;display:block;background:#0B0E13;border-radius:8px}
   body.athome .rank,body.athome .xpwrap{display:none}body.athome nav{margin-left:auto}
   @media(max-width:620px){nav button[data-view="home"],#trainBtn{font-size:11px;padding:6px 7px}nav button[data-view="home"]::after,#trainBtn::after{content:none}}
 </style>
@@ -1078,7 +1088,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.0.0", build: "2026-12-09", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.1.0", build: "2026-12-09", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19327,6 +19337,82 @@ var PROG = (function () {
     if (sym === "GER40" && fx > 0) return u * fx;
     return u * qRate(ch);
   }
+  /* ---- the market board: what every market is doing on every timeframe, read by a scheduled job ---- */
+  var HB = { data: null, err: "", at: 0, busy: false };
+  var HB_TFS = ["15", "60", "240", "1440"], HB_TFN = { "15": "15m", "60": "1h", "240": "4h", "1440": "Day" }, HB_SEC = { "15": 900, "60": 3600, "240": 14400, "1440": 86400 };
+  function hbUrl() {
+    if (window.TT_BOARD_URL) return window.TT_BOARD_URL;
+    var m = /^([^.]+)\.github\.io$/.exec(location.hostname), repo = location.pathname.split("/")[1];
+    return "https://raw.githubusercontent.com/" + (m && repo ? m[1] + "/" + repo : "7Zeratul7/tradetrainer") + "/board-data/board.json";
+  }
+  function hbLoad(force) {
+    if (HB.busy || !window.fetch || (!force && Date.now() - HB.at < 240000)) return;
+    HB.busy = true; HB.at = Date.now();
+    fetch(hbUrl() + "?t=" + Math.floor(Date.now() / 240000), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) { if (!j || !j.m || !j.at) throw new Error("not a board"); HB.data = j; HB.err = ""; }, function (e) { HB.err = e.message || "no connection"; })
+      .then(function () { HB.busy = false; if ($("view-home").classList.contains("on") && !document.querySelector("#homeBody input:focus")) paintHome(); });
+  }
+  function hbCell(mk, tf) { var B = HB.data; return B && B.m && B.m[mk] ? B.m[mk][tf] || null : null; }
+  /** the EURUSD price for a euro account: the typed one, else the board's */
+  function hmFx(C) { var v = hmNum(C.fx); if (v > 0) return v; var c = hbCell("EURUSD", "15") || hbCell("EURUSD", "60"); return c && c.px > 0 ? c.px : NaN; }
+  /** does the smallest size fit the risk at the board's rough stop distance? null = cannot tell */
+  function hbFits(mk, c, C) {
+    if (!c || !(c.sd > 0) || !(C.bal > 0 && C.risk > 0) || HM_UNSURE[mk]) return null;   /* no verdict where the contract size is not from the broker's screen */
+    var fx = C.cur === "USD" ? 1 : hmFx(C); if (!(fx > 0)) return null;
+    var min = 0.01 * c.sd * hmPerMove(mk, c.px, fx) / fx;
+    return { ok: min <= C.bal * C.risk / 100 * 1.05, min: min };
+  }
+  function hbClosed(c, tf) { return tf !== "1440" && HB.data && HB.data.at - c.t > HB_SEC[tf] * 3 + 3600; }
+  var HB_SYM = { tu: "\u25B2", td: "\u25BC", r: "\u25AD", x: "\u00B7" };
+  function hbWhy(mk, tf, c, C) {
+    var dec = Math.max(lcostCh(mk).dec || 2, 0), f = function (v) { return (+v).toFixed(dec); }, n = COSTS.name(mk) + ", " + LG_TF[tf].n, o;
+    if (c.s === "tu" || c.s === "td") { var up = c.s === "tu";
+      o = "<b>" + n + ": trend " + (up ? "up" : "down") + ".</b> The EMA " + (up ? "rises" : "falls") + " and " + (up ? c.ab : 20 - c.ab) + " of the last 20 bars closed " + (up ? "above" : "below") + " it. " +
+        (c.now === "pb" ? "<b>Price is back at the EMA now: a pullback.</b> Open this chart in cTrader and look for the " + (up ? "buy" : "sell") + "."
+          : "No pullback right now. " + (up ? "Buy" : "Sell") + " the close of a strong bar, or set an alert in cTrader near the EMA (about " + f(c.e[c.e.length - 1]) + ") and wait."); }
+    else if (c.s === "r") o = "<b>" + n + ": range</b> between about " + f(c.bot) + " and " + f(c.top) + ". Both sides have turned price at least twice. " +
+      (c.now === "lo" ? "<b>Price is in the bottom third: look for a buy.</b>" : c.now === "hi" ? "<b>Price is in the top third: look for a sell.</b>" : "Price is in the middle: no trade. Set alerts in cTrader at the thirds.");
+    else o = "<b>" + n + ": unclear.</b> No trend and no range with two turns on each side. Nothing to do here: take another box.";
+    var F = hbFits(mk, c, C), cur = C.cur === "USD" ? "$" : "\u20AC";
+    if (F && !F.ok) o += ' <span class="dn"><b>Does not fit:</b> with a stop about ' + f(c.sd) + ' away, 0.01 lots already risks about ' + cur + F.min.toFixed(2) + '. Take a smaller timeframe of this market.</span>';
+    if (HM_UNSURE[mk] && c.s !== "x") o += ' <span class="mu">Whether this fits your account is not checked here: the lot size of ' + COSTS.name(mk) + ' is not from your screen yet.</span>';
+    if (hbClosed(c, tf)) o += ' <span class="am">This market looks closed: the last bar is old.</span>';
+    return o;
+  }
+  function hbMini(cv, c) {
+    var r = window.devicePixelRatio || 1, W = cv.clientWidth || 300, Hh = cv.clientHeight || 150; cv.width = W * r; cv.height = Hh * r;
+    var x = cv.getContext("2d"); x.scale(r, r);
+    var hi = Math.max.apply(null, c.b.map(function (b) { return b[1]; })), lo = Math.min.apply(null, c.b.map(function (b) { return b[2]; })), pad = 8;
+    var Y = function (v) { return pad + (hi - v) / ((hi - lo) || 1) * (Hh - 2 * pad); }, w = W / c.b.length;
+    c.b.forEach(function (b, i) { x.strokeStyle = x.fillStyle = b[3] >= b[0] ? "#3FBF7F" : "#E5634D"; x.beginPath(); x.moveTo(i * w + w / 2, Y(b[1])); x.lineTo(i * w + w / 2, Y(b[2])); x.stroke();
+      x.fillRect(i * w + 1, Math.min(Y(b[0]), Y(b[3])), Math.max(1, w - 2), Math.max(1, Math.abs(Y(b[0]) - Y(b[3])))); });
+    x.strokeStyle = "#F2A93B"; x.lineWidth = 1.5; x.beginPath(); c.e.forEach(function (v, i) { if (i) x.lineTo(i * w + w / 2, Y(v)); else x.moveTo(i * w + w / 2, Y(v)); }); x.stroke();
+    if (c.s === "r") { x.strokeStyle = "#5B9BD5"; x.lineWidth = 1; x.setLineDash([5, 4]); [c.top, c.bot].forEach(function (v) { x.beginPath(); x.moveTo(W / 3, Y(v)); x.lineTo(W, Y(v)); x.stroke(); }); x.setLineDash([]); }
+  }
+  function hbHtml(H, C) {
+    var B = HB.data, o = ['<div class="hmbox" id="hmBoard"><h5>Where is something to do? <button class="lgi' + (H.binfo ? " on" : "") + '" type="button" data-a="binfo" title="How to read the board">i</button></h5>'];
+    if (H.binfo) o.push('<div class="lginfo"><b>How to read it.</b> One row per market, one box per timeframe. <b class="up">\u25B2</b> trend up, <b class="dn">\u25BC</b> trend down, <b class="am">\u25AD</b> range, a dot is unclear. A bright border means something is happening <b>now</b>: a trend that is back at its EMA, or a range with price in its outer third. A faded, crossed box does not fit your account: 0.01 lots would already risk more than you allow. Tap a box to see its chart and to fill in the order card.<br><br>The board is a help for your eyes, not a signal. A job reads prices from Yahoo Finance every 15 minutes, so the board runs 15 to 30 minutes behind and its prices can differ a little from cTrader. It is fine for the 15-minute chart and up; there is no 5-minute column. Always check the chart in cTrader before you place anything.</div>');
+    if (!B) { o.push('<div class="hmneed">' + (HB.err ? 'The board could not be loaded (' + esc(HB.err) + '). You can still pick the market and the situation yourself below. <button type="button" class="hmlink" data-a="bload">Try again</button>' : 'Loading the board\u2026') + '</div></div>'); return o.join(""); }
+    var age = Math.round((Date.now() / 1000 - B.at) / 60), now = [];
+    o.push('<div class="hbgrid"><span></span>' + HB_TFS.map(function (t) { return '<span class="hbh">' + HB_TFN[t] + '</span>'; }).join(""));
+    LG_MK.forEach(function (m) {
+      o.push('<span class="hbm">' + m[0] + '</span>');
+      HB_TFS.forEach(function (tf) {
+        var c = hbCell(m[2], tf); if (!c) { o.push('<span class="hbc none">\u2013</span>'); return; }
+        var F = hbFits(m[2], c, C), nf = F && !F.ok, cl = hbClosed(c, tf), hot = !!c.now && !nf && !cl;
+        if (hot) now.push([m, tf, c]);
+        o.push('<button type="button" class="hbc ' + c.s + (hot ? " hot" : "") + (nf ? " nf" : "") + (cl ? " cl" : "") + (H.bsel === m[2] + ":" + tf ? " sel" : "") + '" data-bc="' + m[2] + ":" + tf + '" aria-label="' + m[0] + " " + HB_TFN[tf] + '">' + HB_SYM[c.s] + '</button>');
+      });
+    });
+    o.push('</div>');
+    if (now.length) o.push('<div class="hml">Now:</div><div class="hmchips">' + now.sort(function (a, b) { return +b[1] - +a[1]; }).slice(0, 8).map(function (q) { var c = q[2];
+      return '<button type="button" class="hmchip ' + (c.s === "tu" || c.now === "lo" ? "up" : "dn") + ' on" data-bc="' + q[0][2] + ":" + q[1] + '">' + q[0][0] + " " + HB_TFN[q[1]] + ": " + (c.now === "pb" ? "pullback, " + (c.s === "tu" ? "buy" : "sell") : c.now === "lo" ? "range low, buy" : "range high, sell") + '</button>'; }).join("") + '</div>');
+    var sel = (H.bsel || "").split(":"), sc = sel.length === 2 ? hbCell(sel[0], sel[1]) : null;
+    if (sc) o.push('<div class="hbwhy"><canvas id="hbMini"></canvas><div class="hmsm">' + hbWhy(sel[0], sel[1], sc, C) + '</div></div>');
+    var d = new Date(B.at * 1000);
+    o.push('<div class="hmsm mu' + (age > 50 ? " am" : "") + '">Updated ' + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + (age > 50 ? " (" + (age >= 120 ? Math.round(age / 60) + " hours" : age + " minutes") + " ago: the board is behind)" : "") + ' \u00B7 prices from ' + esc(B.src || "a public feed") + ', not from your broker <button type="button" class="hmlink" data-a="bload">Refresh</button></div></div>');
+    return o.join("");
+  }
   function hmLogged(ch) { return lglogGet().filter(function (x) { return x.took && x.ch === ch; }).length; }
   /** the one-order trade. H = the screen's state, C = the account. Pure: no page, no saving. */
   function hmCalc(H, C) {
@@ -19334,7 +19420,7 @@ var PROG = (function () {
     var e = hmNum(H.entry), s = hmNum(H.stop), eur = C.cur !== "USD";
     if (!(C.bal > 0 && C.risk > 0)) return { need: "acc" };
     if (!(e > 0 && s > 0) || e === s) return { need: "px" };
-    var fx = mk === "EURUSD" ? e : hmNum(C.fx);
+    var fx = mk === "EURUSD" ? e : hmFx(C);
     if (eur && !(fx > 0)) return { need: "fx" };
     var toUsd = eur ? fx : 1, d = e > s ? 1 : -1, dist = Math.abs(e - s), half = !!H.half;
     var riskAcc = C.bal * C.risk / 100 * (half ? 0.5 : 1), perMove = hmPerMove(mk, e, fx), perLot = dist * perMove;
@@ -19349,7 +19435,7 @@ var PROG = (function () {
     if (!(C.bal > 0 && C.risk > 0)) return { need: "acc" };
     var X = lgReadyCalc({ side: H.side < 0 ? -1 : 1, top: top, bot: bot, e1: hmNum(H.entry) > 0 ? hmNum(H.entry) : 0, half: false });
     if (!X) return { need: "range" };
-    var fx = mk === "EURUSD" ? X.e1 : hmNum(C.fx);
+    var fx = mk === "EURUSD" ? X.e1 : hmFx(C);
     if (eur && !(fx > 0)) return { need: "fx" };
     var toUsd = eur ? fx : 1, perMove = hmPerMove(mk, X.e1, fx), d1 = Math.abs(X.e1 - X.stop), d2 = Math.abs(X.e2 - X.stop), half = !!H.half;
     var riskAcc = C.bal * C.risk / 100 * (half ? 0.5 : 1), lots = Math.floor(riskAcc * toUsd / ((d1 + d2) * perMove) * 100 + 1e-9) / 100, size = lots > 0 ? lots : 0.01;
@@ -19394,8 +19480,8 @@ var PROG = (function () {
       '<label>Balance<input class="btin" data-acc="bal" inputmode="decimal" value="' + esc(String(C.bal)) + '"></label>' +
       '<label>Currency<select class="btin" data-acc="cur"><option value="EUR"' + (C.cur === "EUR" ? " selected" : "") + '>Euro</option><option value="USD"' + (C.cur === "USD" ? " selected" : "") + '>US dollar</option></select></label>' +
       '<label>Risk per trade (%)<input class="btin" data-acc="risk" inputmode="decimal" value="' + esc(String(C.risk)) + '"></label>' +
-      (C.cur === "EUR" ? '<label>EURUSD price now<input class="btin" data-acc="fx" inputmode="decimal" placeholder="from cTrader" value="' + esc(String(C.fx || "")) + '"></label>' : '') +
-      '</div><div class="mu hmsm">' + (C.cur === "EUR" ? 'Profit and loss on most markets is counted in dollars, so a euro account needs the EURUSD price to work out the size. Read it off cTrader; on EURUSD itself the card uses your entry price. ' : '') +
+      (C.cur === "EUR" ? '<label>EURUSD price now<input class="btin" data-acc="fx" inputmode="decimal" placeholder="' + (hmFx(C) > 0 ? "board: " + hmFx(C) : "from cTrader") + '" value="' + esc(String(C.fx || "")) + '"></label>' : '') +
+      '</div><div class="mu hmsm">' + (C.cur === "EUR" ? 'Profit and loss on most markets is counted in dollars, so a euro account needs the EURUSD price to work out the size. Leave it empty to use the board\'s EURUSD price, or type the one from cTrader; on EURUSD itself the card uses your entry price. ' : '') +
       '<button type="button" class="hmlink" data-a="accok">Done</button></div></div>';
   }
   /** the card's output: everything that changes while you type */
@@ -19458,6 +19544,7 @@ var PROG = (function () {
     var chip = function (attr, val, txt, on, cls) { return '<button type="button" class="hmchip' + (on ? " on" : "") + (cls ? " " + cls : "") + '" data-' + attr + '="' + val + '">' + txt + '</button>'; };
     o.push('<div class="hm"><div class="hmcol">');
     o.push(H.accOpen || !H.accSeen || !(C.bal > 0) ? hmAccHtml(C) : hmDayHtml());
+    o.push(hbHtml(H, C)); hbLoad();
     o.push('<div class="hmbox"><h5><span>1</span> Your chart</h5><div class="hmchips">' + LG_MK.map(function (m) { return chip("mk", m[2], m[0], H.mk === m[2]); }).join("") + '</div>' +
       '<div class="hmchips">' + LG_TFS.map(function (t) { return chip("tf", t, LG_TF[t].n, H.tf === t); }).join("") + '</div></div>');
     o.push('<div class="hmbox"><h5><span>2</span> What is this chart doing? <button class="lgi' + (H.info ? " on" : "") + '" type="button" data-a="info" title="Explain, with a picture">i</button></h5>' +
@@ -19504,6 +19591,7 @@ var PROG = (function () {
     var out = function () { var b = el.querySelector("#hmOut"); if (b) b.innerHTML = hmOutHtml(H, C); hmThirds(el, H); };
     var pickCh = function (k) { H.ch = k; var r = lguideEntry(k); H.rr = parseFloat(r[3]) || 1.5; H.half = r[1] === "a" && hmLogged(k) < 20; H.pic = false; };
     out();
+    var mini = el.querySelector("#hbMini"), bs = (H.bsel || "").split(":"); if (mini && hbCell(bs[0], bs[1])) hbMini(mini, hbCell(bs[0], bs[1]));
     if (H.info) { var ib = el.querySelector("#hmInfo"), g = H.sit === "r" ? "r" : H.sit === "x" ? "x" : "t", fr = g === "x" ? ["nothing", "Barbwire", "Barbwire: overlapping bars with long tails. Every bar looks like a signal and none is."] : lguideEntry(g === "r" ? "range" : "count")[7];
       ib.innerHTML = '<div class="lginft">' + (H.sit ? HM_INFO[g] : HM_INFO.t + "<br><br>" + HM_INFO.r + "<br><br>" + HM_INFO.x) + '</div><div></div>'; hmFig(ib.lastChild, fr[0], fr[1], fr[2]); }
     if (H.pic && H.ch) { var pb = el.querySelector("#hmPic"), d = hmDir(H), r = lguideEntry(H.ch), xv = "x_" + (H.ch === "late" ? "tight" : H.ch) + (d > 0 ? 0 : 2);
@@ -19512,8 +19600,14 @@ var PROG = (function () {
       var b = ev.target.closest ? ev.target.closest("button") : null; if (!b || !el.contains(b)) return;
       var D = b.dataset, L, i, x;
       if (D.copy != null) { hmCopy(D.copy); return; }
-      if (D.mk) { H.mk = D.mk; H.entry = H.stop = H.top = H.bot = ""; }
-      else if (D.tf) H.tf = D.tf;
+      if (D.bc) { var q = D.bc.split(":"), bc = hbCell(q[0], q[1]); if (!bc) return;
+        if (H.mk !== q[0]) H.entry = H.stop = H.top = H.bot = "";
+        H.mk = q[0]; H.tf = q[1]; H.bsel = D.bc; var wasG = hmGroupOf(H.ch); H.sit = bc.s;
+        if (bc.s === "x") H.ch = ""; else if (bc.s === "r") { if (bc.now) H.side = bc.now === "hi" ? -1 : 1; if (wasG !== "r") pickCh("range"); } else if (wasG !== "t") pickCh("count"); }
+      else if (D.a === "binfo") H.binfo = !H.binfo;
+      else if (D.a === "bload") { hbLoad(true); return; }
+      else if (D.mk) { H.mk = D.mk; H.bsel = ""; H.entry = H.stop = H.top = H.bot = ""; }
+      else if (D.tf) { H.tf = D.tf; H.bsel = ""; }
       else if (D.sit) { if (H.sit !== D.sit) { var was = hmGroupOf(H.ch); H.sit = D.sit; if (D.sit === "x") H.ch = ""; else if (D.sit === "r") { if (was !== "r") pickCh("range"); } else if (was === "r" || !was) pickCh("count"); } }
       else if (D.ch) pickCh(D.ch);
       else if (D.side) H.side = +D.side;
