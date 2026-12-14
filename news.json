@@ -38,13 +38,13 @@
   {
     "title": "M2 Money Supply y/y",
     "country": "CNY",
-    "date": "2026-12-14T04:03:00-05:00",
+    "date": "2026-12-14T04:02:00-05:00",
     "impact": "Low"
   },
   {
     "title": "New Loans",
     "country": "CNY",
-    "date": "2026-12-14T04:03:00-05:00",
+    "date": "2026-12-14T04:02:00-05:00",
     "impact": "Low"
   },
   {
@@ -64,12 +64,6 @@
     "country": "CAD",
     "date": "2026-12-14T08:30:00-05:00",
     "impact": "High"
-  },
-  {
-    "title": "Common CPI y/y",
-    "country": "CAD",
-    "date": "2026-12-14T08:30:00-05:00",
-    "impact": "Medium"
   },
   {
     "title": "Core CPI m/m",
