@@ -6,7 +6,7 @@ const board = require(REPO + '/scripts/board.js');
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 
 const mock = () => {
-  const SEC = { 7: 900, 9: 3600, 10: 14400, 12: 86400 };
+  const SEC = { 5: 300, 7: 900, 9: 3600, 10: 14400, 12: 86400 };
   const SYMS = [[1, 'EURUSD', 1.08], [2, 'USDJPY', 150], [3, 'XAUUSD', 2600], [4, 'NAS100', 20000], [5, 'US500', 5900], [6, 'GER40', 19000], [7, 'SpotCrude', 70], [8, 'BTCUSD', 90000]];
   window.__req = { 2137: 0 }; window.__wsDown = false; window.__expireOnce = false;
   const h = (x) => { x = Math.sin(x * 12.9898) * 43758.5453; return x - Math.floor(x); };
@@ -50,7 +50,7 @@ const mock = () => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 'old', refresh: 'r1', host: 'live' })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.6.0', W + ': version 4.6.0');
+    ok(await pg.textContent('#verTag') === 'v4.6.1', W + ': version 4.6.1');
     if (W === 390) {
       /* the backtest's check is the board's check */
       const series = []; let p = 100; for (let i = 0; i < 400; i++) { const o = p; p *= 1 + 0.004 * Math.sin(i / 23) + 0.003 * (Math.sin(i * 7.3) ); series.push({ t: i * 900, o, h: Math.max(o, p) * 1.001, l: Math.min(o, p) * 0.999, c: p }); }
@@ -93,6 +93,13 @@ const mock = () => {
     const t3n = t3.match(/(\d+) trades/), t1n = txt.match(/(\d+) trades/);
     ok(t3n && t1n && t3n[1] === t1n[1], W + ': same trades offline (' + (t1n && t1n[1]) + ' / ' + (t3n && t3n[1]) + ')');
     await pg.screenshot({ path: '/tmp/bx-off-' + W + '.png', fullPage: true });
+    /* export: one file with the saved bars, no keys or tokens */
+    const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#bxExp')]);
+    const F = JSON.parse(require('fs').readFileSync(await dl.path(), 'utf8'));
+    ok(Object.keys(F.data).length >= 3 && F.data['EURUSD:15'] && F.data['EURUSD:15'].length > 1000 && !/old|new|"y"|r1|r2/.test(JSON.stringify({ a: F.acct, s: F.syms })) && F.syms.EURUSD, W + ': export has ' + Object.keys(F.data).length + ' charts, no tokens');
+    ok(/Saved tradetrainer-history/.test(await pg.textContent('#bxLog')), W + ': export message');
+    /* All chips */
+    await pg.click('[data-bm="*"]'); ok(await pg.$$eval('[data-bm].on', e => e.length) === 9, W + ': All selects every market');
     /* the Trade screen's box */
     await pg.click('#bxClose');
     const box = await pg.textContent('#hmBx'); ok(/Last run/.test(box), W + ': box on the Trade screen: ' + box.replace(/\s+/g, ' ').slice(0, 90));

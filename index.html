@@ -1095,7 +1095,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.6.0", build: "2026-12-17", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.6.1", build: "2026-12-17", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19945,7 +19945,8 @@ var PROG = (function () {
      order card uses: spread (estimate), commission and swap (from the account when it was read). */
   var BX_KEY = "tt_bx", BX_WIN = 60, BX_WAIT = 3, BX_HOLD = 100;
   /* cTrader's bar period, the bar in seconds, and how many days one request asks for (well inside cTrader's limits) */
-  var BX_TF = { "15": [7, 900, 28], "60": [9, 3600, 140], "240": [10, 14400, 360], "1440": [12, 86400, 360] };
+  var BX_TFS = ["5", "15", "60", "240", "1440"], BX_TFN = { "5": "5m", "15": "15m", "60": "1h", "240": "4h", "1440": "Day" };   /* 5m only here: the board itself starts at 15m */
+  var BX_TF = { "5": [5, 300, 7], "15": [7, 900, 28], "60": [9, 3600, 140], "240": [10, 14400, 360], "1440": [12, 86400, 360] };
   var BX_BACK = [[91, "3 months"], [182, "6 months"], [365, "1 year"], [730, "2 years"]];
   var BX_SIT = { t: "Trend: pullback to the EMA", r: "Range: outer third" };
   var BX = { busy: false, stop: false, cache: {}, log: [] };
@@ -19954,7 +19955,7 @@ var PROG = (function () {
   function bxOpts() {
     var S = bxGet(), O = S.o || {};
     if (!Array.isArray(O.mk) || !O.mk.length) O.mk = LG_MK.map(function (m) { return m[2]; });
-    if (!Array.isArray(O.tf) || !O.tf.length) O.tf = HB_TFS.slice();
+    if (!Array.isArray(O.tf) || !O.tf.length) O.tf = BX_TFS.slice();
     if (!BX_BACK.some(function (b) { return b[0] === O.back; })) O.back = 365;
     if ([1, 1.5, 2].indexOf(O.rr) < 0) O.rr = 1.5;
     return O;
@@ -20134,7 +20135,7 @@ var PROG = (function () {
             if (!s) { say(COSTS.name(J.mk) + ": not found at the broker, skipped."); return next(); }
             var from = bxFrom(J.tf, 730, now), b = J.b || [], start = b.length && b[0].t <= bxFrom(J.tf, O.back, now) ? b[b.length - 1].t : bxFrom(J.tf, O.back, now);
             if (b.length && now / 1000 - b[b.length - 1].t < BX_TF[J.tf][1] * 2) return next();   /* saved and up to date */
-            say("Reading " + COSTS.name(J.mk) + " " + HB_TFN[J.tf] + " (" + j + " of " + jobs.length + ")\u2026");
+            say("Reading " + COSTS.name(J.mk) + " " + BX_TFN[J.tf] + " (" + j + " of " + jobs.length + ")\u2026");
             bxBars(api, R.acct, +s.symbolId, J.tf, start, say, function (err, got) {
               if (err) { api.close(); return done(err === "stopped" ? "Stopped." : err); }
               var m = {}; b.forEach(function (x) { m[x.t] = x; }); Object.keys(got).forEach(function (t) { m[t] = got[t]; });
@@ -20173,7 +20174,7 @@ var PROG = (function () {
     var by = {}; T.forEach(function (t) { var k = t.mk + ":" + t.tf + ":" + t.sit; (by[k] = by[k] || []).push(t); });
     var rows = Object.keys(by).map(function (k) { var q = k.split(":"), a = bxAgg(by[k]); return { q: q, a: a }; }).sort(function (x, y) { return y.a.R - x.a.R; });
     var keep = rows.filter(function (r) { return r.a.n >= 20 && r.a.avg >= 0.1; }), cut = rows.filter(function (r) { return r.a.n >= 20 && r.a.avg < 0; });
-    var nm = function (r) { return COSTS.name(r.q[0]) + " " + HB_TFN[r.q[1]] + ", " + (r.q[2] === "t" ? "trend" : "range"); };
+    var nm = function (r) { return COSTS.name(r.q[0]) + " " + BX_TFN[r.q[1]] + ", " + (r.q[2] === "t" ? "trend" : "range"); };
     o.push('<div class="hmsm">' + (keep.length ? '<b class="up">Worth trading:</b> ' + keep.slice(0, 5).map(nm).join("; ") + '. ' : '<b>Nothing</b> earned a clear 0.1R a trade over at least 20 trades. ') +
       (cut.length ? '<b class="dn">Leave alone:</b> ' + cut.slice(-5).reverse().map(nm).join("; ") + '. ' : '') + '</div>');
     var sit = ["t", "r"].filter(function (s) { return T.some(function (t) { return t.sit === s; }); }).map(function (s) { var a = bxAgg(T.filter(function (t) { return t.sit === s; })); return ["<b>" + BX_SIT[s] + "</b>", a.n, Math.round(a.wr * 100) + "%", bxRtxt(a.avg), bxRtxt(a.R, 1), a.cAvg.toFixed(2) + "R"]; });
@@ -20183,9 +20184,9 @@ var PROG = (function () {
         if (!c) return '<span class="mu">\u2013</span>'; if (!a.n) return '<span class="mu">0' + (c.nf ? ' (' + c.nf + ' too big)' : '') + '</span>';
         return bxRtxt(a.R, 1) + ' <span class="mu">' + a.n + '</span>'; }));
     });
-    o.push('<h4 class="bxh">Per market and timeframe <span class="mu">(total R, number of trades)</span></h4>' + ltable(["Market"].concat(tfs.map(function (t) { return HB_TFN[t]; })), grid));
+    o.push('<h4 class="bxh">Per market and timeframe <span class="mu">(total R, number of trades)</span></h4>' + ltable(["Market"].concat(tfs.map(function (t) { return BX_TFN[t]; })), grid));
     o.push('<h4 class="bxh">Every combination, best first</h4>' + ltable(["Market", "TF", "Situation", "Trades", "Won", "A trade", "Total", "Verdict"], rows.map(function (r) {
-      return [COSTS.name(r.q[0]), HB_TFN[r.q[1]], r.q[2] === "t" ? "trend" : "range", r.a.n, Math.round(r.a.wr * 100) + "%", bxRtxt(r.a.avg), bxRtxt(r.a.R, 1), bxVerdict(r.a)]; })));
+      return [COSTS.name(r.q[0]), BX_TFN[r.q[1]], r.q[2] === "t" ? "trend" : "range", r.a.n, Math.round(r.a.wr * 100) + "%", bxRtxt(r.a.avg), bxRtxt(r.a.R, 1), bxVerdict(r.a)]; })));
     var nf = 0, miss = 0, un = 0, all = 0; Object.keys(res.cnt).forEach(function (k) { var c = res.cnt[k]; nf += c.nf || 0; miss += c.miss || 0; un += c.x || 0; all += (c.tu || 0) + (c.td || 0) + (c.r || 0) + (c.x || 0); });
     o.push('<div class="hmsm mu">' + (all ? 'The board called the chart unclear ' + Math.round(un / all * 100) + '% of the time (no trade there). ' : '') + (nf ? nf + ' signals were skipped because the smallest size did not fit your risk. ' : '') + (miss ? miss + ' orders were never reached within ' + BX_WAIT + ' bars and were cancelled. ' : '') +
       'Commission, swap and lot sizes: ' + (res.figs ? '<span class="up">from your account</span>' : '<span class="am">estimates</span> (connect cTrader for your own figures)') + '. Spread: <span class="am">estimate</span> (the history has no spread). Bars: <span class="up">from your account</span> (cTrader\'s own prices).</div>');
@@ -20202,22 +20203,24 @@ var PROG = (function () {
     modal('<h2>Backtest</h2><p>Tests the board\'s rules on your broker\'s own history: every time the board would have said <b>trend, pullback</b> or <b>range, outer third</b>, the app places the board\'s order and sees how it ended. Results in R, after costs. <button class="lgi" type="button" id="bxI" title="The exact rules">i</button></p>' +
       '<div id="bxRules" class="lginfo" hidden>' + BX_RULES + '</div>' +
       (conn ? '<div class="hmsm mu">The history is saved on this device after the first run. Later runs only fetch the new bars, and when the token has run out or there is no connection, the backtest runs on what is saved.</div>' : '<div class="hmwarn">cTrader is not connected on this device: the backtest can only use history saved here earlier. <button type="button" class="hmlink" id="bxCt">Connect cTrader (read only)</button></div>') +
-      '<div class="hml">Markets</div><div class="hmchips">' + LG_MK.map(function (m) { return chip("bm", m[2], m[0], O.mk.indexOf(m[2]) >= 0); }).join("") + '</div>' +
-      '<div class="hml">Timeframes</div><div class="hmchips">' + HB_TFS.map(function (t) { return chip("bt", t, HB_TFN[t], O.tf.indexOf(t) >= 0); }).join("") + '</div>' +
+      '<div class="hml">Markets <span class="mu">(tap to switch one on or off)</span></div><div class="hmchips">' + chip("bm", "*", "All", O.mk.length === LG_MK.length) + LG_MK.map(function (m) { return chip("bm", m[2], m[0], O.mk.indexOf(m[2]) >= 0); }).join("") + '</div>' +
+      '<div class="hml">Timeframes</div><div class="hmchips">' + chip("bt", "*", "All", O.tf.length === BX_TFS.length) + BX_TFS.map(function (t) { return chip("bt", t, BX_TFN[t], O.tf.indexOf(t) >= 0); }).join("") + '</div>' +
       '<div class="hml">How far back</div><div class="hmchips">' + BX_BACK.map(function (b) { return chip("bb", b[0], b[1], O.back === b[0]); }).join("") + '</div>' +
       '<div class="hml">Target</div><div class="hmchips">' + [1, 1.5, 2].map(function (r) { return chip("br", r, r + "R", O.rr === r); }).join("") + '</div>' +
-      '<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn primary" id="bxGo">Run the backtest</button><button class="btn ghost" id="bxStop" hidden>Stop</button><button class="btn ghost" id="bxClose">Close</button></div>' +
+      '<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn primary" id="bxGo">Run the backtest</button><button class="btn ghost" id="bxStop" hidden>Stop</button><button class="btn ghost" id="bxExp">Export the history</button><button class="btn ghost" id="bxClose">Close</button></div>' +
       '<div id="bxLog" class="ctlog"></div><div id="bxOut">' + bxResHtml(S.last) + '</div>');
     var save = function () { var T = bxGet(); T.o = O; bxPut(T); };
     $("bxI").onclick = function () { var r = $("bxRules"); r.hidden = !r.hidden; this.classList.toggle("on", !r.hidden); };
     if ($("bxCt")) $("bxCt").onclick = function () { ctShow(""); };
     $("bxClose").onclick = function () { BX.stop = true; closeModal(); paintHome(); };
     $("bxStop").onclick = function () { BX.stop = true; };
+    $("bxExp").onclick = function () { var log = $("bxLog"); log.classList.remove("bad"); bxExport(function (m) { if ($("bxLog") === log) log.textContent = m; }); };
     [].forEach.call($("sheet").querySelectorAll("[data-bm],[data-bt],[data-bb],[data-br]"), function (b) {
       b.onclick = function () {
         if (BX.busy) return;
         var D = b.dataset, tog = function (arr, v) { var i = arr.indexOf(v); if (i >= 0) { if (arr.length > 1) arr.splice(i, 1); } else arr.push(v); };
-        if (D.bm) tog(O.mk, D.bm); else if (D.bt) tog(O.tf, D.bt); else if (D.bb) O.back = +D.bb; else O.rr = +D.br;
+        if (D.bm === "*") O.mk = LG_MK.map(function (m) { return m[2]; }); else if (D.bt === "*") O.tf = BX_TFS.slice();
+        else if (D.bm) tog(O.mk, D.bm); else if (D.bt) tog(O.tf, D.bt); else if (D.bb) O.back = +D.bb; else O.rr = +D.br;
         save(); bxShow();
       };
     });
@@ -20235,6 +20238,27 @@ var PROG = (function () {
     };
   }
   if (window.TT) window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun };   /* for the tests */
+  /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
+  function bxExport(say) {
+    bxDb(function (db) {
+      if (!db) return say("This browser cannot keep the history, so there is nothing to export.");
+      var out = {}, st; try { st = db.transaction("bars").objectStore("bars"); } catch (e) { return say("Could not read the saved history."); }
+      var cur = st.openCursor();
+      cur.onerror = function () { say("Could not read the saved history."); };
+      cur.onsuccess = function () {
+        var c = cur.result; if (c) { out[c.key] = c.value.b; c.continue(); return; }
+        var keys = Object.keys(out); if (!keys.length) return say("Nothing saved yet: run a backtest first (all markets, 1 year or more gives the most to work with).");
+        var C = hmAcc(), R = ctGet().last || {}, sp = {}; LG_MK.forEach(function (m) { var v = COSTS.get(m[2], C.acc); sp[m[2]] = { spread: v[0], comm: v[1], pip: COSTS.isFx(m[2]) ? COSTS.unit(m[2]) : 1 }; });
+        var syms = {}; Object.keys(R.syms || {}).forEach(function (k) { var x = R.syms[k]; syms[k] = { name: x.name, q: x.q, lot: x.lot, min: x.min, step: x.step, digits: x.digits, pip: x.pip, raw: x.raw }; });
+        var F = { app: "tradetrainer", v: APP.version, at: Date.now(), bars: "[time (unix s, bar open, UTC), open, high, low, close], bid prices from cTrader", acct: { bal: C.bal, risk: C.risk, cur: C.cur, broker: R.broker || "", live: !!R.live }, syms: syms, costs: sp, data: out };
+        var blob = new Blob([JSON.stringify(F)], { type: "application/json" }), d = new Date(), a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "tradetrainer-history-" + d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2) + ".json";
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+        var n = keys.reduce(function (t, k) { return t + out[k].length; }, 0);
+        say("Saved " + a.download + ": " + keys.length + " charts, " + n + " bars, " + (blob.size / 1048576).toFixed(1) + " MB. Drop it in the chat for a deeper look.");
+      };
+    });
+  }
   /** the Trade screen's line about the last backtest */
   function bxBoxHtml() {
     var L = bxGet().last, A = L && L.T ? bxAgg(L.T) : null;
