@@ -711,6 +711,7 @@
   .hmkv span{color:var(--muted)}.hmkv b{font-family:'IBM Plex Mono',monospace;white-space:nowrap}
   .hmneed{border:1px dashed var(--line);border-radius:10px;padding:12px;font-size:13.5px;line-height:1.5;color:var(--muted)}
   .hmwarn.am{border-left-color:var(--amber);background:#241a08;color:#efe2c8}
+  .hmcks{margin-top:10px}.hmck{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.45;padding:3px 0}.hmck i{flex:0 0 9px;height:9px;border-radius:50%;margin-top:4px;background:var(--muted)}.hmck.up i{background:var(--up)}.hmck.am i{background:var(--amber)}.hmck.dn i{background:var(--dn)}
   .hmwarn{border-left:3px solid var(--dn);background:#231311;padding:9px 11px;border-radius:0 9px 9px 0;margin:8px 0;font-size:13px;line-height:1.5;color:#ecd9d4}
   .hmsm{font-size:12.5px;line-height:1.5;margin-top:8px}.hmp{font-size:14px;line-height:1.6;margin-bottom:8px}
   .hmbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.hmbtns .btn{padding:12px 16px;font-size:14px}.hmbtns .primary{flex:1}
@@ -1095,7 +1096,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.6.1", build: "2026-12-17", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.7.0", build: "2026-12-17", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19431,6 +19432,10 @@ var PROG = (function () {
     if (F && !F.ok) o += ' <span class="dn"><b>Does not fit:</b> with a stop about ' + f(c.sd) + ' away, ' + hmLotTxt(F.lots) + ' lots (the smallest) already risks about ' + cur + F.min.toFixed(2) + '. Take a smaller timeframe of this market.</span>';
     if (hmUnsure(mk) && c.s !== "x") o += ' <span class="mu">Whether this fits your account is not checked here: the lot size of ' + COSTS.name(mk) + ' is not from your screen yet.</span>';
     if (hbClosed(c, tf)) o += ' <span class="am">This market looks closed: the last bar is old.</span>';
+    var X = hmDayCtx(mk);
+    if (X) { var mid = X.pos > 0.33 && X.pos < 0.67;
+      o += '<br><b>Today:</b> yesterday\'s high ' + f(X.yh) + ', low ' + f(X.yl) + (mid ? ' <span class="am">(price is in the middle: wait until it nears one of them)</span>' : X.pos >= 1 || X.pos <= 0 ? ' <span class="up">(price is through yesterday\'s ' + (X.pos >= 1 ? "high" : "low") + ')</span>' : '') + '.';
+      if (isFinite(X.moved)) o += Math.abs(X.moved) >= 1 ? ' <span class="' + (X.moved > 0 ? "up" : "dn") + '"><b>Trend day ' + (X.moved > 0 ? "up" : "down") + '</b>: ' + Math.abs(X.moved).toFixed(1) + ' daily ranges since the open. Trade with it, not against it.</span>' : ' Moved ' + (X.moved >= 0 ? "+" : "\u2212") + Math.abs(X.moved).toFixed(1) + ' of a daily range since the open.'; }
     return o;
   }
   /** entry and stop suggested from the board's own bars, for direction d: the order goes just beyond the last closed bar,
@@ -19568,6 +19573,50 @@ var PROG = (function () {
       '<button type="button" class="hmlink" data-a="accok">Done</button></div>' +
       '<div class="mu hmsm hmct">' + (CTA.err ? '<span class="am">The last read failed: ' + esc(CTA.err) + '</span> ' : '') + (ctGet().last ? 'cTrader is connected (read only). ' : 'Rather not type the balance? ') + '<button type="button" class="hmlink" data-a="ct">' + (ctGet().last ? 'Read the balance again' : 'Connect cTrader (read only)') + '</button></div></div>';
   }
+  /* ---- live checks: the rules that held in every backtest, for any setup (backtest of 2 years, 8 markets) ---- */
+  /** the day around a market, from the board: daily range (ATR14 of closed days), yesterday's high and low, today's open and price. null = no board */
+  function hmDayCtx(mk) {
+    var D = hbCell(mk, "1440"), h = hbCell(mk, "60") || hbCell(mk, "15"); if (!D || !D.b || !D.b.length || !(D.atr > 0)) return null;
+    var y = D.b[D.b.length - 1], o = { atr: D.atr, yh: y[1], yl: y[2], px: h && h.px > 0 ? h.px : D.px, open: NaN };
+    if (h && h.b && h.b.length) {   /* the day starts at 22:00 UTC (the broker's rollover) */
+      var sec = h === hbCell(mk, "60") ? 3600 : 900, n = h.b.length, now = h.t, ds = Math.floor((now - 79200) / 86400) * 86400 + 79200;
+      for (var k = 0; k < n; k++) { var t = now - (n - 1 - k) * sec; if (t >= ds) { o.open = h.b[k][0]; break; } }
+    }
+    o.moved = o.open > 0 ? (o.px - o.open) / o.atr : NaN;
+    o.pos = o.yh > o.yl ? (o.px - o.yl) / (o.yh - o.yl) : NaN;
+    return o;
+  }
+  /** the hour on the Dutch clock: green 09-11 and 15-17, amber next to them, red at night, midday and late evening */
+  function hmHourChk(dt) {
+    var p = {}; try { new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Amsterdam", hour: "numeric", hourCycle: "h23", weekday: "short" }).formatToParts(dt || new Date()).forEach(function (x) { p[x.type] = x.value; }); } catch (e) { return null; }
+    var h = +p.hour, we = p.weekday === "Sat" || p.weekday === "Sun", hh = ("0" + h).slice(-2) + ":00";
+    if (we) return ["dn", "Weekend: thin markets. Weekend trades were among the worst in the test."];
+    if ((h >= 9 && h < 11) || (h >= 15 && h < 17)) return ["up", "Busy hour (" + hh + "): London or New York has just opened. The best hours in the test."];
+    if (h === 8 || h === 13 || h === 14 || h === 17 || h === 18) return ["am", "Quieter hour (" + hh + "). The best hours are 09\u201311 and 15\u201317."];
+    return ["dn", "Slow hour (" + hh + "): night, midday or late evening lost the most in the test. The best hours are 09\u201311 and 15\u201317."];
+  }
+  function hmStreak() { var L = lglogGet(), n = 0; for (var i = L.length - 1; i >= 0; i--) { var R = hmR(L[i]); if (R == null) continue; if (R < -0.2) n++; else break; } return n; }
+  /** the checks for one order: d = direction, dist = entry-to-stop distance, costR = costs as a share of the risk (null = unknown), rr, riskPct */
+  function hmChecksHtml(mk, d, dist, costR, rr, riskPct) {
+    var o = [], X = hmDayCtx(mk), dot = function (c, t) { o.push('<div class="hmck ' + c + '"><i></i><span>' + t + '</span></div>'); }, dec = Math.max(lcostCh(mk).dec || 2, 0), f = function (v) { return (+v).toFixed(dec); };
+    if (X && dist > 0) { var q = dist / X.atr;
+      dot(q >= 0.2 ? "up" : q >= 0.1 ? "am" : "dn", "Stop = " + Math.round(q * 100) + "% of the daily range (" + f(X.atr) + "). " + (q >= 0.2 ? "Outside the noise." : "Under 1/5 the stop sits in the noise: stops under 1/10 lost 0.2R a trade in the test. A wider stop with a smaller size is better.")); }
+    if (costR != null && isFinite(costR)) dot(costR <= 0.05 ? "up" : costR <= 0.1 ? "am" : "dn", "Costs = " + Math.round(costR * 100) + "% of the risk. " + (costR <= 0.05 ? "Fine." : costR <= 0.1 ? "On the high side: aim for 5% or less." : "Too high: above 10% nothing was profitable in the test, whatever the win rate. Use a wider stop or another market."));
+    var hc = hmHourChk(); if (hc) dot(hc[0], hc[1]);
+    if (X) {
+      if (isFinite(X.pos)) { var mid = X.pos > 0.33 && X.pos < 0.67, toward = d > 0 ? X.yh - X.px : X.px - X.yl, tr = dist > 0 ? toward / dist : NaN;
+        dot(mid ? "am" : "up", "Yesterday: high " + f(X.yh) + ", low " + f(X.yl) + ". " + (mid ? "Price is in the <b>middle</b> of yesterday's range, where trades did worst in the test. Better near or through yesterday's high or low." : X.pos >= 0.67 || X.pos <= 0.33 ? "Price is near " + (X.pos >= 0.5 ? "yesterday's high" : "yesterday's low") + (X.pos > 1 || X.pos < 0 ? " (already through it)" : "") + "." : "") +
+          (toward > 0 && isFinite(tr) ? " Yesterday's " + (d > 0 ? "high" : "low") + " is about " + tr.toFixed(1) + "R away: price reached one of the two on 85% of days, a natural target." : "")); }
+      if (isFinite(X.moved)) { var m = X.moved * d, am = Math.abs(X.moved);
+        if (am >= 1) dot(m > 0 ? "up" : "dn", "Strong trend day: price is " + (X.moved > 0 ? "up" : "down") + " " + am.toFixed(1) + " daily ranges since the open. " + (m > 0 ? "You trade with it: in the test that did well." : "You trade <b>against</b> it: in the test that did badly. Don't fight a trend day."));
+        else if (am >= 0.5 && m < 0) dot("am", "Today has already moved " + am.toFixed(1) + " of a daily range the other way. Be careful fading it.");
+      }
+    } else o.push('<div class="hmsm mu">The board is not loaded, so the daily-range checks are missing.</div>');
+    if (rr > 0 && rr < 2) dot("am", "Target " + rr + "R. Small fixed targets turned winning setups into losers in the test: the profit came from a few big days. Let part of it run, or move the stop instead of taking profit early.");
+    var sk = hmStreak();
+    o.push('<div class="hmsm mu">Every working method in the test had runs of 10 to 20 losses. At ' + (riskPct > 0 ? riskPct.toFixed(1) : "?") + '% a trade, 15 losses in a row costs about ' + (riskPct > 0 ? Math.round((1 - Math.pow(1 - riskPct / 100, 15)) * 100) : "?") + '% of the account.' + (sk >= 3 ? ' <b class="am">You have ' + sk + ' losses in a row now: that is normal, keep the size and the rules.</b>' : '') + '</div>');
+    return '<div class="hmcks"><div class="hml">Checks <span class="mu">(from 2 years of backtests)</span></div>' + o.join("") + '</div>';
+  }
   /** the card's output: everything that changes while you type */
   function hmOutHtml(H, C) {
     var o = [], r = lguideEntry(H.ch), want = hmDir(H), isScale = H.ch === "limits";
@@ -19583,6 +19632,7 @@ var PROG = (function () {
       o.push('<div class="hmtiles">' + hmTile(B + " LIMIT 1", f(S.e1), L + " lots", S.d > 0 ? "up" : "dn") + hmTile(B + " LIMIT 2", f(S.e2), L + " lots", S.d > 0 ? "up" : "dn") +
         hmTile("Stop loss, on both", f(S.stop), "", "dn") + hmTile("Take profit, on both", f(S.mid), "the middle", "up") + '</div>' +
         '<div class="hmsm">If limit 2 fills: move <b>both</b> take profits to <b>' + f(S.e1) + '</b>. ' + (S.fits ? 'Only limit 1 fills and the middle is reached: <b class="up">+' + S.cur + S.win1.toFixed(2) + '</b>. Both fill and price returns to limit 1: <b class="up">+' + S.cur + S.win2.toFixed(2) + '</b>. Both fill and the stop is hit: <b class="dn">−' + S.cur + S.risk.toFixed(2) + '</b> (' + S.riskPct.toFixed(1) + '%). Before spread and commission.' : '') + '</div>');
+      o.push(hmChecksHtml(S.mk, S.d, Math.abs(S.e1 - S.stop), null, 0, S.riskPct));
       return o.join("");
     }
     var X = hmCalc(H, C);
@@ -19605,7 +19655,7 @@ var PROG = (function () {
       '<div class="hmkv"><span>Commission, in and out (' + (X.K ? hmSrc(C, X.mk, "acct") + ': ' + esc(X.K.txt) : '$' + X.v[1] + ' a lot, ' + hmSrc(C, X.mk, "cm")) + ')</span><b>' + X.cur + X.cmCost.toFixed(2) + '</b></div>' +
       '<div class="hmkv"><span>Costs together</span><b>' + X.cur + X.cost.toFixed(2) + ' = ' + lcostR(X.costR) + '</b></div>' +
       (X.swap ? '<div class="hmkv"><span>Swap per night held (' + hmSrc(C, X.mk, "acct") + (X.swap.pct ? ', about' : '') + (HM_DAYS[X.swap.tri] ? '; the night after ' + HM_DAYS[X.swap.tri] + ' counts three times' : '') + ')</span><b class="' + (X.swap.night < 0 ? "dn" : "up") + '">' + (X.swap.night < 0 ? "−" : "+") + X.cur + Math.abs(X.swap.night).toFixed(2) + '</b></div>' : ''));
-    if (X.costR > 0.2) o.push('<div class="hmwarn">More than a fifth of the risk goes to costs: the stop is too small for this market.</div>');
+    o.push(hmChecksHtml(X.mk, X.d, X.dist, X.costR, X.rr, X.riskPct));
     if (X.P.acct) o.push('<div class="hmsm mu">1 lot = ' + ctNum(X.P.lot) + ' ' + esc(String(X.P.s.raw.measurementUnits || "units")) + ', smallest ' + hmLotTxt(X.P.min) + ', step ' + ctNum(X.P.step) + ' lots: <span class="up">from your account</span> (read ' + ctWhen(X.P.at) + ').</div>');
     else if (HM_UNSURE[X.mk]) o.push('<div class="hmsm am">The lots for ' + COSTS.name(X.mk) + ' assume ' + lotUnits(lcostCh(X.mk)) + ' units per lot. That figure is not from your screen yet: check "Lot size" in cTrader\'s symbol information before you trust the volume.</div>');
     if (r) o.push('<div class="hmsm mu">The plan asks at least ' + r[3].replace(/,.*$/, "") + ' for this entry. A level between the entry and the target is the real target: if that leaves less, skip the trade.</div>');
@@ -20237,7 +20287,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun };   /* for the tests */
+  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
