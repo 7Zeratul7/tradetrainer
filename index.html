@@ -732,7 +732,7 @@
   @media(max-width:620px){nav button[data-view="home"],#trainBtn{font-size:11px;padding:6px 7px}nav button[data-view="home"]::after,#trainBtn::after{content:none}}
   .hmct{margin-top:8px}.ctl{display:block;font-size:11.5px;color:var(--muted);margin-top:8px}.ctl .btin{margin-top:3px;font-size:16px;padding:9px 8px}
   .ctlog{margin-top:10px;font-size:13px;line-height:1.5}.ctlog.bad{color:var(--dn)}.ctres{margin-top:10px;font-size:14px;line-height:1.6}
-  .cttab{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}.cttab th,.cttab td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}.cttab th{color:var(--muted);font-weight:500}
+  .cttw{overflow-x:auto}.cttab{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}.cttab th,.cttab td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}.cttab th{color:var(--muted);font-weight:500}
   .ctraw{margin-top:8px;font-size:12.5px}.ctraw summary{cursor:pointer;color:var(--amber)}.ctraw pre{white-space:pre-wrap;word-break:break-all;font-size:11px;max-height:220px;overflow:auto}
 </style>
 </head>
@@ -1094,7 +1094,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.4.0", build: "2026-12-09", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.5.0", build: "2026-12-17", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19347,11 +19347,49 @@ var PROG = (function () {
   }
   /** dollars per 1.00 of price on one lot, with the trade's own prices where the quote currency is not the dollar */
   function hmPerMove(sym, entry, fx) {
-    var ch = lcostCh(sym), u = lotUnits(ch);
+    var u = hmSpec(sym).lot;
     if (sym === "USDJPY" && entry > 0) return u / entry;
     if (sym === "GER40" && fx > 0) return u * fx;
-    return u * qRate(ch);
+    return u * qRate(lcostCh(sym));
   }
+  /** what one lot of a market is and the smallest size: from the cTrader read when there is one, else the app's own assumption */
+  function hmSpec(mk) {
+    var R = ctGet().last, s = R && R.syms ? R.syms[mk] : null;
+    if (s && s.lot > 0) { var mn = s.min > 0 ? s.min : 0.01; return { lot: s.lot, min: mn, step: s.step > 0 ? s.step : mn, acct: true, s: s, at: R.t }; }
+    return { lot: lotUnits(lcostCh(mk)), min: 0.01, step: 0.01, acct: false };
+  }
+  function hmUnsure(mk) { return !!HM_UNSURE[mk] && !hmSpec(mk).acct; }
+  /** lots rounded down to the broker's step; 0 when below the smallest size */
+  function hmLots(x, P) { var n = +(Math.floor(x / P.step + 1e-9) * P.step).toFixed(4); return n >= P.min - 1e-9 ? n : 0; }
+  function hmLotTxt(l) { return (+l).toFixed(2); }
+  /** the account's figures count for costs only on the account they were read from */
+  function hmAccFigs(C) { var R = ctGet().last; return C.acc === "pepper" && !!R && !!R.syms; }
+  /** the commission from the account, in dollars: per lot per side, plus the minimum per side. null = the read has no commission */
+  function hmComm(mk, price, fx) {
+    var P = hmSpec(mk), r = P.s && P.s.raw; if (!r || r.preciseTradingCommissionRate == null || !(price > 0)) return null;
+    var t = +r.commissionType || 1, k = +r.preciseTradingCommissionRate, pm = hmPerMove(mk, price, fx), q2u = pm / P.lot, side, txt, q = P.s.q || "quote currency";
+    if (t === 3) { var pc = k / 1e5; side = pc / 100 * pm * price; txt = ctNum(pc) + "% of the value"; }
+    else { var a = k / 1e8;
+      if (t === 1) { side = a * pm * price / 1e6; txt = "$" + ctNum(a) + " per million traded"; }
+      else if (t === 2) { side = a; txt = "$" + ctNum(a) + " per lot"; }
+      else if (t === 4) { side = a * q2u; txt = ctNum(a) + " " + q + " per lot"; }
+      else return null; }
+    var m = r.preciseMinCommission > 0 ? r.preciseMinCommission / 1e8 : 0, ma = String(r.minCommissionAsset || "USD"), mu = 0;
+    if (m) mu = +r.minCommissionType === 2 ? m * q2u : ma === "USD" ? m : ma === "EUR" && fx > 0 ? m * fx : 0;
+    if (!(k > 0) && !mu) return { side: 0, min: 0, txt: "no commission on this market" };
+    return { side: side, min: mu, txt: txt + " a side" + (mu ? ", at least " + (ma === "EUR" ? "\u20AC" : "$") + ctNum(m) : "") };
+  }
+  /** commission for a round trip (in and out) of `lots`, in dollars */
+  function hmCommRT(K, lots) { return 2 * Math.max(K.side * lots, K.min || 0); }
+  /** the swap for one night on one lot, in dollars (+ = you are paid). d = 1 buy, -1 sell. null = not in the read */
+  function hmSwap(mk, price, fx, d) {
+    var P = hmSpec(mk), s = P.s, r = s && s.raw; if (!r || !(price > 0)) return null;
+    var v = d > 0 ? r.swapLong : r.swapShort; if (v == null || !isFinite(+v)) return null;
+    var t = +r.swapCalculationType || 0, pm = hmPerMove(mk, price, fx);
+    if (t === 1) return { usd: v / 100 / 360 * pm * price, pct: true, tri: r.swapRollover3Days };
+    return { usd: v * Math.pow(10, -(t === 2 ? +s.digits : +s.pip)) * pm, tri: r.swapRollover3Days };
+  }
+  var HM_DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   /* ---- the market board: what every market is doing on every timeframe, read by a scheduled job ---- */
   var HB = { data: null, err: "", at: 0, busy: false };
   var HB_TFS = ["15", "60", "240", "1440"], HB_TFN = { "15": "15m", "60": "1h", "240": "4h", "1440": "Day" }, HB_SEC = { "15": 900, "60": 3600, "240": 14400, "1440": 86400 };
@@ -19372,10 +19410,10 @@ var PROG = (function () {
   function hmFx(C) { var v = hmNum(C.fx); if (v > 0) return v; var c = hbCell("EURUSD", "15") || hbCell("EURUSD", "60"); return c && c.px > 0 ? c.px : NaN; }
   /** does the smallest size fit the risk at the board's rough stop distance? null = cannot tell */
   function hbFits(mk, c, C) {
-    if (!c || !(c.sd > 0) || !(C.bal > 0 && C.risk > 0) || HM_UNSURE[mk]) return null;   /* no verdict where the contract size is not from the broker's screen */
+    if (!c || !(c.sd > 0) || !(C.bal > 0 && C.risk > 0) || hmUnsure(mk)) return null;   /* no verdict where the contract size is neither from the account nor from the broker's screen */
     var fx = C.cur === "USD" ? 1 : hmFx(C); if (!(fx > 0)) return null;
-    var min = 0.01 * c.sd * hmPerMove(mk, c.px, fx) / fx;
-    return { ok: min <= C.bal * C.risk / 100 * 1.5, min: min };
+    var P = hmSpec(mk), min = P.min * c.sd * hmPerMove(mk, c.px, fx) / fx;
+    return { ok: min <= C.bal * C.risk / 100 * 1.5, min: min, lots: P.min };
   }
   function hbClosed(c, tf) { return tf !== "1440" && HB.data && HB.data.at - c.t > HB_SEC[tf] * 3 + 3600; }
   var HB_SYM = { tu: "\u25B2", td: "\u25BC", r: "\u25AD", x: "\u00B7" };
@@ -19389,8 +19427,8 @@ var PROG = (function () {
       (c.now === "lo" ? "<b>Price is in the bottom third: look for a buy.</b>" : c.now === "hi" ? "<b>Price is in the top third: look for a sell.</b>" : "Price is in the middle: no trade. Set alerts in cTrader at the thirds.");
     else o = "<b>" + n + ": unclear.</b> No trend and no range with two turns on each side. Nothing to do here: take another box.";
     var F = hbFits(mk, c, C), cur = C.cur === "USD" ? "$" : "\u20AC";
-    if (F && !F.ok) o += ' <span class="dn"><b>Does not fit:</b> with a stop about ' + f(c.sd) + ' away, 0.01 lots already risks about ' + cur + F.min.toFixed(2) + '. Take a smaller timeframe of this market.</span>';
-    if (HM_UNSURE[mk] && c.s !== "x") o += ' <span class="mu">Whether this fits your account is not checked here: the lot size of ' + COSTS.name(mk) + ' is not from your screen yet.</span>';
+    if (F && !F.ok) o += ' <span class="dn"><b>Does not fit:</b> with a stop about ' + f(c.sd) + ' away, ' + hmLotTxt(F.lots) + ' lots (the smallest) already risks about ' + cur + F.min.toFixed(2) + '. Take a smaller timeframe of this market.</span>';
+    if (hmUnsure(mk) && c.s !== "x") o += ' <span class="mu">Whether this fits your account is not checked here: the lot size of ' + COSTS.name(mk) + ' is not from your screen yet.</span>';
     if (hbClosed(c, tf)) o += ' <span class="am">This market looks closed: the last bar is old.</span>';
     return o;
   }
@@ -19432,7 +19470,7 @@ var PROG = (function () {
   }
   function hbHtml(H, C) {
     var B = HB.data, o = ['<div class="hmbox" id="hmBoard"><h5>Where is something to do? <button class="lgi' + (H.binfo ? " on" : "") + '" type="button" data-a="binfo" title="How to read the board">i</button></h5>'];
-    if (H.binfo) o.push('<div class="lginfo"><b>How to read it.</b> One row per market, one box per timeframe. <b class="up">\u25B2</b> trend up, <b class="dn">\u25BC</b> trend down, <b class="am">\u25AD</b> range, a dot is unclear. A bright border means something is happening <b>now</b>: a trend that is back at its EMA, or a range with price in its outer third. A faded, crossed box does not fit your account: 0.01 lots would already risk more than one and a half times what you allow. Tap a box to see its chart and to fill in the order card.<br><br>The board is a help for your eyes, not a signal. A job reads prices from Yahoo Finance every 5 minutes, so the board runs 5 to 15 minutes behind and its prices can differ a little from cTrader. It is fine for the 15-minute chart and up; there is no 5-minute column. Always check the chart in cTrader before you place anything.</div>');
+    if (H.binfo) o.push('<div class="lginfo"><b>How to read it.</b> One row per market, one box per timeframe. <b class="up">\u25B2</b> trend up, <b class="dn">\u25BC</b> trend down, <b class="am">\u25AD</b> range, a dot is unclear. A bright border means something is happening <b>now</b>: a trend that is back at its EMA, or a range with price in its outer third. A faded, crossed box does not fit your account: the smallest size would already risk more than one and a half times what you allow. Tap a box to see its chart and to fill in the order card.<br><br>The board is a help for your eyes, not a signal. A job reads prices from Yahoo Finance every 5 minutes, so the board runs 5 to 15 minutes behind and its prices can differ a little from cTrader. It is fine for the 15-minute chart and up; there is no 5-minute column. Always check the chart in cTrader before you place anything.</div>');
     if (!B) { o.push('<div class="hmneed">' + (HB.err ? 'The board could not be loaded (' + esc(HB.err) + '). You can still pick the market and the situation yourself below. <button type="button" class="hmlink" data-a="bload">Try again</button>' : 'Loading the board\u2026') + '</div></div>'); return o.join(""); }
     var age = Math.round((Date.now() / 1000 - B.at) / 60), now = [];
     o.push('<div class="hbgrid"><span></span>' + HB_TFS.map(function (t) { return '<span class="hbh">' + HB_TFN[t] + '</span>'; }).join(""));
@@ -19465,10 +19503,12 @@ var PROG = (function () {
     if (eur && !(fx > 0)) return { need: "fx" };
     var toUsd = eur ? fx : 1, d = e > s ? 1 : -1, dist = Math.abs(e - s), half = !!H.half;
     var riskAcc = C.bal * C.risk / 100 * (half ? 0.5 : 1), perMove = hmPerMove(mk, e, fx), perLot = dist * perMove;
-    var lots = Math.floor(riskAcc * toUsd / perLot * 100 + 1e-9) / 100, rr = hmNum(H.rr) > 0 ? hmNum(H.rr) : 1.5, v = COSTS.get(mk, C.acc);
-    var size = lots > 0 ? lots : 0.01, risk = size * perLot / toUsd, cost = size * (v[0] * unit * perMove + v[1]) / toUsd;
-    return { d: d, e: e, s: s, dec: dec, isFx: isFx, unit: unit, dist: dist, distU: dist / unit, lots: lots, fits: lots > 0, half: half, rr: rr, tp: e + d * dist * rr, tpU: dist * rr / unit,
-      near: !(lots > 0) && risk <= riskAcc * 1.5 + 1e-9, allowed: riskAcc, risk: risk, riskPct: risk / C.bal * 100, maxDist: riskAcc * toUsd / (0.01 * perMove), cost: cost, costR: cost / risk, cur: eur ? "€" : "$", v: v, mk: mk };
+    var P = hmSpec(mk), lots = hmLots(riskAcc * toUsd / perLot, P), rr = hmNum(H.rr) > 0 ? hmNum(H.rr) : 1.5, v = COSTS.get(mk, C.acc);
+    var size = lots > 0 ? lots : P.min, risk = size * perLot / toUsd, K = hmAccFigs(C) ? hmComm(mk, e, fx) : null;
+    var spCost = size * v[0] * unit * perMove / toUsd, cmCost = (K ? hmCommRT(K, size) : size * v[1]) / toUsd, cost = spCost + cmCost;
+    var W = hmAccFigs(C) ? hmSwap(mk, e, fx, d) : null;
+    return { P: P, size: size, K: K, spCost: spCost, cmCost: cmCost, swap: W ? { night: W.usd * size / toUsd, pct: W.pct, tri: W.tri } : null, toUsd: toUsd, d: d, e: e, s: s, dec: dec, isFx: isFx, unit: unit, dist: dist, distU: dist / unit, lots: lots, fits: lots > 0, half: half, rr: rr, tp: e + d * dist * rr, tpU: dist * rr / unit,
+      near: !(lots > 0) && risk <= riskAcc * 1.5 + 1e-9, allowed: riskAcc, risk: risk, riskPct: risk / C.bal * 100, maxDist: riskAcc * toUsd / (P.min * perMove), cost: cost, costR: cost / risk, cur: eur ? "€" : "$", v: v, mk: mk };
   }
   /** the range scale-in: two limits and one stop, from the range's top and bottom */
   function hmScale(H, C) {
@@ -19479,10 +19519,10 @@ var PROG = (function () {
     var fx = mk === "EURUSD" ? X.e1 : hmFx(C);
     if (eur && !(fx > 0)) return { need: "fx" };
     var toUsd = eur ? fx : 1, perMove = hmPerMove(mk, X.e1, fx), d1 = Math.abs(X.e1 - X.stop), d2 = Math.abs(X.e2 - X.stop), half = !!H.half;
-    var riskAcc = C.bal * C.risk / 100 * (half ? 0.5 : 1), lots = Math.floor(riskAcc * toUsd / ((d1 + d2) * perMove) * 100 + 1e-9) / 100, size = lots > 0 ? lots : 0.01;
+    var riskAcc = C.bal * C.risk / 100 * (half ? 0.5 : 1), P = hmSpec(mk), lots = hmLots(riskAcc * toUsd / ((d1 + d2) * perMove), P), size = lots > 0 ? lots : P.min;
     return { d: X.d, dec: X.dec, e1: X.e1, e2: X.e2, stop: X.stop, mid: X.mid, inThird: X.inThird, lots: lots, fits: lots > 0, half: half, allowed: riskAcc, near: !(lots > 0) && size * (d1 + d2) * perMove / toUsd <= riskAcc * 1.5 + 1e-9,
       risk: size * (d1 + d2) * perMove / toUsd, riskPct: size * (d1 + d2) * perMove / toUsd / C.bal * 100, win1: size * Math.abs(X.mid - X.e1) * perMove / toUsd,
-      win2: size * Math.abs(X.e1 - X.e2) * perMove / toUsd, cur: eur ? "€" : "$", mk: mk };
+      win2: size * Math.abs(X.e1 - X.e2) * perMove / toUsd, cur: eur ? "€" : "$", mk: mk, size: size, P: P };
   }
   /** a logged trade's result in R: the typed amount when there is one, else the plan's own reward */
   function hmR(x) {
@@ -19492,6 +19532,7 @@ var PROG = (function () {
   }
   function hmSrc(C, mk, kind) {
     var P = COST_PRE[C.acc], e = COSTS.est(mk, C.acc);
+    if (kind === "acct") return '<span class="up">from your account</span>';
     if (!P || !P.broker) return C.acc === "own" ? "your own figure" : "typical, not your broker";
     return (e === "both" || (e === "spread" && kind === "sp")) ? '<span class="am">estimate</span>' : '<span class="up">from your screen</span>';
   }
@@ -19513,18 +19554,18 @@ var PROG = (function () {
   function hmDayHtml() {
     var D = lgDay(), C = hmAcc(), cur = C.cur === "USD" ? "$" : "€";
     if (D.stop) return '<div class="hmday stop"><b>Done for today.</b> ' + D.l + ' losses: your daily stop. Cancel the open orders and close cTrader. The next trade is tomorrow.</div>';
-    return '<div class="hmday"><b>' + cur + (C.bal * C.risk / 100).toFixed(2) + '</b> per trade (' + C.risk + '% of ' + cur + C.bal + ') · today: ' +
-      (D.n ? D.n + ' taken, ' + D.w + ' won, ' + D.l + ' lost' + (D.open ? ', ' + D.open + ' open' : '') : 'no trades yet') + ' · daily stop: ' + D.max + ' losses <button type="button" class="hmlink" data-a="acc">Change</button></div>';
+    return '<div class="hmday"><b>' + cur + (C.bal * C.risk / 100).toFixed(2) + '</b> per trade (' + C.risk + '% of ' + cur + C.bal + (C.balAt ? ', <span class="up">from your account</span> ' + ctWhen(C.balAt) : '') + ') · today: ' +
+      (D.n ? D.n + ' taken, ' + D.w + ' won, ' + D.l + ' lost' + (D.open ? ', ' + D.open + ' open' : '') : 'no trades yet') + ' · daily stop: ' + D.max + ' losses' + (CTA.err ? ' · <span class="am">cTrader could not be read just now</span>' : '') + ' <button type="button" class="hmlink" data-a="acc">Change</button></div>';
   }
   function hmAccHtml(C) {
     return '<div class="hmbox" id="hmAcc"><h5>Your account</h5><div class="hmrow">' +
-      '<label>Balance<input class="btin" data-acc="bal" inputmode="decimal" value="' + esc(String(C.bal)) + '"></label>' +
+      '<label>Balance' + (C.balAt ? ' <span class="up">(from your account, ' + ctWhen(C.balAt) + ')</span>' : '') + '<input class="btin" data-acc="bal" inputmode="decimal" value="' + esc(String(C.bal)) + '"></label>' +
       '<label>Currency<select class="btin" data-acc="cur"><option value="EUR"' + (C.cur === "EUR" ? " selected" : "") + '>Euro</option><option value="USD"' + (C.cur === "USD" ? " selected" : "") + '>US dollar</option></select></label>' +
       '<label>Risk per trade (%)<input class="btin" data-acc="risk" inputmode="decimal" value="' + esc(String(C.risk)) + '"></label>' +
       (C.cur === "EUR" ? '<label>EURUSD price now<input class="btin" data-acc="fx" inputmode="decimal" placeholder="' + (hmFx(C) > 0 ? "board: " + hmFx(C) : "from cTrader") + '" value="' + esc(String(C.fx || "")) + '"></label>' : '') +
       '</div><div class="mu hmsm">' + (C.cur === "EUR" ? 'Profit and loss on most markets is counted in dollars, so a euro account needs the EURUSD price to work out the size. Leave it empty to use the board\'s EURUSD price, or type the one from cTrader; on EURUSD itself the card uses your entry price. ' : '') +
       '<button type="button" class="hmlink" data-a="accok">Done</button></div>' +
-      '<div class="mu hmsm hmct">' + (ctGet().last ? 'cTrader is connected (read only). ' : 'Rather not type the balance? ') + '<button type="button" class="hmlink" data-a="ct">' + (ctGet().last ? 'Read the balance again' : 'Connect cTrader (read only)') + '</button></div></div>';
+      '<div class="mu hmsm hmct">' + (CTA.err ? '<span class="am">The last read failed: ' + esc(CTA.err) + '</span> ' : '') + (ctGet().last ? 'cTrader is connected (read only). ' : 'Rather not type the balance? ') + '<button type="button" class="hmlink" data-a="ct">' + (ctGet().last ? 'Read the balance again' : 'Connect cTrader (read only)') + '</button></div></div>';
   }
   /** the card's output: everything that changes while you type */
   function hmOutHtml(H, C) {
@@ -19534,10 +19575,10 @@ var PROG = (function () {
       if (S.need === "acc") return '<div class="hmneed">Fill in your balance and risk first.</div>';
       if (S.need === "range") return '<div class="hmneed">Type the top and the bottom of the range. The rest is worked out.</div>';
       if (S.need === "fx") return '<div class="hmneed">Type the EURUSD price under <button type="button" class="hmlink" data-a="acc">your account</button>: your account is in euros.</div>';
-      var f = function (p) { return (+p).toFixed(S.dec); }, B = S.d > 0 ? "BUY" : "SELL", L = S.fits ? S.lots.toFixed(2) : "0.01";
+      var f = function (p) { return (+p).toFixed(S.dec); }, B = S.d > 0 ? "BUY" : "SELL", L = hmLotTxt(S.size), mn = hmLotTxt(S.P.min);
       if (!S.inThird) o.push('<div class="hmwarn">Entry 1 is not in the ' + (S.d > 0 ? "bottom" : "top") + ' third of this range. The plan needs it there.</div>');
-      if (S.near) o.push('<div class="hmwarn am"><b>The smallest size.</b> 0.01 lots on each limit risks ' + S.cur + S.risk.toFixed(2) + ' = ' + S.riskPct.toFixed(1) + '% of the account, a little more than the ' + S.cur + S.allowed.toFixed(2) + ' you chose. Your rule allows that when the lot size leaves no choice.</div>');
-      else if (!S.fits) o.push('<div class="hmwarn"><b>Does not fit.</b> You may risk ' + S.cur + S.allowed.toFixed(2) + (S.half ? ' (half risk)' : '') + '. The smallest size, 0.01 lots on each limit, risks ' + S.cur + S.risk.toFixed(2) + ' = ' + S.riskPct.toFixed(1) + '% of the account. Skip it, or take a narrower range.</div>');
+      if (S.near) o.push('<div class="hmwarn am"><b>The smallest size.</b> ' + mn + ' lots on each limit risks ' + S.cur + S.risk.toFixed(2) + ' = ' + S.riskPct.toFixed(1) + '% of the account, a little more than the ' + S.cur + S.allowed.toFixed(2) + ' you chose. Your rule allows that when the lot size leaves no choice.</div>');
+      else if (!S.fits) o.push('<div class="hmwarn"><b>Does not fit.</b> You may risk ' + S.cur + S.allowed.toFixed(2) + (S.half ? ' (half risk)' : '') + '. The smallest size, ' + mn + ' lots on each limit, risks ' + S.cur + S.risk.toFixed(2) + ' = ' + S.riskPct.toFixed(1) + '% of the account. Skip it, or take a narrower range.</div>');
       o.push('<div class="hmtiles">' + hmTile(B + " LIMIT 1", f(S.e1), L + " lots", S.d > 0 ? "up" : "dn") + hmTile(B + " LIMIT 2", f(S.e2), L + " lots", S.d > 0 ? "up" : "dn") +
         hmTile("Stop loss, on both", f(S.stop), "", "dn") + hmTile("Take profit, on both", f(S.mid), "the middle", "up") + '</div>' +
         '<div class="hmsm">If limit 2 fills: move <b>both</b> take profits to <b>' + f(S.e1) + '</b>. ' + (S.fits ? 'Only limit 1 fills and the middle is reached: <b class="up">+' + S.cur + S.win1.toFixed(2) + '</b>. Both fill and price returns to limit 1: <b class="up">+' + S.cur + S.win2.toFixed(2) + '</b>. Both fill and the stop is hit: <b class="dn">−' + S.cur + S.risk.toFixed(2) + '</b> (' + S.riskPct.toFixed(1) + '%). Before spread and commission.' : '') + '</div>');
@@ -19550,18 +19591,22 @@ var PROG = (function () {
     var fp = function (p) { return (+p).toFixed(X.dec); }, un = X.isFx ? " pips" : "", fu = function (u) { return X.isFx ? u.toFixed(1) + " pips" : u.toFixed(X.dec); };
     var ot = H.ch === "late" ? "MARKET" : "STOP";
     if (H.ch && X.d !== want) o.push('<div class="hmwarn">These prices make a <b>' + (X.d > 0 ? "buy" : "sell") + '</b> (the stop is ' + (X.d > 0 ? "below" : "above") + ' the entry), but this choice is a <b>' + (want > 0 ? "buy" : "sell") + '</b>. Check the two prices, or what you picked above.</div>');
-    if (X.near) o.push('<div class="hmwarn am"><b>The smallest size.</b> 0.01 lots risks ' + X.cur + X.risk.toFixed(2) + ' with this stop = ' + X.riskPct.toFixed(1) + '% of the account, a little more than the ' + X.cur + X.allowed.toFixed(2) + ' you chose. Your rule allows that when the lot size leaves no choice.</div>');
-    else if (!X.fits) o.push('<div class="hmwarn"><b>Does not fit.</b> You may risk ' + X.cur + X.allowed.toFixed(2) + (X.half ? ' (half risk)' : '') + '. The smallest size, 0.01 lots, risks ' + X.cur + X.risk.toFixed(2) + ' with this stop = ' + X.riskPct.toFixed(1) + '% of the account. For 0.01 lots the stop may be at most <b>' + fu(X.maxDist / X.unit) + '</b> away. Skip it, or take a smaller timeframe.</div>');
+    if (X.near) o.push('<div class="hmwarn am"><b>The smallest size.</b> ' + hmLotTxt(X.P.min) + ' lots risks ' + X.cur + X.risk.toFixed(2) + ' with this stop = ' + X.riskPct.toFixed(1) + '% of the account, a little more than the ' + X.cur + X.allowed.toFixed(2) + ' you chose. Your rule allows that when the lot size leaves no choice.</div>');
+    else if (!X.fits) o.push('<div class="hmwarn"><b>Does not fit.</b> You may risk ' + X.cur + X.allowed.toFixed(2) + (X.half ? ' (half risk)' : '') + '. The smallest size, ' + hmLotTxt(X.P.min) + ' lots, risks ' + X.cur + X.risk.toFixed(2) + ' with this stop = ' + X.riskPct.toFixed(1) + '% of the account. For ' + hmLotTxt(X.P.min) + ' lots the stop may be at most <b>' + fu(X.maxDist / X.unit) + '</b> away. Skip it, or take a smaller timeframe.</div>');
     o.push('<div class="hmtiles">' +
       hmTile((X.d > 0 ? "BUY " : "SELL ") + ot, H.ch === "late" ? "at market" : fp(X.e), "order type and entry", X.d > 0 ? "up" : "dn") +
-      hmTile("Volume", (X.fits ? X.lots : 0.01).toFixed(2), "lots" + (X.fits ? "" : X.near ? ": the smallest" : ": the smallest, too big"), X.fits || X.near ? "am" : "dn") +
+      hmTile("Volume", hmLotTxt(X.size), "lots" + (X.fits ? "" : X.near ? ": the smallest" : ": the smallest, too big"), X.fits || X.near ? "am" : "dn") +
       hmTile("Stop loss", fp(X.s), fu(X.distU), "dn") +
       hmTile("Take profit", fp(X.tp), fu(X.tpU) + " = " + X.rr + "R", "up") + '</div>');
     o.push('<div class="hmkv"><span>If the stop is hit</span><b class="dn">−' + X.cur + X.risk.toFixed(2) + ' (' + X.riskPct.toFixed(1) + '%)</b></div>' +
       '<div class="hmkv"><span>If the target is hit</span><b class="up">+' + X.cur + (X.risk * X.rr).toFixed(2) + '</b></div>' +
-      '<div class="hmkv"><span>Costs: spread ' + X.v[0] + (X.isFx ? " pip" : "") + ' (' + hmSrc(C, X.mk, "sp") + '), commission $' + X.v[1] + ' a lot (' + hmSrc(C, X.mk, "cm") + ')</span><b>' + X.cur + X.cost.toFixed(2) + ' = ' + lcostR(X.costR) + '</b></div>');
+      '<div class="hmkv"><span>Spread ' + X.v[0] + (X.isFx ? " pip" : "") + ' (' + hmSrc(C, X.mk, "sp") + ')</span><b>' + X.cur + X.spCost.toFixed(2) + '</b></div>' +
+      '<div class="hmkv"><span>Commission, in and out (' + (X.K ? hmSrc(C, X.mk, "acct") + ': ' + esc(X.K.txt) : '$' + X.v[1] + ' a lot, ' + hmSrc(C, X.mk, "cm")) + ')</span><b>' + X.cur + X.cmCost.toFixed(2) + '</b></div>' +
+      '<div class="hmkv"><span>Costs together</span><b>' + X.cur + X.cost.toFixed(2) + ' = ' + lcostR(X.costR) + '</b></div>' +
+      (X.swap ? '<div class="hmkv"><span>Swap per night held (' + hmSrc(C, X.mk, "acct") + (X.swap.pct ? ', about' : '') + (HM_DAYS[X.swap.tri] ? '; the night after ' + HM_DAYS[X.swap.tri] + ' counts three times' : '') + ')</span><b class="' + (X.swap.night < 0 ? "dn" : "up") + '">' + (X.swap.night < 0 ? "−" : "+") + X.cur + Math.abs(X.swap.night).toFixed(2) + '</b></div>' : ''));
     if (X.costR > 0.2) o.push('<div class="hmwarn">More than a fifth of the risk goes to costs: the stop is too small for this market.</div>');
-    if (HM_UNSURE[X.mk]) o.push('<div class="hmsm am">The lots for ' + COSTS.name(X.mk) + ' assume ' + lotUnits(lcostCh(X.mk)) + ' units per lot. That figure is not from your screen yet: check "Lot size" in cTrader\'s symbol information before you trust the volume.</div>');
+    if (X.P.acct) o.push('<div class="hmsm mu">1 lot = ' + ctNum(X.P.lot) + ' ' + esc(String(X.P.s.raw.measurementUnits || "units")) + ', smallest ' + hmLotTxt(X.P.min) + ', step ' + ctNum(X.P.step) + ' lots: <span class="up">from your account</span> (read ' + ctWhen(X.P.at) + ').</div>');
+    else if (HM_UNSURE[X.mk]) o.push('<div class="hmsm am">The lots for ' + COSTS.name(X.mk) + ' assume ' + lotUnits(lcostCh(X.mk)) + ' units per lot. That figure is not from your screen yet: check "Lot size" in cTrader\'s symbol information before you trust the volume.</div>');
     if (r) o.push('<div class="hmsm mu">The plan asks at least ' + r[3].replace(/,.*$/, "") + ' for this entry. A level between the entry and the target is the real target: if that leaves less, skip the trade.</div>');
     return o.join("");
   }
@@ -19588,7 +19633,7 @@ var PROG = (function () {
     var chip = function (attr, val, txt, on, cls) { return '<button type="button" class="hmchip' + (on ? " on" : "") + (cls ? " " + cls : "") + '" data-' + attr + '="' + val + '">' + txt + '</button>'; };
     o.push('<div class="hm"><div class="hmcol">');
     o.push(H.accOpen || !H.accSeen || !(C.bal > 0) ? hmAccHtml(C) : hmDayHtml());
-    o.push(hbHtml(H, C)); hbLoad();
+    o.push(hbHtml(H, C)); hbLoad(); ctAuto();
     o.push('<div class="hmbox"><h5><span>1</span> Your chart</h5><div class="hmchips">' + LG_MK.map(function (m) { return chip("mk", m[2], m[0], H.mk === m[2]); }).join("") + '</div>' +
       '<div class="hmchips">' + LG_TFS.map(function (t) { return chip("tf", t, LG_TF[t].n, H.tf === t); }).join("") + '</div></div>');
     o.push('<div class="hmbox"><h5><span>2</span> What is this chart doing? <button class="lgi' + (H.info ? " on" : "") + '" type="button" data-a="info" title="Explain, with a picture">i</button></h5>' +
@@ -19668,7 +19713,7 @@ var PROG = (function () {
         if (took && X.need) { toast(isScale ? "Type the range first" : "Type the entry and the stop first"); return; }
         if (took && !X.fits && !X.near) { toast("This size does not fit your risk: not logged as taken"); return; }
         rec = { t: Date.now(), ch: H.ch, nm: HM_NAME[H.ch], d: X.need ? d : X.d, took: took, mk: H.mk, tf: H.tf, sit: H.sit };
-        if (!X.need) { rec.e = isScale ? X.e1 : X.e; rec.s = isScale ? X.stop : X.s; rec.lots = X.fits ? X.lots : 0.01; rec.rk = +X.risk.toFixed(2); rec.cur = X.cur; rec.rr = isScale ? 1 : X.rr; rec.half = X.half ? 1 : 0; }
+        if (!X.need) { rec.e = isScale ? X.e1 : X.e; rec.s = isScale ? X.stop : X.s; rec.lots = X.size; rec.rk = +X.risk.toFixed(2); rec.cur = X.cur; rec.rr = isScale ? 1 : X.rr; rec.half = X.half ? 1 : 0; }
         L = lglogGet(); L.push(rec); lglogSet(L);
         H.entry = H.stop = ""; H.sug = 0; toast(took ? "Logged. Press how it ended when the trade is over." : "Logged as skipped");
       }
@@ -19687,7 +19732,7 @@ var PROG = (function () {
       if (D.h === "half") H.half = t.checked;
       else if (D.h) H[D.h] = t.value;
       else if (D.acc === "cur") { C.cur = t.value; learnSave(); paintHome(); return; }
-      else if (D.acc) { var v = hmNum(t.value); if (D.acc === "fx") C.fx = isFinite(v) ? v : ""; else if (isFinite(v)) C[D.acc] = v; }
+      else if (D.acc) { var v = hmNum(t.value); if (D.acc === "fx") C.fx = isFinite(v) ? v : ""; else if (isFinite(v)) { C[D.acc] = v; if (D.acc === "bal") delete C.balAt; } }
       else return;
       learnSave(); out();
     };
@@ -19713,7 +19758,6 @@ var PROG = (function () {
     USDJPY: ["USDJPY"], CL: ["SpotCrude", "XTIUSD", "USOIL", "WTI", "SpotBrent", "XBRUSD", "UKOIL"], BTCUSD: ["BTCUSD"] };
   function ctGet() { try { return JSON.parse(localStorage.getItem(CT_KEY)) || {}; } catch (e) { return {}; } }
   function ctPut(S) { try { localStorage.setItem(CT_KEY, JSON.stringify(S)); } catch (e) {} }
-  function ctRedirect() { return location.origin + location.pathname; }
   /** one connection: the app is identified first, then the caller asks its questions */
   function ctOpen(host, S, onReady, fail) {
     var ws, n = 0, wait = {}, dead = false, hb = 0, to = 0;
@@ -19759,7 +19803,7 @@ var PROG = (function () {
   function ctRun(say, done, retried) {
     var S = ctGet();
     if (!(S.id && S.secret)) return done("Fill in the client ID and the client secret first.");
-    if (!S.token) return done("There is no access token yet. Press Sign in with cTrader, or paste a token.");
+    if (!S.token) return done("There is no access token yet. Paste one from the Sandbox (see Access token above).");
     var fail = function (msg, code) {
       if (!retried && S.refresh && /TOKEN/.test(code || "")) { say("The access token is no longer valid. Asking cTrader for a new one."); ctRefresh(function (err) { if (err) done(err); else ctRun(say, done, true); }); return; }
       done(msg);
@@ -19783,19 +19827,21 @@ var PROG = (function () {
               R.bal = +tr.balance / Math.pow(10, md);
               say("Balance read.");
               api.req(2112, { ctidTraderAccountId: id }, function (as) {
-                (as.asset || []).forEach(function (x) { if (String(x.assetId) === String(tr.depositAssetId)) R.cur = x.name; });
+                var an = {};
+                (as.asset || []).forEach(function (x) { an[x.assetId] = x.name; if (String(x.assetId) === String(tr.depositAssetId)) R.cur = x.name; });
                 api.req(2114, { ctidTraderAccountId: id }, function (sl) {
                   var all = sl.symbol || [], ids = [], by = {};
-                  Object.keys(CT_NAMES).forEach(function (mk) { var s = ctFindSym(all, CT_NAMES[mk]); if (s) { ids.push(+s.symbolId); by[s.symbolId] = [mk, s.symbolName]; } });
+                  Object.keys(CT_NAMES).forEach(function (mk) { var s = ctFindSym(all, CT_NAMES[mk]); if (s) { ids.push(+s.symbolId); by[s.symbolId] = [mk, s.symbolName, an[s.quoteAssetId] || ""]; } });
                   R.total = all.length;
                   if (!ids.length) { api.close(); return done(null, R); }
                   api.req(2116, { ctidTraderAccountId: id, symbolId: ids }, function (sd) {
                     (sd.symbol || []).forEach(function (s) {
                       var b = by[s.symbolId]; if (!b) return;
                       var lot = +s.lotSize / 100;
-                      R.syms[b[0]] = { name: b[1], lot: lot, min: lot > 0 ? +s.minVolume / 100 / lot : 0, step: lot > 0 ? +s.stepVolume / 100 / lot : 0, digits: s.digits, pip: s.pipPosition,
+                      R.syms[b[0]] = { name: b[1], q: b[2], lot: lot, min: lot > 0 ? +s.minVolume / 100 / lot : 0, step: lot > 0 ? +s.stepVolume / 100 / lot : 0, digits: s.digits, pip: s.pipPosition,
                         raw: { commissionType: s.commissionType, commission: s.commission, preciseTradingCommissionRate: s.preciseTradingCommissionRate, minCommission: s.minCommission, preciseMinCommission: s.preciseMinCommission,
                           minCommissionType: s.minCommissionType, minCommissionAsset: s.minCommissionAsset, swapLong: s.swapLong, swapShort: s.swapShort, swapCalculationType: s.swapCalculationType, swapRollover3Days: s.swapRollover3Days,
+                          swapPeriod: s.swapPeriod, chargeSwapAtWeekends: s.chargeSwapAtWeekends, pnlConversionFeeRate: s.pnlConversionFeeRate, tradingMode: s.tradingMode,
                           measurementUnits: s.measurementUnits, lotSize: s.lotSize, minVolume: s.minVolume, stepVolume: s.stepVolume } };
                     });
                     api.close(); done(null, R);
@@ -19810,75 +19856,75 @@ var PROG = (function () {
     go(S.host === "demo" ? "demo" : "live");
   }
   function ctNum(x) { return isFinite(x) ? String(+(+x).toFixed(4)) : "?"; }
+  function ctWhen(t) { var d = new Date(t); return d.getDate() + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getMonth()] + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  /** a read's balance becomes the order card's balance */
+  function ctApply(R) { if (!R || !(R.bal > 0)) return; var C = hmAcc(); C.bal = Math.round(R.bal * 100) / 100; C.balAt = R.t; if (R.cur === "EUR" || R.cur === "USD") C.cur = R.cur; learnSave(); }
+  /** a quiet read when the Trade screen opens and the last one is over 30 minutes old */
+  var CTA = { busy: false, at: 0, err: "" };
+  function ctAuto() {
+    var S = ctGet(); if (CTA.busy || !S.token || !S.id || !S.secret || !window.WebSocket) return;
+    if ((S.last && Date.now() - S.last.t < 18e5) || Date.now() - CTA.at < 18e5) return;
+    CTA.busy = true; CTA.at = Date.now();
+    ctRun(function () {}, function (err, R) {
+      CTA.busy = false; CTA.err = err || "";
+      if (!err) { var T = ctGet(); T.last = R; T.acct = R.acct; T.host = R.live ? "live" : "demo"; ctPut(T); ctApply(R); }
+      if ($("view-home").classList.contains("on") && !document.querySelector("#homeBody input:focus")) paintHome();
+    });
+  }
+  /** commission and swap of one market as the account states them, for the result box */
+  function ctCostTxt(mk, s) {
+    var r = s.raw || {}, o = [], t = +r.commissionType || 1;
+    if (r.preciseTradingCommissionRate != null) { var k = +r.preciseTradingCommissionRate;
+      if (!(k > 0)) o.push("none"); else o.push(t === 3 ? ctNum(k / 1e5) + "% of value" : t === 1 ? "$" + ctNum(k / 1e8) + " per million" : t === 2 ? "$" + ctNum(k / 1e8) + " per lot" : ctNum(k / 1e8) + " " + esc(s.q || "quote") + " per lot"); }
+    else o.push("?");
+    var u = +r.swapCalculationType === 1 ? "% a year" : +r.swapCalculationType === 2 ? " points" : " pips";
+    o.push(r.swapLong != null ? ctNum(r.swapLong) + " / " + ctNum(r.swapShort) + u : "?");
+    return o;
+  }
   function ctResultHtml(R) {
     if (!R) return "";
     var o = ['<div class="ctres"><b class="up">Connected.</b> Read ' + new Date(R.t).toLocaleString() + ', straight from your account.<br>Account <b>' + esc(String(R.login || R.acct)) + '</b>' + (R.broker ? ' at <b>' + esc(R.broker) + '</b>' : '') + ' (' + (R.live ? "live" : "demo") + ')' +
       (R.n > 1 ? ', one of ' + R.n + ' accounts on this sign-in' : '') + '.<br>Balance <b>' + esc(String(R.cur || "")) + ' ' + (isFinite(R.bal) ? R.bal.toFixed(2) : "?") + '</b> ' +
-      (isFinite(R.bal) && R.bal > 0 ? '<button type="button" class="hmlink" id="ctUse">Use this balance</button>' : '') + '</div>'];
+      (isFinite(R.bal) && R.bal > 0 ? '<span class="mu">(the order card uses it)</span>' : '') + '</div>'];
     var rows = Object.keys(CT_NAMES).map(function (mk) {
       var s = R.syms[mk];
-      return '<tr><td>' + esc(HM_NAME[mk] || mk) + '</td>' + (s ? '<td>' + esc(s.name) + '</td><td>' + ctNum(s.lot) + ' ' + esc(String(s.raw.measurementUnits || "units")) + '</td><td>' + ctNum(s.min) + ' lots</td>' : '<td colspan="3" class="mu">not found under the names the app tried</td>') + '</tr>';
+      var c = s ? ctCostTxt(mk, s) : null;
+      return '<tr><td>' + esc(HM_NAME[mk] || mk) + '</td>' + (s ? '<td>' + esc(s.name) + '</td><td>' + ctNum(s.lot) + ' ' + esc(String(s.raw.measurementUnits || "units")) + '</td><td>' + ctNum(s.min) + ' lots</td><td>' + c[0] + '</td><td>' + c[1] + '</td>' : '<td colspan="5" class="mu">not found under the names the app tried</td>') + '</tr>';
     });
-    o.push('<table class="cttab"><tr><th>Market</th><th>Name at the broker</th><th>1 lot is</th><th>Smallest size</th></tr>' + rows.join("") + '</table>' +
-      '<div class="mu hmsm">These are from your account, not estimates. The order card does not use them yet: send a screenshot of this box (with the raw figures open) and the next version takes the lot sizes, the commission and the swap from here.</div>' +
+    o.push('<div class="cttw"><table class="cttab"><tr><th>Market</th><th>Name at the broker</th><th>1 lot is</th><th>Smallest size</th><th>Commission, a side</th><th>Swap buy / sell, a night per lot</th></tr>' + rows.join("") + '</table></div>' +
+      '<div class="mu hmsm">These are from your account, not estimates. The order card uses them: the balance, the lot size and smallest size, the commission and the swap. The spread is not in this read, so it stays an estimate. Compare one market with cTrader\'s symbol information (Commission, Swap) once: if a figure differs, send a screenshot of both.</div>' +
       '<details class="ctraw"><summary>Raw figures</summary><pre>' + esc(JSON.stringify(R.syms, null, 1)) + '</pre></details>');
     return o.join("");
   }
   function ctShow(note) {
     var S = ctGet(), exp = S.exp ? Math.round((S.exp - Date.now()) / 864e5) : null;
     modal('<h2>cTrader connection</h2>' +
-      '<p>Reads your Pepperstone account: the balance and, per market, what one lot is and the smallest size. <b>It only reads.</b> The permission is "account info", so the app cannot place, change or close an order.</p>' +
+      '<p>Reads your Pepperstone account: the balance and, per market, what one lot is, the smallest size, the commission and the swap. The order card then uses these instead of estimates, and reads them again by itself every 30 minutes while the Trade screen is open. <b>It only reads.</b> The permission is "account info", so the app cannot place, change or close an order.</p>' +
       '<p class="mu hmsm">Where to find these: openapi.ctrader.com, your application, <b>Credentials</b> shows the client ID and the secret. They stay on this device only and are not part of the sync, so type them once per device. Never share the secret in a chat.</p>' +
       '<label class="ctl">Client ID<input class="btin" id="ctId" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(S.id || "") + '"></label>' +
       '<label class="ctl">Client secret<input class="btin" id="ctSecret" type="password" autocomplete="off" value="' + esc(S.secret || "") + '"></label>' +
-      '<div class="row" style="margin:10px 0"><button class="btn" id="ctIn">Sign in with cTrader</button></div>' +
-      '<details class="ctraw"' + (S.token ? '' : ' open') + '><summary>Or paste an access token' + (S.token ? ' (one is saved' + (exp != null ? ', about ' + Math.max(0, exp) + ' days left' : '') + ')' : '') + '</summary>' +
-      '<p class="mu hmsm">On the same page, <b>Sandbox</b> or <b>Playground</b> gives a token. Choose the permission "Account info" and tick your account.</p>' +
+      '<details class="ctraw"' + (S.token ? '' : ' open') + '><summary>Access token' + (S.token ? ' (one is saved' + (exp != null && S.exp ? ', about ' + Math.max(0, exp) + ' days left' : '') + ')' : '') + '</summary>' +
+      '<p class="mu hmsm">On openapi.ctrader.com, your application, <b>Sandbox</b>: choose the permission "Account info", press <b>Get token</b> and tick your account. Copy the <b>access token</b> and the <b>refresh token</b> here. With the refresh token the app renews the access token itself when it runs out (after about 30 days), so you paste once per device. (A sign-in button cannot work here: cTrader does not let a web page collect the token itself.)</p>' +
       '<label class="ctl">Access token<input class="btin" id="ctTok" type="password" autocomplete="off" value="' + esc(S.token || "") + '"></label>' +
       '<label class="ctl">Refresh token (optional)<input class="btin" id="ctRef" type="password" autocomplete="off" value="' + esc(S.refresh || "") + '"></label></details>' +
       '<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn" id="ctTest">Test the connection</button><button class="btn ghost" id="ctDel">Forget everything</button><button class="btn ghost" id="ctClose">Close</button></div>' +
       '<div id="ctLog" class="ctlog">' + (note ? esc(note) : '') + '</div><div id="ctOut">' + ctResultHtml(S.last) + '</div>');
     var keep = function () { var T = ctGet(), tk = $("ctTok").value.trim(); T.id = $("ctId").value.trim(); T.secret = $("ctSecret").value.trim();
       if (tk !== (T.token || "")) { T.token = tk; T.exp = 0; } T.refresh = $("ctRef").value.trim(); ctPut(T); return T; };
-    var wireUse = function () { var u = $("ctUse"); if (u) u.onclick = function () { var T = ctGet().last, C = hmAcc(); if (!T) return; C.bal = Math.round(T.bal * 100) / 100; if (T.cur === "EUR" || T.cur === "USD") C.cur = T.cur; learnSave(); toast("Balance set to " + C.bal); closeModal(); paintHome(); }; };
-    wireUse();
-    $("ctClose").onclick = function () { keep(); closeModal(); };
+    $("ctClose").onclick = function () { keep(); closeModal(); paintHome(); };
     $("ctDel").onclick = function () { try { localStorage.removeItem(CT_KEY); } catch (e) {} ctShow("Removed from this device."); };
-    $("ctIn").onclick = function () {
-      var T = keep(); if (!T.id || !T.secret) { $("ctLog").textContent = "Fill in the client ID and the client secret first."; return; }
-      T.pending = Date.now(); ctPut(T);
-      location.href = "https://id.ctrader.com/my/settings/openapi/grantingaccess/?client_id=" + encodeURIComponent(T.id) + "&redirect_uri=" + encodeURIComponent(ctRedirect()) + "&scope=accounts&product=web";
-    };
     $("ctTest").onclick = function () {
       keep(); var log = $("ctLog"), lines = [], btn = $("ctTest"); btn.disabled = true; $("ctOut").innerHTML = "";
       var say = function (m) { lines.push(m); if ($("ctLog") === log) log.innerHTML = lines.map(esc).join("<br>"); };
       ctRun(say, function (err, R) {
         btn.disabled = false;
         if (err) { say("Not connected. " + err); if ($("ctLog") === log) log.classList.add("bad"); return; }
-        var T = ctGet(); T.last = R; T.acct = R.acct; T.host = R.live ? "live" : "demo"; ctPut(T);
-        if ($("ctLog") === log) { log.classList.remove("bad"); log.innerHTML = ""; $("ctOut").innerHTML = ctResultHtml(R); wireUse(); }
+        var T = ctGet(); T.last = R; T.acct = R.acct; T.host = R.live ? "live" : "demo"; ctPut(T); ctApply(R);
+        if ($("ctLog") === log) { log.classList.remove("bad"); log.innerHTML = ""; $("ctOut").innerHTML = ctResultHtml(R); }
       });
     };
     if (note === "run") { $("ctLog").textContent = ""; $("ctTest").onclick(); }
   }
-  /** back from the cTrader sign-in page: the address carries a one-time code, swapped here for a token */
-  function ctBoot() {
-    var m = /[?&]code=([^&#]+)/.exec(location.search), S = ctGet();
-    if (!m || !S.pending) return;
-    var code = decodeURIComponent(m[1]), red = ctRedirect();
-    delete S.pending; ctPut(S);
-    try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {}
-    var bad = function () { ctShow("The sign-in worked, but this browser was not allowed to collect the token. Use \"Or paste an access token\" below instead."); };
-    if (!window.fetch) return bad();
-    fetch((window.TT_CT_TOKEN_URL || "https://openapi.ctrader.com/apps/token") + "?grant_type=authorization_code&code=" + encodeURIComponent(code) + "&redirect_uri=" + encodeURIComponent(red) +
-      "&client_id=" + encodeURIComponent(S.id || "") + "&client_secret=" + encodeURIComponent(S.secret || ""), { headers: { Accept: "application/json" } })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (!j || !j.accessToken) { ctShow("cTrader did not give a token: " + ((j && (j.description || j.errorCode)) || "no reason given") + ". Try Sign in again, or paste a token."); return; }
-        var T = ctGet(); T.token = j.accessToken; T.refresh = j.refreshToken || ""; T.exp = Date.now() + (+j.expiresIn || 0) * 1000; ctPut(T); ctShow("run");
-      }).catch(bad);
-  }
-
   /* ---------------- boot ---------------- */
   $("verTag").textContent = "v" + APP.version;
   document.title = "TRADE TRAINER v" + APP.version + " \u2014 Cadet to Master";
@@ -19888,7 +19934,7 @@ var PROG = (function () {
     var lid = location.hash.split("/")[1];
     setView("learn"); if (lid && LCH_BY[lid]) paintLearn(lid);
   } else setView("home");
-  ctBoot();   /* straight to the trading screen; "how it works" opens only from Help */
+  /* straight to the trading screen; "how it works" opens only from Help */
   window.addEventListener("resize", function () { chD.render(); chP.render(); if (BT.ch) { chB.render(); drawCurve(); } });
   /* the toolbars rebuild their innerHTML on every render, which is fine — the
      listener stays on the same element, only its content and width change */
