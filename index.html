@@ -1096,7 +1096,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.7.0", build: "2026-12-17", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.7.1", build: "2026-12-17", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20140,6 +20140,34 @@ var PROG = (function () {
     };
     next();
   }
+  /* ---- the history that ships with the app (data/history/, read from cTrader on 17 Dec 2026): a new device starts with 2 years,
+     one market and timeframe at a time, and cTrader only adds the newer bars on top ---- */
+  var BX_SEED = { idx: null, busy: null };
+  function bxSeedUrl() { return window.TT_SEED_URL || "data/history/"; }
+  function bxSeedIndex(cb) {
+    if (BX_SEED.idx) return cb(BX_SEED.idx);
+    if (!window.fetch) return cb(null);
+    fetch(bxSeedUrl() + "index.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { BX_SEED.idx = j && j.files ? j : null; cb(BX_SEED.idx); }, function () { cb(null); });
+  }
+  /** one chart from the shipped history: bars {t,o,h,l,c} or null */
+  function bxSeed(key, cb) {
+    bxSeedIndex(function (I) {
+      var f = I && I.files[key]; if (!f) return cb(null);
+      fetch(bxSeedUrl() + f[0]).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (buf) {
+        var u = new Uint8Array(buf);
+        if (u[0] === 0x1f && u[1] === 0x8b) { if (!window.DecompressionStream) throw 0; return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
+        return new TextDecoder().decode(u);   /* the server already unpacked it */
+      }).then(function (txt) {
+        var d = JSON.parse(txt), m = Math.pow(10, d.dg), P = d.p, t = 0, c = null, out = [];
+        for (var i = 0; i < d.dt.length; i++) {
+          t += d.dt[i]; var k = i * 4, o = (c == null ? 0 : c) + P[k];
+          var h = o + P[k + 1], l = o - P[k + 2], cl = o + P[k + 3]; c = cl;
+          out.push({ t: t, o: o / m, h: h / m, l: l / m, c: cl / m });
+        }
+        cb(out);
+      }).catch(function () { cb(null); });
+    });
+  }
   /** the whole run: read what is saved, top it up from cTrader when the connection works, simulate, save.
       Without a connection (token run out, offline) it runs on the saved history and says up to when. */
   function bxRun(O, say, done) {
@@ -20165,7 +20193,17 @@ var PROG = (function () {
     };
     var k = 0, loadAll = function () {
       if (k >= jobs.length) return online();
-      var J = jobs[k++]; bxLoad(J.key, function (rec) { J.b = bxUnpack(rec); loadAll(); });
+      var J = jobs[k++]; bxLoad(J.key, function (rec) {
+        J.b = bxUnpack(rec);
+        if (J.b.length && J.b[0].t <= bxFrom(J.tf, O.back, now)) return loadAll();
+        say("Loading the stored history of " + COSTS.name(J.mk) + " " + BX_TFN[J.tf] + " (" + k + " of " + jobs.length + ")\u2026");
+        bxSeed(J.key, function (sb) {
+          if (!sb || !sb.length) return loadAll();
+          var mm = {}; sb.forEach(function (x) { mm[x.t] = x; }); J.b.forEach(function (x) { mm[x.t] = x; });
+          J.b = Object.keys(mm).map(function (t) { return mm[t]; }).sort(function (a, z) { return a.t - z.t; });
+          bxSave(J.key, { at: Date.now(), b: J.b.map(function (x) { return [x.t, x.o, x.h, x.l, x.c]; }) }, loadAll);
+        });
+      });
     };
     var offline = function (why) {
       res.off = why || "no connection";
@@ -20252,7 +20290,7 @@ var PROG = (function () {
     var O = bxOpts(), S = bxGet(), conn = !!(ctGet().token && ctGet().id), chip = function (attr, val, txt, on) { return '<button type="button" class="hmchip' + (on ? " on" : "") + '" data-' + attr + '="' + val + '">' + txt + '</button>'; };
     modal('<h2>Backtest</h2><p>Tests the board\'s rules on your broker\'s own history: every time the board would have said <b>trend, pullback</b> or <b>range, outer third</b>, the app places the board\'s order and sees how it ended. Results in R, after costs. <button class="lgi" type="button" id="bxI" title="The exact rules">i</button></p>' +
       '<div id="bxRules" class="lginfo" hidden>' + BX_RULES + '</div>' +
-      (conn ? '<div class="hmsm mu">The history is saved on this device after the first run. Later runs only fetch the new bars, and when the token has run out or there is no connection, the backtest runs on what is saved.</div>' : '<div class="hmwarn">cTrader is not connected on this device: the backtest can only use history saved here earlier. <button type="button" class="hmlink" id="bxCt">Connect cTrader (read only)</button></div>') +
+      (conn ? '<div class="hmsm mu">2 years of Pepperstone history come with the app (up to 17 Dec 2026), loaded per chart when needed. cTrader only adds the newer bars, and when the token has run out or there is no connection, the backtest runs on what is saved.</div>' : '<div class="hmsm mu">cTrader is not connected on this device. The backtest runs on the 2 years of Pepperstone history that come with the app (up to 17 Dec 2026). Connect to add the newer bars. <button type="button" class="hmlink" id="bxCt">Connect cTrader (read only)</button></div>') +
       '<div class="hml">Markets <span class="mu">(tap to switch one on or off)</span></div><div class="hmchips">' + chip("bm", "*", "All", O.mk.length === LG_MK.length) + LG_MK.map(function (m) { return chip("bm", m[2], m[0], O.mk.indexOf(m[2]) >= 0); }).join("") + '</div>' +
       '<div class="hml">Timeframes</div><div class="hmchips">' + chip("bt", "*", "All", O.tf.length === BX_TFS.length) + BX_TFS.map(function (t) { return chip("bt", t, BX_TFN[t], O.tf.indexOf(t) >= 0); }).join("") + '</div>' +
       '<div class="hml">How far back</div><div class="hmchips">' + BX_BACK.map(function (b) { return chip("bb", b[0], b[1], O.back === b[0]); }).join("") + '</div>' +
@@ -20287,7 +20325,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; }   /* for the tests */
+  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
