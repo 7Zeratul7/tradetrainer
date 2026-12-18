@@ -52,13 +52,19 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.8.2', W + ': version 4.8.2');
+    ok(await pg.textContent('#verTag') === 'v4.8.3', W + ': version 4.8.3');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
     const txt = (await pg.textContent('#trOut')).replace(/\s+/g, ' ');
     ok(await pg.evaluate(() => window.__blocked === 1 && window.__req[2133] >= 2), W + ': rate limit (BLOCKED_PAYLOAD_TYPE) waited and asked again instead of stopping');
     ok(/2 closed trades/.test(txt), W + ': two closed trades found');
+    const late = await pg.evaluate(() => TT.tr.positions(
+      [{ positionId: 300, symbolId: 1, executionTimestamp: 1e12, executionPrice: 2000, tradeSide: 1, dealStatus: 2, filledVolume: 100 },
+       { positionId: 300, symbolId: 1, executionTimestamp: 1e12 + 6e5, executionPrice: 1980, tradeSide: 2, dealStatus: 2, filledVolume: 100, closePositionDetail: { entryPrice: 2000, grossProfit: -2000, swap: 0, commission: 0, closedVolume: 100, moneyDigits: 2 } }],
+      [{ orderId: 31, positionId: 300, orderType: 1, executionPrice: 2000, tradeData: { symbolId: 1, tradeSide: 1, openTimestamp: 1e12 } },
+       { orderId: 32, positionId: 300, orderType: 'STOP_LOSS_TAKE_PROFIT', stopPrice: 1980, tradeData: { symbolId: 1, tradeSide: 2, openTimestamp: 1e12 + 1e4 } }], { 1: 'XAUUSD' }));
+    ok(late.length === 1 && late[0].sl === 1980, W + ': a stop added after entry (stop-loss order) is found');
     ok(/\+9\.40/.test(txt) || /\u2212?10\.80/.test(txt) || /€/.test(txt), W + ': net money shown');
     const rows = await pg.$$eval('#trOut .ltable', t => t[t.length - 1].innerText);
     ok(/closed early/.test(rows), W + ': the buy closed at +0.5R before a +2.35R move is "closed early"');

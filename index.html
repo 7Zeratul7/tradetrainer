@@ -1096,7 +1096,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.8.2", build: "2026-12-18", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.8.3", build: "2026-12-18", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20407,6 +20407,12 @@ var PROG = (function () {
       if (o.stopLoss > 0 && sl[id] == null) sl[id] = +o.stopLoss;
       if (o.takeProfit > 0 && tp[id] == null) tp[id] = +o.takeProfit;
       if (sl[id] == null && o.relativeStopLoss > 0 && o.executionPrice > 0) sl[id] = +o.executionPrice - ((o.tradeData || {}).tradeSide === 2 ? -1 : 1) * o.relativeStopLoss / 1e5;
+    });
+    /* a stop added or moved on the position after entry lives in cTrader's own stop-loss order (type STOP_LOSS_TAKE_PROFIT), not in the opening order */
+    orders.forEach(function (o) {
+      var id = o.positionId, ty = o.orderType; if (!id || !(ty === 4 || ty === "STOP_LOSS_TAKE_PROFIT")) return;
+      if (sl[id] == null && o.stopPrice > 0) sl[id] = +o.stopPrice;
+      if (tp[id] == null && o.limitPrice > 0) tp[id] = +o.limitPrice;
     });
     deals.forEach(function (d) {
       if (+d.dealStatus !== 2 && +d.dealStatus !== 3) return;   /* filled or partly filled */
