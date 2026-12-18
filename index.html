@@ -19628,11 +19628,11 @@ var PROG = (function () {
     o.push('<div class="hmsm mu">Every working method in the test had runs of 10 to 20 losses. At ' + (riskPct > 0 ? riskPct.toFixed(1) : "?") + '% a trade, 15 losses in a row costs about ' + (riskPct > 0 ? Math.round((1 - Math.pow(1 - riskPct / 100, 15)) * 100) : "?") + '% of the account.' + (sk >= 3 ? ' <b class="am">You have ' + sk + ' losses in a row now: that is normal, keep the size and the rules.</b>' : '') + '</div>');
     return '<div class="hmcks"><div class="hml">Checks <span class="mu">(from 2 years of backtests and your own trades)</span></div>' + o.join("") + '</div>';
   }
-  /** the exit plan from the review of your trades: break-even at +1R, then trail about 1R behind, out by 22:00, 3R take profit only as a safety net */
+  /** the exit plan from the review of your trades: no take profit (5R only when away), break-even at +1R, then trail about 1R behind, out by 22:00 */
   function hmExitHtml(H, X, fp) {
-    var d = X.d, be = X.e + d * X.dist, buf = X.dist * 0.05, bs = X.e + d * buf, tp3 = X.e + d * X.dist * 3, tf = (LG_TF[H.tf] || {}).n || "your chart";
+    var d = X.d, be = X.e + d * X.dist, buf = X.dist * 0.05, bs = X.e + d * buf, tp5 = X.e + d * X.dist * 5, tf = (LG_TF[H.tf] || {}).n || "your chart";
     return '<div class="hmbox hmexit"><div class="hml">Exit plan <span class="mu">(from your 148 trades)</span></div><ol class="hmsm" style="margin:4px 0 0 18px;padding:0;line-height:1.6">' +
-      '<li>Take profit at <b>' + fp(tp3) + '</b> (3R), only as a safety net.</li>' +
+      '<li>Take profit: <b>none</b> while you can watch the trade; the trailing stop does the exit. Away from the screen, set it at <b>' + fp(tp5) + '</b> (5R) as a safety net. A 3R target made a third less on your trades.</li>' +
       '<li>No exit in the first hour unless the stop is hit. Closing within an hour cost you \u2212\u20AC132 over 75 trades.</li>' +
       '<li>At <b>' + fp(be) + '</b> (+1R) move the stop to <b>' + fp(bs) + '</b>: your entry plus a little to cover the costs.</li>' +
       '<li>Then keep the stop behind the last swing on the ' + esc(tf) + ' chart, about 1R behind price. Only move it closer, never back.</li>' +

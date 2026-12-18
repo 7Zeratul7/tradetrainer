@@ -37,7 +37,7 @@ const board = { at: now, src: 'test', m: { EURUSD: { '15': cell(1.1650, 900, 0.0
     ok(ck.some(t => /^am: Target 1.5R/.test(t)), W + ': let winners run hint');
     ok(/15 losses in a row/.test(await pg.textContent('.hmcks')), W + ': losing-streak note');
     const ex = (await pg.textContent('.hmexit')).replace(/\s+/g, ' ');
-    ok(/Take profit at 1\.16650 \(3R\)/.test(ex) && /At 1\.16550 \(\+1R\) move the stop to 1\.16502/.test(ex) && /22:00/.test(ex) && /first hour/.test(ex), W + ': exit plan with 3R safety net, break-even at +1R, trail, out by 22:00: ' + ex.slice(0, 160));
+    ok(/Take profit: none/.test(ex) && /1\.16750 \(5R\)/.test(ex) && /At 1\.16550 \(\+1R\) move the stop to 1\.16502/.test(ex) && /22:00/.test(ex) && /first hour/.test(ex), W + ': exit plan: no take profit, 5R only when away, break-even at +1R, trail, out by 22:00: ' + ex.slice(0, 160));
     await pg.evaluate(() => { TT.live.s = { t: Date.now(), open: [{ mk: 'XAUUSD', d: 1 }], today: 5, lastLoss: Date.now() - 5 * 60000 }; });
     await pg.fill('[data-h="entry"]', '1.16501'); await pg.fill('[data-h="entry"]', '1.16500');
     const lv = (await pg.textContent('.hmcks')).replace(/\s+/g, ' ');
