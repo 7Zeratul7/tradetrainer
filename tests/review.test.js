@@ -32,6 +32,7 @@ const mock = (T0) => {
       const m = JSON.parse(raw); if (m.payloadType === 51) return; const p = m.payload; let r = {}; window.__req[m.payloadType] = (window.__req[m.payloadType] || 0) + 1;
       if (m.payloadType === 2149) r = { ctidTraderAccount: [{ ctidTraderAccountId: 77, isLive: true, traderLogin: 5555 }] };
       else if (m.payloadType === 2114) r = { symbol: [{ symbolId: 1, symbolName: 'EURUSD' }, { symbolId: 9, symbolName: 'AUDCAD' }] };
+      if (m.payloadType === 2133 && !window.__blocked) { window.__blocked = 1; setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ clientMsgId: m.clientMsgId, payloadType: 2142, payload: { errorCode: 'BLOCKED_PAYLOAD_TYPE', description: 'You are being rate limited' } }) }), 1); return; }
       else if (m.payloadType === 2133) r = { deal: deals.filter(d => d.executionTimestamp >= p.fromTimestamp && d.executionTimestamp < p.toTimestamp), hasMore: false };
       else if (m.payloadType === 2175) r = { order: orders.filter(o => o.tradeData.openTimestamp >= p.fromTimestamp && o.tradeData.openTimestamp < p.toTimestamp), hasMore: false };
       else if (m.payloadType === 2137) { const bars = []; for (let t = Math.ceil(p.fromTimestamp / 300000) * 300; t * 1000 < p.toTimestamp; t += 300) { const i = (t - T0) / 300, o = P(i - 1), c = P(i), L = Math.round(Math.min(o, c) * 1e5);
@@ -51,11 +52,12 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.8.0', W + ': version 4.8.0');
+    ok(await pg.textContent('#verTag') === 'v4.8.1', W + ': version 4.8.1');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
     const txt = (await pg.textContent('#trOut')).replace(/\s+/g, ' ');
+    ok(await pg.evaluate(() => window.__blocked === 1 && window.__req[2133] >= 2), W + ': rate limit (BLOCKED_PAYLOAD_TYPE) waited and asked again instead of stopping');
     ok(/2 closed trades/.test(txt), W + ': two closed trades found');
     ok(/\+9\.40/.test(txt) || /\u2212?10\.80/.test(txt) || /€/.test(txt), W + ': net money shown');
     const rows = await pg.$$eval('#trOut .ltable', t => t[t.length - 1].innerText);
