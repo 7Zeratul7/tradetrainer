@@ -1096,7 +1096,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.9.0", build: "2026-12-18", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.9.1", build: "2026-12-18", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19630,14 +19630,14 @@ var PROG = (function () {
   }
   /** the exit plan from the review of your trades: no take profit (5R only when away), break-even at +1R, then trail about 1R behind, out by 22:00 */
   function hmExitHtml(H, X, fp) {
-    var d = X.d, be = X.e + d * X.dist, buf = X.dist * 0.05, bs = X.e + d * buf, tp5 = X.e + d * X.dist * 5, tf = (LG_TF[H.tf] || {}).n || "your chart";
-    return '<div class="hmbox hmexit"><div class="hml">Exit plan <span class="mu">(from your 148 trades)</span></div><ol class="hmsm" style="margin:4px 0 0 18px;padding:0;line-height:1.6">' +
-      '<li>Take profit: <b>none</b> while you can watch the trade; the trailing stop does the exit. Away from the screen, set it at <b>' + fp(tp5) + '</b> (5R) as a safety net. A 3R target made a third less on your trades.</li>' +
+    var d = X.d, be = X.e + d * X.dist, bs = X.e + d * X.dist * 0.05, tp3 = X.e + d * X.dist * 3, trail = X.isFx ? (X.dist / X.unit).toFixed(1) + ' pips' : (+X.dist).toFixed(X.dec);
+    return '<div class="hmbox hmexit"><div class="hml">Exit plan, step 1 <span class="mu">(from your 148 trades)</span></div><ol class="hmsm" style="margin:4px 0 0 18px;padding:0;line-height:1.6">' +
+      '<li>Take profit at <b>' + fp(tp3) + '</b> (3R).</li>' +
+      '<li>Set a price alert at <b>' + fp(be) + '</b> (+1R). When it rings, move the stop to <b>' + fp(bs) + '</b>: your entry plus a little for the costs.</li>' +
+      '<li>After that, trail the stop the way you read the chart. Only move it closer, never back.</li>' +
       '<li>No exit in the first hour unless the stop is hit. Closing within an hour cost you \u2212\u20AC132 over 75 trades.</li>' +
-      '<li>At <b>' + fp(be) + '</b> (+1R) move the stop to <b>' + fp(bs) + '</b>: your entry plus a little to cover the costs.</li>' +
-      '<li>Then keep the stop behind the last swing on the ' + esc(tf) + ' chart, about 1R behind price. Only move it closer, never back.</li>' +
       '<li>Still open at 22:00? Close it.</li></ol>' +
-      '<div class="hmsm mu">On your trades this plan made +0.19R a trade instead of +0.10R: almost double. Your winners peaked about 3 hours after entry, and you closed them after about 1.5 hours.</div></div>';
+      '<div class="hmsm mu">To try later: no take profit, and after +1R keep the stop ' + trail + ' (1R) behind the best price. On your trades that made almost double; trailing behind 15m or 1h swing lows made about the same as your own exits.</div></div>';
   }
   /** the card's output: everything that changes while you type */
   function hmOutHtml(H, C) {
