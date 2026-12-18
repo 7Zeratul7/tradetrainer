@@ -18,11 +18,11 @@ const board = { at: now, src: 'test', m: { EURUSD: { '15': cell(1.1650, 900, 0.0
     await pg.route('**/board.json*', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board) }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('file://' + REPO + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.8.3', W + ': version 4.8.0');
+    ok(await pg.textContent('#verTag') === 'v4.9.0', W + ': version 4.8.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     /* hours */
-    const hrs = await pg.evaluate(() => [[2026, 11, 16, 9], [2026, 11, 16, 12], [2026, 11, 16, 3], [2026, 11, 19, 10], [2026, 11, 16, 15]].map(a => TT.ck.hour(new Date(Date.UTC(a[0], a[1], a[2], a[3] - 1)))[0]));
-    ok(JSON.stringify(hrs) === JSON.stringify(['up', 'dn', 'dn', 'dn', 'up']), W + ': hours 10:00 Wed green, 13:00 red, 04:00 red, Saturday red, 15:00 green: ' + hrs);
+    const hrs = await pg.evaluate(() => [[2026, 11, 16, 9], [2026, 11, 16, 12], [2026, 11, 16, 3], [2026, 11, 19, 10], [2026, 11, 16, 15], [2026, 11, 16, 16]].map(a => TT.ck.hour(new Date(Date.UTC(a[0], a[1], a[2], a[3] - 1)))[0]));
+    ok(JSON.stringify(hrs) === JSON.stringify(['up', 'dn', 'dn', 'dn', 'dn', 'up']), W + ': hours 10:00 Wed green, 12:00 red, 04:00 red, Saturday red, 15:00 (US open) red, 16:00 green: ' + hrs);
     await pg.waitForSelector('[data-bc="EURUSD:60"]', { timeout: 15000 });
     const X = await pg.evaluate(() => TT.ck.day('EURUSD'));
     ok(X && Math.abs(X.yh - 1.170) < 1e-9 && Math.abs(X.yl - 1.160) < 1e-9 && Math.abs(X.pos - 0.5) < 1e-6, W + ': yesterday high/low and position from the daily cell');
@@ -36,6 +36,16 @@ const board = { at: now, src: 'test', m: { EURUSD: { '15': cell(1.1650, 900, 0.0
     ok(ck.some(t => /^am: Yesterday: high/.test(t)), W + ': middle of yesterday\'s range is amber');
     ok(ck.some(t => /^am: Target 1.5R/.test(t)), W + ': let winners run hint');
     ok(/15 losses in a row/.test(await pg.textContent('.hmcks')), W + ': losing-streak note');
+    const ex = (await pg.textContent('.hmexit')).replace(/\s+/g, ' ');
+    ok(/Take profit: none/.test(ex) && /1\.16750 \(5R\)/.test(ex) && /At 1\.16550 \(\+1R\) move the stop to 1\.16502/.test(ex) && /22:00/.test(ex) && /first hour/.test(ex), W + ': exit plan: no take profit, 5R only when away, break-even at +1R, trail, out by 22:00: ' + ex.slice(0, 160));
+    await pg.evaluate(() => { TT.live.s = { t: Date.now(), open: [{ mk: 'XAUUSD', d: 1 }], today: 5, lastLoss: Date.now() - 5 * 60000 }; });
+    await pg.fill('[data-h="entry"]', '1.16501'); await pg.fill('[data-h="entry"]', '1.16500');
+    const lv = (await pg.textContent('.hmcks')).replace(/\s+/g, ' ');
+    ok(/already have 1 position open \(Gold buy\)/i.test(lv) && /trade 6 today/.test(lv) && /Wait until/.test(lv), W + ': account checks: position open, trade 6 today, 15 min after a loss');
+    await pg.evaluate(() => { TT.live.s = { t: Date.now(), open: [], today: 1, lastLoss: 0 }; });
+    await pg.fill('[data-h="entry"]', '1.16501'); await pg.fill('[data-h="entry"]', '1.16500');
+    const lv2 = (await pg.textContent('.hmcks')).replace(/\s+/g, ' ');
+    ok(/No other position open/.test(lv2) && /trade 2 today/.test(lv2) && !/Wait until/.test(lv2), W + ': account checks green on a quiet day');
     /* wide stop: 30 pips = 37% -> green; costs low -> green */
     await pg.fill('[data-h="stop"]', '1.16200'); await pg.fill('[data-h="rr"]', '3');
     const ck2 = await pg.$$eval('.hmck', e => e.map(x => x.className.replace('hmck ', '') + ': ' + x.textContent.slice(0, 30)));
