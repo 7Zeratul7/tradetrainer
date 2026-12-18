@@ -1096,7 +1096,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.8.1", build: "2026-12-18", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.8.2", build: "2026-12-18", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20511,21 +20511,54 @@ var PROG = (function () {
     o.push('<div class="hmsm mu">R = the distance from your entry to your stop (from the order). * = no stop found, so 1R is your usual risk (' + res.risk + '% of ' + cur + res.bal + '). "Best" and "Worst": the furthest price went for and against you while the trade was open; "4h after": the best point in the 4 hours after you closed. Prices: your broker\'s 5-minute bars.</div>');
     return o.join("");
   }
+  /** the last review as a file: every trade with its replay, plus the 5-minute price path from a day before entry to a day after exit */
+  function trExport(say) {
+    var L = trGet().last; if (!L || !L.T || !L.T.length) return say("Nothing to export yet: run the review first.");
+    var mks = {}; L.T.forEach(function (x) { if (x.mk) mks[x.mk] = 1; });
+    var list = Object.keys(mks), paths = {}, k = 0;
+    var next = function () {
+      if (k >= list.length) return save();
+      var mk = list[k++];
+      bxLoad(mk + ":5", function (rec) {
+        var b = bxUnpack(rec);
+        L.T.forEach(function (x) { if (x.mk !== mk || !b.length) return;
+          var lo = x.t0 - 86400, hi = x.t1 + 86400, out = [];
+          for (var i = 0; i < b.length; i++) { var y = b[i]; if (y.t < lo) continue; if (y.t > hi) break; out.push([y.t, y.o, y.h, y.l, y.c]); }
+          if (out.length) paths[x.id] = out; });
+        next();
+      });
+    };
+    var save = function () {
+      var F = { app: "tradetrainer", kind: "trade-review", v: APP.version, at: Date.now(), readAt: L.at, days: L.days, acct: { bal: L.bal, risk: L.risk, cur: L.cur },
+        legend: { id: "cTrader position id", mk: "market in the app (null = not one of the app's markets)", sym: "cTrader symbol id", d: "1 buy, -1 sell", t0: "open time (unix s, UTC)", t1: "last close time (unix s, UTC)",
+          e: "entry price", x: "average exit price", vol: "volume in cTrader units (cents of a unit)", net: "money after commission and swap", gross: "money before costs", cost: "commission + swap (money)",
+          sl: "stop from the orders (null = none found)", tp: "take profit from the orders", "rp.taken": "R taken", "rp.mfe": "best R while open", "rp.mae": "worst R while open",
+          "rp.a4": "best R reached in the 4 hours after exit (same direction)", "rp.a24": "same within 24 hours", "rp.stopped": "closed at the stop", "rp.later": "after a stop-out price went on to +1R or more",
+          "rp.hold": "hours held", "rp.by": "1R from: stop = the order's stop, risk = your usual risk in money", paths: "per position id: 5-minute bars [time unix s, open, high, low, close] from a day before entry to a day after exit, bid prices" },
+        trades: L.T, paths: paths };
+      var blob = new Blob([JSON.stringify(F)], { type: "application/json" }), d = new Date(), a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = "tradetrainer-review-" + d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2) + ".json";
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      say("Saved " + a.download + ": " + L.T.length + " trades, " + Object.keys(paths).length + " with their price path, " + (blob.size / 1048576).toFixed(1) + " MB. Drop it in the chat for a deeper look.");
+    };
+    next();
+  }
   function trShow() {
     var S = trGet(), days = TR_BACK.some(function (b) { return b[0] === S.days; }) ? S.days : 90, conn = !!(ctGet().token && ctGet().id);
     modal('<h2>Trade review</h2><p>Your own closed trades from cTrader, replayed on the price history: what each trade offered, what you took, what price did after you closed, and whether a stop-out went on to the target. It only reads.</p>' +
       (conn ? '' : '<div class="hmwarn">Connect cTrader first: the trades come from your account. <button type="button" class="hmlink" id="trCt">Connect cTrader (read only)</button></div>') +
       '<div class="hml">How far back</div><div class="hmchips">' + TR_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-td="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
-      '<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn primary" id="trGo"' + (conn ? '' : ' disabled') + '>Review my trades</button><button class="btn ghost" id="trClose">Close</button></div>' +
+      '<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn primary" id="trGo"' + (conn ? '' : ' disabled') + '>Review my trades</button><button class="btn ghost" id="trExp"' + (S.last && S.last.T && S.last.T.length ? '' : ' disabled') + '>Export the review</button><button class="btn ghost" id="trClose">Close</button></div>' +
       '<div id="trLog" class="ctlog"></div><div id="trOut">' + trResHtml(S.last) + '</div>');
     if ($("trCt")) $("trCt").onclick = function () { ctShow(""); };
     $("trClose").onclick = function () { TR.stop = true; closeModal(); paintHome(); };
+    $("trExp").onclick = function () { var log = $("trLog"); log.classList.remove("bad"); trExport(function (m) { if ($("trLog") === log) log.innerHTML = esc(m); }); };
     [].forEach.call($("sheet").querySelectorAll("[data-td]"), function (b) { b.onclick = function () { if (TR.busy) return; var T = trGet(); T.days = +b.dataset.td; trPut(T); trShow(); }; });
     $("trGo").onclick = function () {
       if (TR.busy) return; var log = $("trLog"), go = $("trGo"), lines = [], say = function (m) { if ($("trLog") !== log) return; lines.push(m); log.innerHTML = lines.slice(-3).map(esc).join("<br>"); };
       TR.busy = true; go.disabled = true; log.classList.remove("bad"); $("trOut").innerHTML = ""; window.TT_CT_SAY = say;
       trRun(days, say, function (err, res) { TR.busy = false; if ($("trLog") !== log) return; go.disabled = false;
-        if (err) { say("The review stopped. " + err); log.classList.add("bad"); return; } log.innerHTML = ""; $("trOut").innerHTML = trResHtml(res); });
+        if (err) { say("The review stopped. " + err); log.classList.add("bad"); return; } log.innerHTML = ""; $("trOut").innerHTML = trResHtml(res); if ($("trExp")) $("trExp").disabled = !(res.T && res.T.length); });
     };
   }
   function trBoxHtml() {

@@ -52,7 +52,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.8.1', W + ': version 4.8.1');
+    ok(await pg.textContent('#verTag') === 'v4.8.2', W + ': version 4.8.2');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -65,6 +65,12 @@ const mock = (T0) => {
     ok(/stopped, then \+3R/.test(rows), W + ': the stopped sell that went on to +3.8R is flagged');
     ok(/\+0\.50R/.test(rows) && /\u22121\.00R/.test(rows), W + ': R taken +0.50 and -1.00 from the stops in the orders (absolute and relative)');
     ok(/take profit too early/.test(txt) && /stop was in the noise/.test(txt), W + ': summary explains exits and stops');
+    const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#trExp')]);
+    const F = JSON.parse(require('fs').readFileSync(await dl.path(), 'utf8'));
+    ok(F.kind === 'trade-review' && F.trades.length === 2 && F.trades.every(x => x.rp && x.rp.taken != null), W + ': export has both trades with their replay');
+    ok(F.trades.every(x => F.paths[x.id] && F.paths[x.id].length > 100 && F.paths[x.id][0][0] <= x.t0 - 86000), W + ': export has the 5m price path from a day before entry');
+    ok(!/"(token|secret|refresh)"/.test(JSON.stringify(F)) && !JSON.stringify(F).includes('"y"'), W + ': export contains no keys');
+    ok(/Saved tradetrainer-review-/.test(await pg.textContent('#trLog')), W + ': export says what was saved');
     await pg.click('#trClose');
     ok(/Last review/.test(await pg.textContent('#hmTr')), W + ': box on the Trade screen');
     ok(errs.length === 0, W + ': no page errors ' + errs.join(' | '));
