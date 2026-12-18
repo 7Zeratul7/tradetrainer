@@ -711,6 +711,7 @@
   .hmkv span{color:var(--muted)}.hmkv b{font-family:'IBM Plex Mono',monospace;white-space:nowrap}
   .hmneed{border:1px dashed var(--line);border-radius:10px;padding:12px;font-size:13.5px;line-height:1.5;color:var(--muted)}
   .hmwarn.am{border-left-color:var(--amber);background:#241a08;color:#efe2c8}
+  .hmcks{margin-top:10px}.hmck{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.45;padding:3px 0}.hmck i{flex:0 0 9px;height:9px;border-radius:50%;margin-top:4px;background:var(--muted)}.hmck.up i{background:var(--up)}.hmck.am i{background:var(--amber)}.hmck.dn i{background:var(--dn)}
   .hmwarn{border-left:3px solid var(--dn);background:#231311;padding:9px 11px;border-radius:0 9px 9px 0;margin:8px 0;font-size:13px;line-height:1.5;color:#ecd9d4}
   .hmsm{font-size:12.5px;line-height:1.5;margin-top:8px}.hmp{font-size:14px;line-height:1.6;margin-bottom:8px}
   .hmbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.hmbtns .btn{padding:12px 16px;font-size:14px}.hmbtns .primary{flex:1}
@@ -850,7 +851,7 @@ var SYNC = (function () {
   var CFG = "tt_sync", MT = "tt_syncm", META = "_meta.json", API = "https://api.github.com";
   var DESC = "Trade Trainer sync (made by the app, do not edit)";
   /* device-only keys stay here: the token itself, the news cache, and the voice (voices differ per device) */
-  var LOCAL = { "tt_news": 1, "tt.prefs.v1": 1, "tt_ctr": 1, "tt_bx": 1 };   /* tt_bx: the last backtest, kept per device */   /* tt_ctr holds the cTrader keys: this device only */
+  var LOCAL = { "tt_news": 1, "tt.prefs.v1": 1, "tt_ctr": 1, "tt_bx": 1, "tt_tr": 1 };   /* tt_bx: the last backtest, kept per device */   /* tt_ctr holds the cTrader keys: this device only */
   function synced(k) { return typeof k === "string" && /^tt[_.]/.test(k) && k.indexOf("tt_sync") !== 0 && !LOCAL[k]; }
   function jget(k, d) { try { var v = JSON.parse(rawGet.call(LS, k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
   function jset(k, v) { try { rawSet.call(LS, k, JSON.stringify(v)); } catch (e) { } }
@@ -1095,7 +1096,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.6.1", build: "2026-12-17", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.8.0", build: "2026-12-17", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19431,6 +19432,10 @@ var PROG = (function () {
     if (F && !F.ok) o += ' <span class="dn"><b>Does not fit:</b> with a stop about ' + f(c.sd) + ' away, ' + hmLotTxt(F.lots) + ' lots (the smallest) already risks about ' + cur + F.min.toFixed(2) + '. Take a smaller timeframe of this market.</span>';
     if (hmUnsure(mk) && c.s !== "x") o += ' <span class="mu">Whether this fits your account is not checked here: the lot size of ' + COSTS.name(mk) + ' is not from your screen yet.</span>';
     if (hbClosed(c, tf)) o += ' <span class="am">This market looks closed: the last bar is old.</span>';
+    var X = hmDayCtx(mk);
+    if (X) { var mid = X.pos > 0.33 && X.pos < 0.67;
+      o += '<br><b>Today:</b> yesterday\'s high ' + f(X.yh) + ', low ' + f(X.yl) + (mid ? ' <span class="am">(price is in the middle: wait until it nears one of them)</span>' : X.pos >= 1 || X.pos <= 0 ? ' <span class="up">(price is through yesterday\'s ' + (X.pos >= 1 ? "high" : "low") + ')</span>' : '') + '.';
+      if (isFinite(X.moved)) o += Math.abs(X.moved) >= 1 ? ' <span class="' + (X.moved > 0 ? "up" : "dn") + '"><b>Trend day ' + (X.moved > 0 ? "up" : "down") + '</b>: ' + Math.abs(X.moved).toFixed(1) + ' daily ranges since the open. Trade with it, not against it.</span>' : ' Moved ' + (X.moved >= 0 ? "+" : "\u2212") + Math.abs(X.moved).toFixed(1) + ' of a daily range since the open.'; }
     return o;
   }
   /** entry and stop suggested from the board's own bars, for direction d: the order goes just beyond the last closed bar,
@@ -19568,6 +19573,50 @@ var PROG = (function () {
       '<button type="button" class="hmlink" data-a="accok">Done</button></div>' +
       '<div class="mu hmsm hmct">' + (CTA.err ? '<span class="am">The last read failed: ' + esc(CTA.err) + '</span> ' : '') + (ctGet().last ? 'cTrader is connected (read only). ' : 'Rather not type the balance? ') + '<button type="button" class="hmlink" data-a="ct">' + (ctGet().last ? 'Read the balance again' : 'Connect cTrader (read only)') + '</button></div></div>';
   }
+  /* ---- live checks: the rules that held in every backtest, for any setup (backtest of 2 years, 8 markets) ---- */
+  /** the day around a market, from the board: daily range (ATR14 of closed days), yesterday's high and low, today's open and price. null = no board */
+  function hmDayCtx(mk) {
+    var D = hbCell(mk, "1440"), h = hbCell(mk, "60") || hbCell(mk, "15"); if (!D || !D.b || !D.b.length || !(D.atr > 0)) return null;
+    var y = D.b[D.b.length - 1], o = { atr: D.atr, yh: y[1], yl: y[2], px: h && h.px > 0 ? h.px : D.px, open: NaN };
+    if (h && h.b && h.b.length) {   /* the day starts at 22:00 UTC (the broker's rollover) */
+      var sec = h === hbCell(mk, "60") ? 3600 : 900, n = h.b.length, now = h.t, ds = Math.floor((now - 79200) / 86400) * 86400 + 79200;
+      for (var k = 0; k < n; k++) { var t = now - (n - 1 - k) * sec; if (t >= ds) { o.open = h.b[k][0]; break; } }
+    }
+    o.moved = o.open > 0 ? (o.px - o.open) / o.atr : NaN;
+    o.pos = o.yh > o.yl ? (o.px - o.yl) / (o.yh - o.yl) : NaN;
+    return o;
+  }
+  /** the hour on the Dutch clock: green 09-11 and 15-17, amber next to them, red at night, midday and late evening */
+  function hmHourChk(dt) {
+    var p = {}; try { new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Amsterdam", hour: "numeric", hourCycle: "h23", weekday: "short" }).formatToParts(dt || new Date()).forEach(function (x) { p[x.type] = x.value; }); } catch (e) { return null; }
+    var h = +p.hour, we = p.weekday === "Sat" || p.weekday === "Sun", hh = ("0" + h).slice(-2) + ":00";
+    if (we) return ["dn", "Weekend: thin markets. Weekend trades were among the worst in the test."];
+    if ((h >= 9 && h < 11) || (h >= 15 && h < 17)) return ["up", "Busy hour (" + hh + "): London or New York has just opened. The best hours in the test."];
+    if (h === 8 || h === 13 || h === 14 || h === 17 || h === 18) return ["am", "Quieter hour (" + hh + "). The best hours are 09\u201311 and 15\u201317."];
+    return ["dn", "Slow hour (" + hh + "): night, midday or late evening lost the most in the test. The best hours are 09\u201311 and 15\u201317."];
+  }
+  function hmStreak() { var L = lglogGet(), n = 0; for (var i = L.length - 1; i >= 0; i--) { var R = hmR(L[i]); if (R == null) continue; if (R < -0.2) n++; else break; } return n; }
+  /** the checks for one order: d = direction, dist = entry-to-stop distance, costR = costs as a share of the risk (null = unknown), rr, riskPct */
+  function hmChecksHtml(mk, d, dist, costR, rr, riskPct) {
+    var o = [], X = hmDayCtx(mk), dot = function (c, t) { o.push('<div class="hmck ' + c + '"><i></i><span>' + t + '</span></div>'); }, dec = Math.max(lcostCh(mk).dec || 2, 0), f = function (v) { return (+v).toFixed(dec); };
+    if (X && dist > 0) { var q = dist / X.atr;
+      dot(q >= 0.2 ? "up" : q >= 0.1 ? "am" : "dn", "Stop = " + Math.round(q * 100) + "% of the daily range (" + f(X.atr) + "). " + (q >= 0.2 ? "Outside the noise." : "Under 1/5 the stop sits in the noise: stops under 1/10 lost 0.2R a trade in the test. A wider stop with a smaller size is better.")); }
+    if (costR != null && isFinite(costR)) dot(costR <= 0.05 ? "up" : costR <= 0.1 ? "am" : "dn", "Costs = " + Math.round(costR * 100) + "% of the risk. " + (costR <= 0.05 ? "Fine." : costR <= 0.1 ? "On the high side: aim for 5% or less." : "Too high: above 10% nothing was profitable in the test, whatever the win rate. Use a wider stop or another market."));
+    var hc = hmHourChk(); if (hc) dot(hc[0], hc[1]);
+    if (X) {
+      if (isFinite(X.pos)) { var mid = X.pos > 0.33 && X.pos < 0.67, toward = d > 0 ? X.yh - X.px : X.px - X.yl, tr = dist > 0 ? toward / dist : NaN;
+        dot(mid ? "am" : "up", "Yesterday: high " + f(X.yh) + ", low " + f(X.yl) + ". " + (mid ? "Price is in the <b>middle</b> of yesterday's range, where trades did worst in the test. Better near or through yesterday's high or low." : X.pos >= 0.67 || X.pos <= 0.33 ? "Price is near " + (X.pos >= 0.5 ? "yesterday's high" : "yesterday's low") + (X.pos > 1 || X.pos < 0 ? " (already through it)" : "") + "." : "") +
+          (toward > 0 && isFinite(tr) ? " Yesterday's " + (d > 0 ? "high" : "low") + " is about " + tr.toFixed(1) + "R away: price reached one of the two on 85% of days, a natural target." : "")); }
+      if (isFinite(X.moved)) { var m = X.moved * d, am = Math.abs(X.moved);
+        if (am >= 1) dot(m > 0 ? "up" : "dn", "Strong trend day: price is " + (X.moved > 0 ? "up" : "down") + " " + am.toFixed(1) + " daily ranges since the open. " + (m > 0 ? "You trade with it: in the test that did well." : "You trade <b>against</b> it: in the test that did badly. Don't fight a trend day."));
+        else if (am >= 0.5 && m < 0) dot("am", "Today has already moved " + am.toFixed(1) + " of a daily range the other way. Be careful fading it.");
+      }
+    } else o.push('<div class="hmsm mu">The board is not loaded, so the daily-range checks are missing.</div>');
+    if (rr > 0 && rr < 2) dot("am", "Target " + rr + "R. Small fixed targets turned winning setups into losers in the test: the profit came from a few big days. Let part of it run, or move the stop instead of taking profit early.");
+    var sk = hmStreak();
+    o.push('<div class="hmsm mu">Every working method in the test had runs of 10 to 20 losses. At ' + (riskPct > 0 ? riskPct.toFixed(1) : "?") + '% a trade, 15 losses in a row costs about ' + (riskPct > 0 ? Math.round((1 - Math.pow(1 - riskPct / 100, 15)) * 100) : "?") + '% of the account.' + (sk >= 3 ? ' <b class="am">You have ' + sk + ' losses in a row now: that is normal, keep the size and the rules.</b>' : '') + '</div>');
+    return '<div class="hmcks"><div class="hml">Checks <span class="mu">(from 2 years of backtests)</span></div>' + o.join("") + '</div>';
+  }
   /** the card's output: everything that changes while you type */
   function hmOutHtml(H, C) {
     var o = [], r = lguideEntry(H.ch), want = hmDir(H), isScale = H.ch === "limits";
@@ -19583,6 +19632,7 @@ var PROG = (function () {
       o.push('<div class="hmtiles">' + hmTile(B + " LIMIT 1", f(S.e1), L + " lots", S.d > 0 ? "up" : "dn") + hmTile(B + " LIMIT 2", f(S.e2), L + " lots", S.d > 0 ? "up" : "dn") +
         hmTile("Stop loss, on both", f(S.stop), "", "dn") + hmTile("Take profit, on both", f(S.mid), "the middle", "up") + '</div>' +
         '<div class="hmsm">If limit 2 fills: move <b>both</b> take profits to <b>' + f(S.e1) + '</b>. ' + (S.fits ? 'Only limit 1 fills and the middle is reached: <b class="up">+' + S.cur + S.win1.toFixed(2) + '</b>. Both fill and price returns to limit 1: <b class="up">+' + S.cur + S.win2.toFixed(2) + '</b>. Both fill and the stop is hit: <b class="dn">−' + S.cur + S.risk.toFixed(2) + '</b> (' + S.riskPct.toFixed(1) + '%). Before spread and commission.' : '') + '</div>');
+      o.push(hmChecksHtml(S.mk, S.d, Math.abs(S.e1 - S.stop), null, 0, S.riskPct));
       return o.join("");
     }
     var X = hmCalc(H, C);
@@ -19605,7 +19655,7 @@ var PROG = (function () {
       '<div class="hmkv"><span>Commission, in and out (' + (X.K ? hmSrc(C, X.mk, "acct") + ': ' + esc(X.K.txt) : '$' + X.v[1] + ' a lot, ' + hmSrc(C, X.mk, "cm")) + ')</span><b>' + X.cur + X.cmCost.toFixed(2) + '</b></div>' +
       '<div class="hmkv"><span>Costs together</span><b>' + X.cur + X.cost.toFixed(2) + ' = ' + lcostR(X.costR) + '</b></div>' +
       (X.swap ? '<div class="hmkv"><span>Swap per night held (' + hmSrc(C, X.mk, "acct") + (X.swap.pct ? ', about' : '') + (HM_DAYS[X.swap.tri] ? '; the night after ' + HM_DAYS[X.swap.tri] + ' counts three times' : '') + ')</span><b class="' + (X.swap.night < 0 ? "dn" : "up") + '">' + (X.swap.night < 0 ? "−" : "+") + X.cur + Math.abs(X.swap.night).toFixed(2) + '</b></div>' : ''));
-    if (X.costR > 0.2) o.push('<div class="hmwarn">More than a fifth of the risk goes to costs: the stop is too small for this market.</div>');
+    o.push(hmChecksHtml(X.mk, X.d, X.dist, X.costR, X.rr, X.riskPct));
     if (X.P.acct) o.push('<div class="hmsm mu">1 lot = ' + ctNum(X.P.lot) + ' ' + esc(String(X.P.s.raw.measurementUnits || "units")) + ', smallest ' + hmLotTxt(X.P.min) + ', step ' + ctNum(X.P.step) + ' lots: <span class="up">from your account</span> (read ' + ctWhen(X.P.at) + ').</div>');
     else if (HM_UNSURE[X.mk]) o.push('<div class="hmsm am">The lots for ' + COSTS.name(X.mk) + ' assume ' + lotUnits(lcostCh(X.mk)) + ' units per lot. That figure is not from your screen yet: check "Lot size" in cTrader\'s symbol information before you trust the volume.</div>');
     if (r) o.push('<div class="hmsm mu">The plan asks at least ' + r[3].replace(/,.*$/, "") + ' for this entry. A level between the entry and the target is the real target: if that leaves less, skip the trade.</div>');
@@ -19665,7 +19715,7 @@ var PROG = (function () {
         (trend && grp === "t" ? '<div class="hmsm mu">Not at a pullback yet? Set a price alert in cTrader at the EMA\'s price and put the phone down. Look again when it rings.</div>' : '') +
         '<div class="hmbtns"><button class="btn primary" data-a="took">Taken</button><button class="btn" data-a="skip">Skipped</button><button class="btn ghost" data-a="clear">Clear prices</button></div></div>');
     }
-    o.push(bxBoxHtml());
+    o.push(bxBoxHtml()); o.push(trBoxHtml());
     o.push('<div class="hmbox" id="hmLog">' + (hmOpenHtml() || '<h5>Your log</h5><div class="mu hmsm">Nothing logged yet. Press Taken on an order card; when the trade is over, press how it ended. The app then counts what each situation earns you.</div>') + '</div>');
     o.push('</div></div>');
     el.innerHTML = o.join("");
@@ -19709,6 +19759,7 @@ var PROG = (function () {
       else if (D.a === "acc") H.accOpen = true;
       else if (D.a === "ct") { ctShow(ctGet().last ? "run" : ""); return; }
       else if (D.a === "bx") { bxShow(); return; }
+      else if (D.a === "tr") { trShow(); return; }
       else if (D.a === "accok") { H.accOpen = false; H.accSeen = true; }
       else if (D.a === "clear") { H.entry = H.stop = H.top = H.bot = ""; H.sug = 0; }
       else if (D.a === "took" || D.a === "skip") {
@@ -20090,6 +20141,34 @@ var PROG = (function () {
     };
     next();
   }
+  /* ---- the history that ships with the app (data/history/, read from cTrader on 17 Dec 2026): a new device starts with 2 years,
+     one market and timeframe at a time, and cTrader only adds the newer bars on top ---- */
+  var BX_SEED = { idx: null, busy: null };
+  function bxSeedUrl() { return window.TT_SEED_URL || "data/history/"; }
+  function bxSeedIndex(cb) {
+    if (BX_SEED.idx) return cb(BX_SEED.idx);
+    if (!window.fetch) return cb(null);
+    fetch(bxSeedUrl() + "index.json").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) { BX_SEED.idx = j && j.files ? j : null; cb(BX_SEED.idx); }, function () { cb(null); });
+  }
+  /** one chart from the shipped history: bars {t,o,h,l,c} or null */
+  function bxSeed(key, cb) {
+    bxSeedIndex(function (I) {
+      var f = I && I.files[key]; if (!f) return cb(null);
+      fetch(bxSeedUrl() + f[0]).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (buf) {
+        var u = new Uint8Array(buf);
+        if (u[0] === 0x1f && u[1] === 0x8b) { if (!window.DecompressionStream) throw 0; return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); }
+        return new TextDecoder().decode(u);   /* the server already unpacked it */
+      }).then(function (txt) {
+        var d = JSON.parse(txt), m = Math.pow(10, d.dg), P = d.p, t = 0, c = null, out = [];
+        for (var i = 0; i < d.dt.length; i++) {
+          t += d.dt[i]; var k = i * 4, o = (c == null ? 0 : c) + P[k];
+          var h = o + P[k + 1], l = o - P[k + 2], cl = o + P[k + 3]; c = cl;
+          out.push({ t: t, o: o / m, h: h / m, l: l / m, c: cl / m });
+        }
+        cb(out);
+      }).catch(function () { cb(null); });
+    });
+  }
   /** the whole run: read what is saved, top it up from cTrader when the connection works, simulate, save.
       Without a connection (token run out, offline) it runs on the saved history and says up to when. */
   function bxRun(O, say, done) {
@@ -20115,7 +20194,17 @@ var PROG = (function () {
     };
     var k = 0, loadAll = function () {
       if (k >= jobs.length) return online();
-      var J = jobs[k++]; bxLoad(J.key, function (rec) { J.b = bxUnpack(rec); loadAll(); });
+      var J = jobs[k++]; bxLoad(J.key, function (rec) {
+        J.b = bxUnpack(rec);
+        if (J.b.length && J.b[0].t <= bxFrom(J.tf, O.back, now)) return loadAll();
+        say("Loading the stored history of " + COSTS.name(J.mk) + " " + BX_TFN[J.tf] + " (" + k + " of " + jobs.length + ")\u2026");
+        bxSeed(J.key, function (sb) {
+          if (!sb || !sb.length) return loadAll();
+          var mm = {}; sb.forEach(function (x) { mm[x.t] = x; }); J.b.forEach(function (x) { mm[x.t] = x; });
+          J.b = Object.keys(mm).map(function (t) { return mm[t]; }).sort(function (a, z) { return a.t - z.t; });
+          bxSave(J.key, { at: Date.now(), b: J.b.map(function (x) { return [x.t, x.o, x.h, x.l, x.c]; }) }, loadAll);
+        });
+      });
     };
     var offline = function (why) {
       res.off = why || "no connection";
@@ -20202,7 +20291,7 @@ var PROG = (function () {
     var O = bxOpts(), S = bxGet(), conn = !!(ctGet().token && ctGet().id), chip = function (attr, val, txt, on) { return '<button type="button" class="hmchip' + (on ? " on" : "") + '" data-' + attr + '="' + val + '">' + txt + '</button>'; };
     modal('<h2>Backtest</h2><p>Tests the board\'s rules on your broker\'s own history: every time the board would have said <b>trend, pullback</b> or <b>range, outer third</b>, the app places the board\'s order and sees how it ended. Results in R, after costs. <button class="lgi" type="button" id="bxI" title="The exact rules">i</button></p>' +
       '<div id="bxRules" class="lginfo" hidden>' + BX_RULES + '</div>' +
-      (conn ? '<div class="hmsm mu">The history is saved on this device after the first run. Later runs only fetch the new bars, and when the token has run out or there is no connection, the backtest runs on what is saved.</div>' : '<div class="hmwarn">cTrader is not connected on this device: the backtest can only use history saved here earlier. <button type="button" class="hmlink" id="bxCt">Connect cTrader (read only)</button></div>') +
+      (conn ? '<div class="hmsm mu">2 years of Pepperstone history come with the app (up to 17 Dec 2026), loaded per chart when needed. cTrader only adds the newer bars, and when the token has run out or there is no connection, the backtest runs on what is saved.</div>' : '<div class="hmsm mu">cTrader is not connected on this device. The backtest runs on the 2 years of Pepperstone history that come with the app (up to 17 Dec 2026). Connect to add the newer bars. <button type="button" class="hmlink" id="bxCt">Connect cTrader (read only)</button></div>') +
       '<div class="hml">Markets <span class="mu">(tap to switch one on or off)</span></div><div class="hmchips">' + chip("bm", "*", "All", O.mk.length === LG_MK.length) + LG_MK.map(function (m) { return chip("bm", m[2], m[0], O.mk.indexOf(m[2]) >= 0); }).join("") + '</div>' +
       '<div class="hml">Timeframes</div><div class="hmchips">' + chip("bt", "*", "All", O.tf.length === BX_TFS.length) + BX_TFS.map(function (t) { return chip("bt", t, BX_TFN[t], O.tf.indexOf(t) >= 0); }).join("") + '</div>' +
       '<div class="hml">How far back</div><div class="hmchips">' + BX_BACK.map(function (b) { return chip("bb", b[0], b[1], O.back === b[0]); }).join("") + '</div>' +
@@ -20237,7 +20326,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun };   /* for the tests */
+  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -20264,6 +20353,166 @@ var PROG = (function () {
     var L = bxGet().last, A = L && L.T ? bxAgg(L.T) : null;
     return '<div class="hmbox" id="hmBx"><h5>Backtest</h5><div class="hmsm">' + (A ? 'Last run ' + ctWhen(L.at) + ': ' + A.n + ' trades, ' + bxRtxt(A.avg) + ' a trade after costs. ' : 'Do the board\'s rules make money on your markets? Test them on your broker\'s own history, in R after costs. ') +
       '<button type="button" class="hmlink" data-a="bx">' + (A ? 'See or run again' : 'Run a backtest') + '</button></div></div>';
+  }
+  /* ---------------- Trade review: your own closed trades, replayed on the price history ----------------
+     Reads the closed deals and their orders (for the stop) over the same read-only connection, then looks at
+     5-minute bars around each trade: the most it offered, what you took, what price did after you closed,
+     and whether a stop-out went on to the target. Kept on this device (localStorage tt_tr). */
+  var TR_KEY = "tt_tr", TR_BACK = [[30, "30 days"], [90, "90 days"], [365, "1 year"]];
+  var TR = { busy: false, stop: false };
+  function trGet() { try { return JSON.parse(localStorage.getItem(TR_KEY)) || {}; } catch (e) { return {}; } }
+  function trPut(S) { try { localStorage.setItem(TR_KEY, JSON.stringify(S)); } catch (e) {} }
+  /** 5-minute bars of one market from `fromS` to now: saved ones, then the shipped history, then cTrader for what is newer */
+  function trBars(api, acct, symId, mk, fromS, say, cb) {
+    var key = mk + ":5";
+    bxLoad(key, function (rec) {
+      var b = bxUnpack(rec), have = function (bb) {
+        var last = bb.length ? bb[bb.length - 1].t : 0, nowS = Date.now() / 1000;
+        if (!api || !symId || nowS - last < 600) return cb(bb);
+        bxBars(api, acct, symId, "5", Math.max(last, fromS - 86400), say, function (err, got) {
+          if (err) return cb(bb);
+          var m = {}; bb.forEach(function (x) { m[x.t] = x; }); Object.keys(got).forEach(function (t) { m[t] = got[t]; });
+          var all = Object.keys(m).map(function (t) { return m[t]; }).sort(function (a, z) { return a.t - z.t; });
+          bxSave(key, { at: Date.now(), b: all.map(function (x) { return [x.t, x.o, x.h, x.l, x.c]; }) }, function () { cb(all); });
+        });
+      };
+      if (b.length && b[0].t <= fromS) return have(b);
+      bxSeed(key, function (sb) { if (sb && sb.length) { var m = {}; sb.forEach(function (x) { m[x.t] = x; }); b.forEach(function (x) { m[x.t] = x; }); b = Object.keys(m).map(function (t) { return m[t]; }).sort(function (a, z) { return a.t - z.t; }); } have(b); });
+    });
+  }
+  /** closed positions from deals; S = { stop: {positionId: price}, tp: {...} } from the orders */
+  function trPositions(deals, orders, byId) {
+    var P = {}, sl = {}, tp = {};
+    orders.slice().sort(function (a, z) { return (+((a.tradeData || {}).openTimestamp) || 0) - (+((z.tradeData || {}).openTimestamp) || 0); }).forEach(function (o) {
+      var id = o.positionId; if (!id) return;
+      if (o.stopLoss > 0 && sl[id] == null) sl[id] = +o.stopLoss;
+      if (o.takeProfit > 0 && tp[id] == null) tp[id] = +o.takeProfit;
+      if (sl[id] == null && o.relativeStopLoss > 0 && o.executionPrice > 0) sl[id] = +o.executionPrice - ((o.tradeData || {}).tradeSide === 2 ? -1 : 1) * o.relativeStopLoss / 1e5;
+    });
+    deals.forEach(function (d) {
+      if (+d.dealStatus !== 2 && +d.dealStatus !== 3) return;   /* filled or partly filled */
+      var p = P[d.positionId] || (P[d.positionId] = { id: String(d.positionId), sym: +d.symbolId, open: [], close: [] });
+      (d.closePositionDetail ? p.close : p.open).push(d);
+    });
+    var out = [];
+    Object.keys(P).forEach(function (k) {
+      var p = P[k]; if (!p.close.length) return;   /* still open */
+      var o0 = p.open.slice().sort(function (a, z) { return a.executionTimestamp - z.executionTimestamp; })[0], c = p.close.slice().sort(function (a, z) { return a.executionTimestamp - z.executionTimestamp; });
+      var first = o0 || c[0], d = o0 ? (+o0.tradeSide === 1 ? 1 : -1) : (+c[0].tradeSide === 1 ? -1 : 1);
+      var vol = 0, pxv = 0, net = 0, gross = 0, cost = 0, md = 2;
+      c.forEach(function (x) { var D = x.closePositionDetail, v = +(D.closedVolume || x.filledVolume); md = D.moneyDigits != null ? +D.moneyDigits : x.moneyDigits != null ? +x.moneyDigits : 2;
+        var f = Math.pow(10, md); vol += v; pxv += v * x.executionPrice; gross += +D.grossProfit / f; cost += (+D.swap + +D.commission) / f; });
+      var mk = byId[p.sym] || null, entry = +(c[0].closePositionDetail.entryPrice || (o0 && o0.executionPrice));
+      out.push({ id: p.id, mk: mk, sym: p.sym, d: d, t0: Math.floor(+(o0 ? o0.executionTimestamp : first.executionTimestamp) / 1000), t1: Math.floor(+c[c.length - 1].executionTimestamp / 1000),
+        e: entry, x: pxv / vol, vol: vol, net: +(gross + cost).toFixed(2), gross: +gross.toFixed(2), cost: +cost.toFixed(2), sl: sl[p.id] != null ? sl[p.id] : null, tp: tp[p.id] != null ? tp[p.id] : null });
+    });
+    return out.sort(function (a, z) { return a.t0 - z.t0; });
+  }
+  /** one trade on the bars: R taken, best and worst R while open, the move after the exit, a stop-out that went on to the target */
+  function trReplay(T, b, riskMoney) {
+    var d = T.d, dist = T.sl != null ? Math.abs(T.e - T.sl) : 0, by = "stop";
+    if (!(dist > 0) || (T.sl - T.e) * d > 0) {   /* no stop (or a stop in profit): one R = your usual risk in money */
+      if (!(riskMoney > 0) || !T.gross || T.x === T.e) return null;
+      dist = Math.abs(T.x - T.e) * riskMoney / Math.abs(T.gross); by = "risk";
+    }
+    var R = function (px) { return (px - T.e) * d / dist; }, i = 0, n = b.length;
+    while (i < n && b[i].t + 300 <= T.t0) i++;
+    var mfe = R(T.x), mae = R(T.x), j = i;
+    for (; j < n && b[j].t < T.t1; j++) { mfe = Math.max(mfe, R(d > 0 ? b[j].h : b[j].l)); mae = Math.min(mae, R(d > 0 ? b[j].l : b[j].h)); }
+    var after = function (sec) { var m = -1e9, k; for (k = j; k < n && b[k].t < T.t1 + sec; k++) m = Math.max(m, R(d > 0 ? b[k].h : b[k].l)); return m > -1e9 ? m : null; };
+    var taken = R(T.x), stopped = T.sl != null && Math.abs(T.x - T.sl) <= dist * 0.15 && taken < 0, later = null;
+    if (stopped) { var a1 = after(86400); if (a1 != null && a1 >= 1) later = Math.floor(a1); }   /* the most a stop-out offered in the day after it */
+    return { taken: +taken.toFixed(2), mfe: +Math.max(mfe, taken).toFixed(2), mae: +Math.min(mae, taken).toFixed(2), a4: after(14400), a24: after(86400), stopped: stopped, later: later, hold: (T.t1 - T.t0) / 3600, by: by, covered: i < n && b[i].t <= T.t0 + 600 };
+  }
+  function trRun(days, say, done) {
+    var C = hmAcc(), riskMoney = C.bal > 0 && C.risk > 0 ? C.bal * C.risk / 100 : 0, now = Date.now(), from = now - days * 864e5;
+    TR.stop = false;
+    ctAccount(say, function (api, A) {
+      say("Reading your trades.");
+      var deals = [], orders = [], t0 = from, step = 7 * 864e5;
+      var page = function () {
+        if (TR.stop) { api.close(); return done("Stopped."); }
+        if (t0 >= now) return markets();
+        var t1 = Math.min(now, t0 + step);
+        api.req(2133, { ctidTraderAccountId: A.acct, fromTimestamp: Math.floor(t0), toTimestamp: Math.floor(t1), maxRows: 1000 }, function (r) {
+          deals = deals.concat(r.deal || []);
+          api.req(2175, { ctidTraderAccountId: A.acct, fromTimestamp: Math.floor(t0), toTimestamp: Math.floor(t1) }, function (q) { orders = orders.concat(q.order || []); t0 = t1; setTimeout(page, 260); });
+        });
+      };
+      var markets = function () {
+        api.req(2114, { ctidTraderAccountId: A.acct }, function (sl) {
+          var all = sl.symbol || [], byId = {}, names = {}, symOf = {};
+          all.forEach(function (s) { names[s.symbolId] = s.symbolName; });
+          Object.keys(CT_NAMES).forEach(function (mk) { var s = ctFindSym(all, CT_NAMES[mk]); if (s) { byId[s.symbolId] = mk; symOf[mk] = +s.symbolId; } });
+          var T = trPositions(deals, orders, byId); T.forEach(function (x) { x.name = names[x.sym] || String(x.sym); });
+          say(T.length + " closed trades found. Replaying them on the price history.");
+          var mks = {}; T.forEach(function (x) { if (x.mk) mks[x.mk] = Math.min(mks[x.mk] || 1e12, x.t0); });
+          var list = Object.keys(mks), k = 0, bars = {};
+          var next = function () {
+            if (k >= list.length) {
+              api.close();
+              T.forEach(function (x) { var b = x.mk ? bars[x.mk] : null; x.rp = b && b.length ? trReplay(x, b, riskMoney) : null; });
+              var res = { at: Date.now(), days: days, T: T, risk: C.risk, bal: C.bal, cur: C.cur }; trPut({ last: res, days: days }); return done(null, res);
+            }
+            var mk = list[k++]; say("Price history of " + COSTS.name(mk) + "\u2026");
+            trBars(api, A.acct, symOf[mk], mk, mks[mk] - 86400, say, function (b) { bars[mk] = b; next(); });
+          };
+          next();
+        });
+      };
+      page();
+    }, done);
+  }
+  function trAgg(L) { var a = { n: L.length, R: 0, w: 0, mfe: 0 }; L.forEach(function (x) { a.R += x.rp.taken; a.mfe += x.rp.mfe; if (x.rp.taken > 0) a.w++; }); a.avg = a.n ? a.R / a.n : 0; a.avgMfe = a.n ? a.mfe / a.n : 0; return a; }
+  function trResHtml(res) {
+    if (!res || !res.T) return "";
+    var T = res.T, R = T.filter(function (x) { return x.rp; }), o = [], cur = res.cur === "USD" ? "$" : "\u20AC", f2 = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(2); };
+    var net = T.reduce(function (s, x) { return s + x.net; }, 0);
+    o.push('<div class="ctres"><b>' + T.length + ' closed trades</b> <span class="mu">(last ' + res.days + ' days, read ' + new Date(res.at).toLocaleString() + ')</span><br>Together ' + '<b class="' + (net >= 0 ? "up" : "dn") + '">' + cur + f2(net) + '</b> after commission and swap.' +
+      (T.length > R.length ? ' <span class="mu">' + (T.length - R.length) + ' could not be replayed (a market the app has no history for, or no stop and no balance to count R from).</span>' : '') + '</div>');
+    if (!R.length) return o.join("");
+    var A = trAgg(R), win = R.filter(function (x) { return x.rp.taken > 0.2; }), stp = R.filter(function (x) { return x.rp.stopped; });
+    var early = win.filter(function (x) { return x.rp.a4 != null && x.rp.a4 - x.rp.taken >= 1; }), gave = R.filter(function (x) { return x.rp.mfe >= 1 && x.rp.taken <= 0; });
+    var stopOn = stp.filter(function (x) { return x.rp.later; }), L = [];
+    L.push('<b>What was on offer:</b> on average your trades went ' + A.avgMfe.toFixed(1) + 'R your way at their best, and you took ' + f2(A.avg) + 'R. ' + (A.avgMfe - A.avg >= 1 ? 'That is a big gap: most of what the market gave you was left on the table.' : 'That is a fair share of what was there.'));
+    if (win.length) L.push('<b>Exits:</b> after ' + early.length + ' of your ' + win.length + ' winners, price went at least 1R further within 4 hours. ' + (early.length / win.length >= 0.4 ? 'You take profit too early: let part of the position run, or move the stop instead of closing.' : 'Your winners were mostly closed at a sensible place.'));
+    if (gave.length) L.push('<b>Given back:</b> ' + gave.length + ' trade' + (gave.length > 1 ? 's were' : ' was') + ' at least +1R in profit and still ended at a loss or break-even. A rule that helps: at +1R, move the stop to break-even.');
+    if (stp.length) L.push('<b>Stops:</b> ' + stp.length + ' trade' + (stp.length > 1 ? 's' : '') + ' hit the stop. ' + (stopOn.length ? stopOn.length + ' of them then went on to +1R or more within a day: ' + (stopOn.length / stp.length >= 0.3 ? 'the idea was right, the stop was in the noise. Use a wider stop (at least 1/5 of the daily range) with a smaller size.' : 'that happens, as long as it is not most of them.') : 'none of them came back to +1R within a day: those stops did their job.'));
+    var hb = [[0, 1, "under 1 hour"], [1, 4, "1 to 4 hours"], [4, 24, "4 to 24 hours"], [24, 1e9, "over a day"]].map(function (h) { var q = R.filter(function (x) { return x.rp.hold >= h[0] && x.rp.hold < h[1]; }); return q.length ? [h[2], q.length, f2(trAgg(q).avg) + "R"] : null; }).filter(Boolean);
+    if (R.length < 20) L.push('<span class="mu">' + R.length + ' trades is a start; from about 20 the patterns become reliable.</span>');
+    o.push('<div class="hmsm" style="line-height:1.6">' + L.join("<br>") + '</div>');
+    if (hb.length > 1) o.push('<h4 class="bxh">Holding time</h4>' + ltable(["Held", "Trades", "A trade"], hb));
+    var by = {}; R.forEach(function (x) { (by[x.mk] = by[x.mk] || []).push(x); });
+    o.push('<h4 class="bxh">Per market</h4>' + ltable(["Market", "Trades", "Won", "Taken", "On offer"], Object.keys(by).map(function (mk) { var a = trAgg(by[mk]); return [COSTS.name(mk), a.n, a.w, f2(a.avg) + "R", "+" + a.avgMfe.toFixed(1) + "R"]; })));
+    o.push('<h4 class="bxh">Every trade</h4>' + ltable(["When", "Trade", "Taken", "Best", "Worst", "4h after", "Note"], T.slice().reverse().map(function (x) {
+      var p = x.rp, w = ctWhen(x.t0 * 1000), nm = '<b class="' + (x.d > 0 ? "up" : "dn") + '">' + (x.d > 0 ? "Buy" : "Sell") + '</b> ' + esc(x.mk ? COSTS.name(x.mk) : x.name);
+      if (!p) return [w, nm, cur + f2(x.net), "", "", "", '<span class="mu">no replay</span>'];
+      var note = p.stopped && p.later ? '<span class="am">stopped, then +' + p.later + 'R</span>' : p.taken > 0.2 && p.a4 != null && p.a4 - p.taken >= 1 ? '<span class="am">closed early</span>' : p.mfe >= 1 && p.taken <= 0 ? '<span class="dn">gave back</span>' : p.taken > 0.2 ? '<span class="up">good</span>' : '';
+      return [w, nm, bxRtxt(p.taken), "+" + p.mfe.toFixed(1) + "R", p.mae.toFixed(1) + "R", p.a4 != null ? (p.a4 >= 0 ? "+" : "") + p.a4.toFixed(1) + "R" : "", note + (p.by === "risk" ? ' <span class="mu" title="No stop found: 1R = your usual risk">*</span>' : '')]; })));
+    o.push('<div class="hmsm mu">R = the distance from your entry to your stop (from the order). * = no stop found, so 1R is your usual risk (' + res.risk + '% of ' + cur + res.bal + '). "Best" and "Worst": the furthest price went for and against you while the trade was open; "4h after": the best point in the 4 hours after you closed. Prices: your broker\'s 5-minute bars.</div>');
+    return o.join("");
+  }
+  function trShow() {
+    var S = trGet(), days = TR_BACK.some(function (b) { return b[0] === S.days; }) ? S.days : 90, conn = !!(ctGet().token && ctGet().id);
+    modal('<h2>Trade review</h2><p>Your own closed trades from cTrader, replayed on the price history: what each trade offered, what you took, what price did after you closed, and whether a stop-out went on to the target. It only reads.</p>' +
+      (conn ? '' : '<div class="hmwarn">Connect cTrader first: the trades come from your account. <button type="button" class="hmlink" id="trCt">Connect cTrader (read only)</button></div>') +
+      '<div class="hml">How far back</div><div class="hmchips">' + TR_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-td="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn primary" id="trGo"' + (conn ? '' : ' disabled') + '>Review my trades</button><button class="btn ghost" id="trClose">Close</button></div>' +
+      '<div id="trLog" class="ctlog"></div><div id="trOut">' + trResHtml(S.last) + '</div>');
+    if ($("trCt")) $("trCt").onclick = function () { ctShow(""); };
+    $("trClose").onclick = function () { TR.stop = true; closeModal(); paintHome(); };
+    [].forEach.call($("sheet").querySelectorAll("[data-td]"), function (b) { b.onclick = function () { if (TR.busy) return; var T = trGet(); T.days = +b.dataset.td; trPut(T); trShow(); }; });
+    $("trGo").onclick = function () {
+      if (TR.busy) return; var log = $("trLog"), go = $("trGo"), lines = [], say = function (m) { if ($("trLog") !== log) return; lines.push(m); log.innerHTML = lines.slice(-3).map(esc).join("<br>"); };
+      TR.busy = true; go.disabled = true; log.classList.remove("bad"); $("trOut").innerHTML = "";
+      trRun(days, say, function (err, res) { TR.busy = false; if ($("trLog") !== log) return; go.disabled = false;
+        if (err) { say("The review stopped. " + err); log.classList.add("bad"); return; } log.innerHTML = ""; $("trOut").innerHTML = trResHtml(res); });
+    };
+  }
+  function trBoxHtml() {
+    var L = trGet().last, R = L && L.T ? L.T.filter(function (x) { return x.rp; }) : [], A = R.length ? trAgg(R) : null;
+    return '<div class="hmbox" id="hmTr"><h5>Trade review</h5><div class="hmsm">' + (A ? 'Last review ' + ctWhen(L.at) + ': ' + R.length + ' trades, you took ' + bxRtxt(A.avg) + ' a trade of the +' + A.avgMfe.toFixed(1) + 'R on offer. ' : 'How do your own trades go? Replay them on the price history: early exits, stops in the noise, what you leave on the table. ') +
+      '<button type="button" class="hmlink" data-a="tr">' + (A ? 'See or review again' : 'Review my trades') + '</button></div></div>';
   }
   /* ---------------- boot ---------------- */
   $("verTag").textContent = "v" + APP.version;
