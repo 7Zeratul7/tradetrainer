@@ -1096,7 +1096,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.8.3", build: "2026-12-18", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.9.0", build: "2026-12-18", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19591,9 +19591,10 @@ var PROG = (function () {
     var p = {}; try { new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Amsterdam", hour: "numeric", hourCycle: "h23", weekday: "short" }).formatToParts(dt || new Date()).forEach(function (x) { p[x.type] = x.value; }); } catch (e) { return null; }
     var h = +p.hour, we = p.weekday === "Sat" || p.weekday === "Sun", hh = ("0" + h).slice(-2) + ":00";
     if (we) return ["dn", "Weekend: thin markets. Weekend trades were among the worst in the test."];
-    if ((h >= 9 && h < 11) || (h >= 15 && h < 17)) return ["up", "Busy hour (" + hh + "): London or New York has just opened. The best hours in the test."];
-    if (h === 8 || h === 13 || h === 14 || h === 17 || h === 18) return ["am", "Quieter hour (" + hh + "). The best hours are 09\u201311 and 15\u201317."];
-    return ["dn", "Slow hour (" + hh + "): night, midday or late evening lost the most in the test. The best hours are 09\u201311 and 15\u201317."];
+    if (h === 15) return ["dn", "US open (15:00\u201316:00): in your own trades this hour cost \u2212\u20AC129 in 20 trades, mostly gold with stops that were too wide. Enter before 15:00 or wait until 16:00."];
+    if ((h >= 9 && h < 11) || h === 16) return ["up", "Busy hour (" + hh + "): London or New York is open and settled. The best hours in the test."];
+    if (h === 8 || h === 13 || h === 14 || h === 17 || h === 18) return ["am", "Quieter hour (" + hh + "). The best hours are 09\u201311 and 16\u201317."];
+    return ["dn", "Slow hour (" + hh + "): night, midday or late evening lost the most in the test. The best hours are 09\u201311 and 16\u201317."];
   }
   function hmStreak() { var L = lglogGet(), n = 0; for (var i = L.length - 1; i >= 0; i--) { var R = hmR(L[i]); if (R == null) continue; if (R < -0.2) n++; else break; } return n; }
   /** the checks for one order: d = direction, dist = entry-to-stop distance, costR = costs as a share of the risk (null = unknown), rr, riskPct */
@@ -19603,6 +19604,16 @@ var PROG = (function () {
       dot(q >= 0.2 ? "up" : q >= 0.1 ? "am" : "dn", "Stop = " + Math.round(q * 100) + "% of the daily range (" + f(X.atr) + "). " + (q >= 0.2 ? "Outside the noise." : "Under 1/5 the stop sits in the noise: stops under 1/10 lost 0.2R a trade in the test. A wider stop with a smaller size is better.")); }
     if (costR != null && isFinite(costR)) dot(costR <= 0.05 ? "up" : costR <= 0.1 ? "am" : "dn", "Costs = " + Math.round(costR * 100) + "% of the risk. " + (costR <= 0.05 ? "Fine." : costR <= 0.1 ? "On the high side: aim for 5% or less." : "Too high: above 10% nothing was profitable in the test, whatever the win rate. Use a wider stop or another market."));
     var hc = hmHourChk(); if (hc) dot(hc[0], hc[1]);
+    var L = CTL.s;
+    if (L) {
+      if (L.open.length) dot("dn", "You already have " + L.open.length + " position" + (L.open.length > 1 ? "s" : "") + " open (" + L.open.map(function (p) { return (p.mk ? COSTS.name(p.mk) : "another market") + " " + (p.d > 0 ? "buy" : "sell"); }).join(", ") + "). In your review you had up to 4 open at once, so the real risk was 4 \u00d7 your risk. One at a time.");
+      else dot("up", "No other position open.");
+      var nth = L.today + 1;
+      dot(nth > 5 ? "dn" : nth >= 4 ? "am" : "up", "This would be trade " + nth + " today. " + (nth > 5 ? "Over your limit of 5: on days with 1\u20134 trades you made \u20AC6.90 a trade, on busy days about \u20AC1. Stop for today." : nth >= 4 ? "Limit 5 a day." : "Limit 5 a day: quiet days were your best."));
+      var ago = L.lastLoss ? (Date.now() - L.lastLoss) / 6e4 : 1e9;
+      if (ago < 15) { var w = new Date(L.lastLoss + 9e5); dot("dn", "Your last loss was " + Math.max(0, Math.round(ago)) + " minutes ago. Wait until " + ("0" + w.getHours()).slice(-2) + ":" + ("0" + w.getMinutes()).slice(-2) + ": trades within 15 minutes of a loss made nothing, waiting made +\u20AC159 in 17 trades (71% won)."); }
+      o.push('<div class="hmsm mu">Account read ' + ctWhen(L.t) + '.</div>');
+    } else if (ctGet().token) o.push('<div class="hmsm mu">Reading your open positions and today\'s trades from cTrader\u2026</div>');
     if (X) {
       if (isFinite(X.pos)) { var mid = X.pos > 0.33 && X.pos < 0.67, toward = d > 0 ? X.yh - X.px : X.px - X.yl, tr = dist > 0 ? toward / dist : NaN;
         dot(mid ? "am" : "up", "Yesterday: high " + f(X.yh) + ", low " + f(X.yl) + ". " + (mid ? "Price is in the <b>middle</b> of yesterday's range, where trades did worst in the test. Better near or through yesterday's high or low." : X.pos >= 0.67 || X.pos <= 0.33 ? "Price is near " + (X.pos >= 0.5 ? "yesterday's high" : "yesterday's low") + (X.pos > 1 || X.pos < 0 ? " (already through it)" : "") + "." : "") +
@@ -19615,7 +19626,18 @@ var PROG = (function () {
     if (rr > 0 && rr < 2) dot("am", "Target " + rr + "R. Small fixed targets turned winning setups into losers in the test: the profit came from a few big days. Let part of it run, or move the stop instead of taking profit early.");
     var sk = hmStreak();
     o.push('<div class="hmsm mu">Every working method in the test had runs of 10 to 20 losses. At ' + (riskPct > 0 ? riskPct.toFixed(1) : "?") + '% a trade, 15 losses in a row costs about ' + (riskPct > 0 ? Math.round((1 - Math.pow(1 - riskPct / 100, 15)) * 100) : "?") + '% of the account.' + (sk >= 3 ? ' <b class="am">You have ' + sk + ' losses in a row now: that is normal, keep the size and the rules.</b>' : '') + '</div>');
-    return '<div class="hmcks"><div class="hml">Checks <span class="mu">(from 2 years of backtests)</span></div>' + o.join("") + '</div>';
+    return '<div class="hmcks"><div class="hml">Checks <span class="mu">(from 2 years of backtests and your own trades)</span></div>' + o.join("") + '</div>';
+  }
+  /** the exit plan from the review of your trades: break-even at +1R, then trail about 1R behind, out by 22:00, 3R take profit only as a safety net */
+  function hmExitHtml(H, X, fp) {
+    var d = X.d, be = X.e + d * X.dist, buf = X.dist * 0.05, bs = X.e + d * buf, tp3 = X.e + d * X.dist * 3, tf = (LG_TF[H.tf] || {}).n || "your chart";
+    return '<div class="hmbox hmexit"><div class="hml">Exit plan <span class="mu">(from your 148 trades)</span></div><ol class="hmsm" style="margin:4px 0 0 18px;padding:0;line-height:1.6">' +
+      '<li>Take profit at <b>' + fp(tp3) + '</b> (3R), only as a safety net.</li>' +
+      '<li>No exit in the first hour unless the stop is hit. Closing within an hour cost you \u2212\u20AC132 over 75 trades.</li>' +
+      '<li>At <b>' + fp(be) + '</b> (+1R) move the stop to <b>' + fp(bs) + '</b>: your entry plus a little to cover the costs.</li>' +
+      '<li>Then keep the stop behind the last swing on the ' + esc(tf) + ' chart, about 1R behind price. Only move it closer, never back.</li>' +
+      '<li>Still open at 22:00? Close it.</li></ol>' +
+      '<div class="hmsm mu">On your trades this plan made +0.19R a trade instead of +0.10R: almost double. Your winners peaked about 3 hours after entry, and you closed them after about 1.5 hours.</div></div>';
   }
   /** the card's output: everything that changes while you type */
   function hmOutHtml(H, C) {
@@ -19655,6 +19677,7 @@ var PROG = (function () {
       '<div class="hmkv"><span>Commission, in and out (' + (X.K ? hmSrc(C, X.mk, "acct") + ': ' + esc(X.K.txt) : '$' + X.v[1] + ' a lot, ' + hmSrc(C, X.mk, "cm")) + ')</span><b>' + X.cur + X.cmCost.toFixed(2) + '</b></div>' +
       '<div class="hmkv"><span>Costs together</span><b>' + X.cur + X.cost.toFixed(2) + ' = ' + lcostR(X.costR) + '</b></div>' +
       (X.swap ? '<div class="hmkv"><span>Swap per night held (' + hmSrc(C, X.mk, "acct") + (X.swap.pct ? ', about' : '') + (HM_DAYS[X.swap.tri] ? '; the night after ' + HM_DAYS[X.swap.tri] + ' counts three times' : '') + ')</span><b class="' + (X.swap.night < 0 ? "dn" : "up") + '">' + (X.swap.night < 0 ? "−" : "+") + X.cur + Math.abs(X.swap.night).toFixed(2) + '</b></div>' : ''));
+    o.push(hmExitHtml(H, X, fp));
     o.push(hmChecksHtml(X.mk, X.d, X.dist, X.costR, X.rr, X.riskPct));
     if (X.P.acct) o.push('<div class="hmsm mu">1 lot = ' + ctNum(X.P.lot) + ' ' + esc(String(X.P.s.raw.measurementUnits || "units")) + ', smallest ' + hmLotTxt(X.P.min) + ', step ' + ctNum(X.P.step) + ' lots: <span class="up">from your account</span> (read ' + ctWhen(X.P.at) + ').</div>');
     else if (HM_UNSURE[X.mk]) o.push('<div class="hmsm am">The lots for ' + COSTS.name(X.mk) + ' assume ' + lotUnits(lcostCh(X.mk)) + ' units per lot. That figure is not from your screen yet: check "Lot size" in cTrader\'s symbol information before you trust the volume.</div>');
@@ -19679,7 +19702,7 @@ var PROG = (function () {
   }
   function paintHome() {
     var el = $("homeBody"); if (!el) return;
-    hmFigDrop();
+    hmFigDrop(); ctLive();
     var H = hmState(), C = hmAcc(), o = [], grp = hmGroupOf(H.ch), trend = H.sit === "tu" || H.sit === "td";
     var chip = function (attr, val, txt, on, cls) { return '<button type="button" class="hmchip' + (on ? " on" : "") + (cls ? " " + cls : "") + '" data-' + attr + '="' + val + '">' + txt + '</button>'; };
     o.push('<div class="hm"><div class="hmcol">');
@@ -19950,6 +19973,29 @@ var PROG = (function () {
       if (!err) { var T = ctGet(); T.last = R; T.acct = R.acct; T.host = R.live ? "live" : "demo"; ctPut(T); ctApply(R); }
       if ($("view-home").classList.contains("on") && !document.querySelector("#homeBody input:focus")) paintHome();
     });
+  }
+  /* what is going on in the account right now, for the order card's checks: open positions, trades opened today, the last loss */
+  var CTL = { at: 0, busy: false, s: null };
+  function ctLive(force) {
+    var S = ctGet(); if (CTL.busy || !S.token || !S.id || !S.secret || !window.WebSocket) return;
+    if (!force && Date.now() - CTL.at < 6e4) return;
+    CTL.busy = true; CTL.at = Date.now();
+    var byId = {}, syms = (S.last || {}).syms || {}; Object.keys(syms).forEach(function (mk) { if (syms[mk].id) byId[syms[mk].id] = mk; });
+    var end = function (L) { CTL.busy = false; if (L) { CTL.s = L; CTL.at = Date.now(); } if ($("view-home").classList.contains("on") && !document.querySelector("#homeBody input:focus")) paintHome(); };
+    ctAccount(function () {}, function (api, A) {
+      api.req(2124, { ctidTraderAccountId: A.acct }, function (r) {
+        var open = (r.position || []).map(function (p) { var td = p.tradeData || {}; return { mk: byId[+td.symbolId] || null, d: +td.tradeSide === 1 ? 1 : -1 }; });
+        var day = new Date(); day.setHours(0, 0, 0, 0);
+        api.req(2133, { ctidTraderAccountId: A.acct, fromTimestamp: day.getTime(), toTimestamp: Date.now(), maxRows: 1000 }, function (q) {
+          api.close();
+          var ids = {}, lastLoss = 0;
+          (q.deal || []).forEach(function (x) { if (+x.dealStatus !== 2 && +x.dealStatus !== 3) return; var D = x.closePositionDetail;
+            if (!D) ids[x.positionId] = 1;
+            else { var f = Math.pow(10, D.moneyDigits != null ? +D.moneyDigits : 2), net = (+D.grossProfit + +D.swap + +D.commission) / f; if (net < 0) lastLoss = Math.max(lastLoss, +x.executionTimestamp); } });
+          end({ t: Date.now(), open: open, today: Object.keys(ids).length, lastLoss: lastLoss });
+        });
+      });
+    }, function () { end(null); });
   }
   /** commission and swap of one market as the account states them, for the result box */
   function ctCostTxt(mk, s) {
@@ -20345,7 +20391,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay }; }   /* for the tests */
+  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay }; window.TT.live = CTL; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -20442,12 +20488,15 @@ var PROG = (function () {
     }
     var R = function (px) { return (px - T.e) * d / dist; }, i = 0, n = b.length;
     while (i < n && b[i].t + 300 <= T.t0) i++;
+    var tfg = null;
+    if (by === "stop" && i >= 12) { var a5 = 0, k0 = Math.max(0, i - 36); for (var k = k0; k < i; k++) a5 += b[k].h - b[k].l; a5 /= (i - k0);
+      if (a5 > 0) { var best = 1e9; [["5", 1], ["15", 1.7], ["60", 3.3], ["240", 6.5]].forEach(function (g) { var q = Math.abs(Math.log(dist / (a5 * g[1]) / 1.5)); if (q < best) { best = q; tfg = g[0]; } }); } }
     var mfe = R(T.x), mae = R(T.x), j = i;
     for (; j < n && b[j].t < T.t1; j++) { mfe = Math.max(mfe, R(d > 0 ? b[j].h : b[j].l)); mae = Math.min(mae, R(d > 0 ? b[j].l : b[j].h)); }
     var after = function (sec) { var m = -1e9, k; for (k = j; k < n && b[k].t < T.t1 + sec; k++) m = Math.max(m, R(d > 0 ? b[k].h : b[k].l)); return m > -1e9 ? m : null; };
     var taken = R(T.x), stopped = T.sl != null && Math.abs(T.x - T.sl) <= dist * 0.15 && taken < 0, later = null;
     if (stopped) { var a1 = after(86400); if (a1 != null && a1 >= 1) later = Math.floor(a1); }   /* the most a stop-out offered in the day after it */
-    return { taken: +taken.toFixed(2), mfe: +Math.max(mfe, taken).toFixed(2), mae: +Math.min(mae, taken).toFixed(2), a4: after(14400), a24: after(86400), stopped: stopped, later: later, hold: (T.t1 - T.t0) / 3600, by: by, covered: i < n && b[i].t <= T.t0 + 600 };
+    return { taken: +taken.toFixed(2), mfe: +Math.max(mfe, taken).toFixed(2), mae: +Math.min(mae, taken).toFixed(2), a4: after(14400), a24: after(86400), stopped: stopped, later: later, hold: (T.t1 - T.t0) / 3600, by: by, tf: tfg, covered: i < n && b[i].t <= T.t0 + 600 };
   }
   function trRun(days, say, done) {
     var C = hmAcc(), riskMoney = C.bal > 0 && C.risk > 0 ? C.bal * C.risk / 100 : 0, now = Date.now(), from = now - days * 864e5;
@@ -20507,6 +20556,8 @@ var PROG = (function () {
     if (R.length < 20) L.push('<span class="mu">' + R.length + ' trades is a start; from about 20 the patterns become reliable.</span>');
     o.push('<div class="hmsm" style="line-height:1.6">' + L.join("<br>") + '</div>');
     if (hb.length > 1) o.push('<h4 class="bxh">Holding time</h4>' + ltable(["Held", "Trades", "A trade"], hb));
+    var tb = [["5", "5 minutes"], ["15", "15 minutes"], ["60", "1 hour"], ["240", "4 hours"], [null, "unknown (no stop found)"]].map(function (g) { var q = R.filter(function (x) { return (x.rp.tf || null) === g[0]; }); if (!q.length) return null; var a = trAgg(q), m = q.reduce(function (s, x) { return s + x.net; }, 0); return [g[1], q.length, f2(a.avg) + "R", (m >= 0 ? "+" : "\u2212") + cur + Math.abs(m).toFixed(2)]; }).filter(Boolean);
+    if (tb.length > 1) o.push('<h4 class="bxh">Per chart <span class="mu">(guessed from the stop size)</span></h4>' + ltable(["Chart", "Trades", "A trade", "Money"], tb));
     var by = {}; R.forEach(function (x) { (by[x.mk] = by[x.mk] || []).push(x); });
     o.push('<h4 class="bxh">Per market</h4>' + ltable(["Market", "Trades", "Won", "Taken", "On offer"], Object.keys(by).map(function (mk) { var a = trAgg(by[mk]); return [COSTS.name(mk), a.n, a.w, f2(a.avg) + "R", "+" + a.avgMfe.toFixed(1) + "R"]; })));
     o.push('<h4 class="bxh">Every trade</h4>' + ltable(["When", "Trade", "Taken", "Best", "Worst", "4h after", "Note"], T.slice().reverse().map(function (x) {
