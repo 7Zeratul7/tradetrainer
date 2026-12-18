@@ -1096,7 +1096,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.8.0", build: "2026-12-17", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.8.1", build: "2026-12-18", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19813,10 +19813,19 @@ var PROG = (function () {
   function ctGet() { try { return JSON.parse(localStorage.getItem(CT_KEY)) || {}; } catch (e) { return {}; } }
   function ctPut(S) { try { localStorage.setItem(CT_KEY, JSON.stringify(S)); } catch (e) {} }
   /** one connection: the app is identified first, then the caller asks its questions */
+  /* cTrader allows 5 history requests a second per connection (deals, orders, bars): those are sent at most one per 350 ms */
+  var CT_HIST = { 2133: 1, 2135: 1, 2137: 1, 2145: 1, 2175: 1, 2179: 1, 2183: 1 };
   function ctOpen(host, S, onReady, fail) {
-    var ws, n = 0, wait = {}, dead = false, hb = 0, to = 0;
+    var ws, n = 0, wait = {}, dead = false, hb = 0, to = 0, nextHist = 0;
+    var send = function (q) {
+      if (dead) return;
+      var go = function () { if (dead) return; if (CT_HIST[q.type]) nextHist = Date.now() + 350; try { ws.send(JSON.stringify({ clientMsgId: q.id, payloadType: q.type, payload: q.payload })); } catch (e) {} arm(); };
+      var w = CT_HIST[q.type] ? Math.max(0, nextHist - Date.now()) : 0;
+      if (CT_HIST[q.type]) nextHist = Math.max(nextHist, Date.now()) + 350;
+      if (w) setTimeout(go, w); else go();
+    };
     var api = {
-      req: function (type, payload, cb) { var id = "m" + (++n); wait[id] = cb; ws.send(JSON.stringify({ clientMsgId: id, payloadType: type, payload: payload })); arm(); },
+      req: function (type, payload, cb) { var id = "m" + (++n), q = { id: id, type: type, payload: payload, cb: cb, tries: 0 }; wait[id] = q; send(q); },
       close: function () { dead = true; clearInterval(hb); clearTimeout(to); try { ws.close(); } catch (e) {} }
     };
     var stop = function (msg, code) { if (dead) return; api.close(); fail(msg, code); };
@@ -19831,13 +19840,23 @@ var PROG = (function () {
     ws.onmessage = function (ev) {
       var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (!m || m.payloadType === 51) return;
-      var p = m.payload || {};
-      if (m.payloadType === 2142 || m.payloadType === 50) { stop("cTrader says: " + (p.description || p.errorCode || "an error without a text") + (p.errorCode && p.description ? " (" + p.errorCode + ")" : ""), String(p.errorCode || "")); return; }
-      var cb = wait[m.clientMsgId]; if (cb) { delete wait[m.clientMsgId]; arm(); cb(p); }
+      var p = m.payload || {}, q = wait[m.clientMsgId];
+      if (m.payloadType === 2142 || m.payloadType === 50) {
+        var code = String(p.errorCode || "");
+        /* too many requests: wait and ask again (3, 8, then 15 seconds) instead of giving up */
+        if (q && /BLOCKED_PAYLOAD_TYPE|FREQUENCY|RATE/i.test(code + " " + (p.description || "")) && q.tries < 3) {
+          var d = [3000, 8000, 15000][q.tries++]; clearTimeout(to); nextHist = Date.now() + d;
+          if (window.TT_CT_SAY) window.TT_CT_SAY("cTrader asks to slow down: trying again in " + d / 1000 + " seconds.");
+          setTimeout(function () { if (!dead && wait[q.id]) { nextHist = 0; send(q); } }, d); return;
+        }
+        stop("cTrader says: " + (p.description || p.errorCode || "an error without a text") + (p.errorCode && p.description ? " (" + p.errorCode + ")" : ""), code); return;
+      }
+      if (q) { delete wait[m.clientMsgId]; arm(); q.cb(p); }
     };
     ws.onerror = function () { stop("Could not reach cTrader from this browser."); };
     ws.onclose = function () { stop("cTrader closed the connection before it was done."); };
   }
+
   /** swap an expired access token for a new one */
   function ctRefresh(done) {
     var S = ctGet();
@@ -20436,7 +20455,7 @@ var PROG = (function () {
         var t1 = Math.min(now, t0 + step);
         api.req(2133, { ctidTraderAccountId: A.acct, fromTimestamp: Math.floor(t0), toTimestamp: Math.floor(t1), maxRows: 1000 }, function (r) {
           deals = deals.concat(r.deal || []);
-          api.req(2175, { ctidTraderAccountId: A.acct, fromTimestamp: Math.floor(t0), toTimestamp: Math.floor(t1) }, function (q) { orders = orders.concat(q.order || []); t0 = t1; setTimeout(page, 260); });
+          api.req(2175, { ctidTraderAccountId: A.acct, fromTimestamp: Math.floor(t0), toTimestamp: Math.floor(t1) }, function (q) { orders = orders.concat(q.order || []); t0 = t1; page(); });
         });
       };
       var markets = function () {
@@ -20504,7 +20523,7 @@ var PROG = (function () {
     [].forEach.call($("sheet").querySelectorAll("[data-td]"), function (b) { b.onclick = function () { if (TR.busy) return; var T = trGet(); T.days = +b.dataset.td; trPut(T); trShow(); }; });
     $("trGo").onclick = function () {
       if (TR.busy) return; var log = $("trLog"), go = $("trGo"), lines = [], say = function (m) { if ($("trLog") !== log) return; lines.push(m); log.innerHTML = lines.slice(-3).map(esc).join("<br>"); };
-      TR.busy = true; go.disabled = true; log.classList.remove("bad"); $("trOut").innerHTML = "";
+      TR.busy = true; go.disabled = true; log.classList.remove("bad"); $("trOut").innerHTML = ""; window.TT_CT_SAY = say;
       trRun(days, say, function (err, res) { TR.busy = false; if ($("trLog") !== log) return; go.disabled = false;
         if (err) { say("The review stopped. " + err); log.classList.add("bad"); return; } log.innerHTML = ""; $("trOut").innerHTML = trResHtml(res); });
     };
