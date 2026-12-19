@@ -1096,7 +1096,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.9.1", build: "2026-12-18", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.10.0", build: "2026-12-19", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20022,6 +20022,28 @@ var PROG = (function () {
       '<details class="ctraw"><summary>Raw figures</summary><pre>' + esc(JSON.stringify(R.syms, null, 1)) + '</pre></details>');
     return o.join("");
   }
+  /** step-by-step help to connect on a phone or tablet, and the connection code to carry it over from a device that is connected */
+  var CT_CODE = "TTC1:";
+  function ctCode() { var S = ctGet(); return CT_CODE + btoa(unescape(encodeURIComponent(JSON.stringify({ id: S.id || "", secret: S.secret || "", token: S.token || "", refresh: S.refresh || "", exp: S.exp || 0, host: S.host || "", acct: S.acct || null })))); }
+  function ctFromCode(txt) {
+    txt = String(txt || "").replace(/\s+/g, ""); if (txt.indexOf(CT_CODE) !== 0) return "That is not a connection code: it starts with " + CT_CODE;
+    var o; try { o = JSON.parse(decodeURIComponent(escape(atob(txt.slice(CT_CODE.length))))); } catch (e) { return "The code is incomplete. Copy it again, all of it."; }
+    if (!o || !o.token) return "The code has no access token in it.";
+    var S = ctGet(); ["id", "secret", "token", "refresh", "exp", "host", "acct"].forEach(function (k) { if (o[k] != null && o[k] !== "") S[k] = o[k]; }); ctPut(S); return "";
+  }
+  function ctHelpHtml(open) {
+    return '<details class="ctraw ctHelp"' + (open ? ' open' : '') + '><summary>How to connect on your phone or tablet</summary><div class="hmsm" style="line-height:1.6">' +
+      '<b>Quickest: take it over from a device that is already connected</b> (your computer).<br>' +
+      '1. On that device: Trade screen, <i>Connect cTrader (read only)</i>, press <b>Copy connection code</b>.<br>' +
+      '2. Get the code to this device in a way only you can read (a note in your own notes app or an email to yourself), and delete it afterwards: it holds your keys.<br>' +
+      '3. Here: paste it under <b>Paste a connection code</b> and press <b>Use the code</b>. Done.<br><span class="mu">Both devices then share one token. When it is renewed (about once a month) the other device may lose the connection: copy the code again from the one that still works.</span><br><br>' +
+      '<b>Or set it up here from scratch</b> (about 3 minutes):<br>' +
+      '1. Open <a href="https://openapi.ctrader.com/apps" target="_blank" rel="noopener">openapi.ctrader.com/apps</a> and log in with your cTrader ID (the same login as the cTrader app).<br>' +
+      '2. At your application "Trade Trainer (personal)", tap <b>Credentials</b>: copy the <b>Client ID</b> and the <b>Secret</b> into the two boxes on the connection screen.<br>' +
+      '3. Tap <b>Sandbox</b>, choose the permission <b>Account info</b>, tap <b>Get token</b> and tick your Pepperstone account. Copy the <b>access token</b> and the <b>refresh token</b> into the boxes under "Access token".<br>' +
+      '4. Tap <b>Test the connection</b>. Your balance appears when it works. You do this once per device: the app renews the token itself.' +
+      '</div></details>';
+  }
   function ctShow(note) {
     var S = ctGet(), exp = S.exp ? Math.round((S.exp - Date.now()) / 864e5) : null;
     modal('<h2>cTrader connection</h2>' +
@@ -20033,12 +20055,18 @@ var PROG = (function () {
       '<p class="mu hmsm">On openapi.ctrader.com, your application, <b>Sandbox</b>: choose the permission "Account info", press <b>Get token</b> and tick your account. Copy the <b>access token</b> and the <b>refresh token</b> here. With the refresh token the app renews the access token itself when it runs out (after about 30 days), so you paste once per device. (A sign-in button cannot work here: cTrader does not let a web page collect the token itself.)</p>' +
       '<label class="ctl">Access token<input class="btin" id="ctTok" type="password" autocomplete="off" value="' + esc(S.token || "") + '"></label>' +
       '<label class="ctl">Refresh token (optional)<input class="btin" id="ctRef" type="password" autocomplete="off" value="' + esc(S.refresh || "") + '"></label></details>' +
-      '<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn" id="ctTest">Test the connection</button><button class="btn ghost" id="ctDel">Forget everything</button><button class="btn ghost" id="ctClose">Close</button></div>' +
+      '<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn" id="ctTest">Test the connection</button><button class="btn ghost" id="ctDel">Forget everything</button><button class="btn ghost" id="ctClose">Close</button>' + (S.token ? '<button class="btn ghost" id="ctCopy">Copy connection code</button>' : '') + '</div>' +
+      '<details class="ctraw"' + (S.token ? '' : ' open') + '><summary>Paste a connection code</summary><p class="mu hmsm">From a device that is already connected (its "Copy connection code"). It fills in everything above.</p><textarea class="btin" id="ctPaste" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;font-size:14px"></textarea><div class="row" style="margin-top:6px"><button class="btn" id="ctUse">Use the code</button></div></details>' +
+      ctHelpHtml(!S.token) +
       '<div id="ctLog" class="ctlog">' + (note ? esc(note) : '') + '</div><div id="ctOut">' + ctResultHtml(S.last) + '</div>');
     var keep = function () { var T = ctGet(), tk = $("ctTok").value.trim(); T.id = $("ctId").value.trim(); T.secret = $("ctSecret").value.trim();
       if (tk !== (T.token || "")) { T.token = tk; T.exp = 0; } T.refresh = $("ctRef").value.trim(); ctPut(T); return T; };
     $("ctClose").onclick = function () { keep(); closeModal(); paintHome(); };
     $("ctDel").onclick = function () { try { localStorage.removeItem(CT_KEY); } catch (e) {} ctShow("Removed from this device."); };
+    $("ctUse").onclick = function () { var e = ctFromCode($("ctPaste").value); if (e) { $("ctLog").textContent = e; $("ctLog").classList.add("bad"); return; } ctShow("run"); };
+    if ($("ctCopy")) $("ctCopy").onclick = function () { keep(); var code = ctCode(), log = $("ctLog"), done = function () { log.classList.remove("bad"); log.textContent = "Copied. Paste it on your phone under \u201cPaste a connection code\u201d. It holds your keys: keep it to yourself and delete it once used."; };
+      var show = function () { $("ctPaste").value = code; $("ctPaste").closest("details").open = true; $("ctPaste").select(); log.textContent = "Could not copy by itself: the code is in the box below, selected. Copy it from there."; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, show); else show(); };
     $("ctTest").onclick = function () {
       keep(); var log = $("ctLog"), lines = [], btn = $("ctTest"); btn.disabled = true; $("ctOut").innerHTML = "";
       var say = function (m) { lines.push(m); if ($("ctLog") === log) log.innerHTML = lines.map(esc).join("<br>"); };
@@ -20391,7 +20419,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay }; window.TT.live = CTL; }   /* for the tests */
+  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo }; window.TT.live = CTL; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -20537,6 +20565,52 @@ var PROG = (function () {
       page();
     }, done);
   }
+  /* ---------------- FTMO ready meter ----------------
+     Your own trades (in R), counted again as if each one risked 0.5% or 1% of an FTMO account, against FTMO's limits:
+     5% loss in one day (we want under 4%) and 10% below the start (we want under 8%). FTMO's day ends at midnight
+     Prague time (the same clock as the Netherlands). Your own account's risk is not judged here. */
+  var FT_DAY = 4, FT_DD = 8, FT_N = 100, FT_DAYS = 60, FT_PLAN = 30;
+  function ftDay(s) { try { return new Date(s * 1000).toLocaleDateString("en-CA", { timeZone: "Europe/Prague" }); } catch (e) { return new Date(s * 1000).toISOString().slice(0, 10); } }
+  /** worst day and deepest fall from a top, in % of the account, if every trade risked `pct` % (closed results, no compounding) */
+  function ftSim(R, pct) {
+    var days = {}, eq = 0, top = 0, dd = 0;
+    R.slice().sort(function (a, z) { return a.t1 - z.t1; }).forEach(function (x) { var r = x.rp.taken * pct, k = ftDay(x.t1); days[k] = (days[k] || 0) + r; eq += r; top = Math.max(top, eq); dd = Math.max(dd, top - eq); });
+    var worst = 0; Object.keys(days).forEach(function (k) { worst = Math.min(worst, days[k]); });
+    return { day: -worst, dd: dd, end: eq };
+  }
+  /** the meter: each criterion is up (met), am (nearly / only at 0.5%) or dn (not yet), with a plain explanation */
+  function trFtmo(T) {
+    T = (T || []).slice().sort(function (a, z) { return a.t0 - z.t0; });
+    var R = T.filter(function (x) { return x.rp; }), C = [], pc = function (v) { return v.toFixed(1).replace(/\.0$/, "") + "%"; };
+    var n = T.length, span = n ? (T[n - 1].t1 - T[0].t0) / 86400 : 0, net = T.reduce(function (s, x) { return s + x.net; }, 0);
+    C.push({ k: "count", s: n >= FT_N && span >= FT_DAYS ? "up" : n >= FT_N / 2 || span >= FT_DAYS / 2 ? "am" : "dn", t: "Enough trades: " + FT_N + "+ over 2 to 3 months",
+      d: n + " trades over " + Math.round(span) + " days. " + (n >= FT_N && span >= FT_DAYS ? "Enough to show it was not luck." : "A few good weeks can be luck; " + FT_N + " trades over at least 2 months shows your edge holds in different markets. " + (span < FT_DAYS ? "Read 90 days or 1 year to count further back." : "")) });
+    C.push({ k: "profit", s: net > 0 ? "up" : "dn", t: "Profit after costs", d: (net > 0 ? "Yes: " : "Not yet: ") + (net >= 0 ? "+" : "\u2212") + Math.abs(net).toFixed(2) + " after commission and swap. FTMO pays out on profit, so the sum has to be positive with all costs in." });
+    var a1 = R.length ? ftSim(R, 1) : null, a5 = R.length ? ftSim(R, 0.5) : null;
+    var lim = function (k, max, name, ftmo, why) {
+      if (!a1) return { k: k, s: "dn", t: name, d: "No trades with a replay yet." };
+      var s = a1[k] < max ? "up" : a5[k] < max ? "am" : "dn";
+      return { k: k, s: s, t: name, d: "At 1% a trade: " + pc(a1[k]) + ", at 0.5%: " + pc(a5[k]) + ". FTMO stops you at " + ftmo + "; under " + max + "% leaves room. " +
+        (s === "up" ? "Fine even at 1% a trade." : s === "am" ? "Only fine at 0.5% a trade: on FTMO, start with 0.5%." : why) };
+    };
+    C.push(lim("day", FT_DAY, "Worst day under " + FT_DAY + "% (FTMO limit 5%)", "5% loss in one day", "Too many losses on one day. The daily stop (3 losses, then stop) keeps a bad day small."));
+    C.push(lim("dd", FT_DD, "Deepest fall under " + FT_DD + "% (FTMO limit 10%)", "10% below the start", "A losing streak goes too deep. Fewer, better trades and break-even at +1R make streaks shorter."));
+    var last = R.slice(-FT_PLAN), hit = last.filter(function (x) { return x.rp.mfe >= 1; }), back = hit.filter(function (x) { return x.rp.taken < -0.1; });
+    C.push({ k: "be", s: !hit.length ? "mu" : back.length === 0 ? "up" : back.length / hit.length <= 0.1 ? "am" : "dn", t: "Break-even at +1R", d: !hit.length ? "None of your last " + last.length + " trades reached +1R yet." :
+      "Of your last " + last.length + " trades, " + hit.length + " reached +1R and " + back.length + " still ended at a loss. " + (back.length ? "At +1R, move the stop to entry: a trade that was +1R should not become a loss." : "Good: once a trade is +1R, it does not turn into a loss.") });
+    var lt = T.slice(-FT_PLAN), re = 0; lt.forEach(function (x) { var i = T.indexOf(x), p = null; for (var j = i - 1; j >= 0; j--) if (T[j].t1 <= x.t0) { if (!p || T[j].t1 > p.t1) p = T[j]; }
+      if (p && p.net < 0 && x.t0 - p.t1 < 900) re++; });
+    C.push({ k: "wait", s: !lt.length ? "mu" : re === 0 ? "up" : re <= 1 ? "am" : "dn", t: "No new trade within 15 minutes of a loss", d: "In your last " + lt.length + " trades: " + re + " time" + (re === 1 ? "" : "s") + " a new trade within 15 minutes of a loss. " + (re ? "Straight after a loss the next trade is often revenge. Wait 15 minutes, then look again." : "Good: you take a breath after a loss.") });
+    var met = C.filter(function (c) { return c.s === "up"; }).length;
+    return { C: C, met: met, all: C.length, ready: met === C.length, a1: a1, a5: a5 };
+  }
+  function ftHtml(T) {
+    var F = trFtmo(T);
+    return '<h4 class="bxh">FTMO ready? <span class="' + (F.ready ? "up" : "am") + '">' + F.met + ' of ' + F.all + ' met</span></h4>' +
+      '<div class="hmsm">' + (F.ready ? '<b class="up">Ready:</b> your real trades would have passed FTMO\'s limits. Start the challenge with 0.5 to 1% a trade.' : 'Your trades counted again as if each one risked 0.5% or 1% of an FTMO account. Your own account\'s risk is your choice and is not judged here. When all are green, you are ready.') + '</div>' +
+      '<div class="hmcks" id="ftMeter">' + F.C.map(function (c) { return '<div class="hmck ' + c.s + '" data-ft="' + c.k + '"><i></i><div><b>' + esc(c.t) + '</b> <span class="' + (c.s === "up" ? "up" : c.s === "dn" ? "dn" : c.s === "am" ? "am" : "mu") + '">' + (c.s === "up" ? "met" : c.s === "am" ? "nearly" : c.s === "mu" ? "no data" : "not yet") + '</span><br><span class="mu">' + esc(c.d) + '</span></div></div>'; }).join("") + '</div>' +
+      '<div class="hmsm mu">Closed results only (FTMO also counts open losses), from the trades in this review. Break-even and the 15-minute wait are checked on your last ' + FT_PLAN + ' trades, so new habits count.</div>';
+  }
   function trAgg(L) { var a = { n: L.length, R: 0, w: 0, mfe: 0 }; L.forEach(function (x) { a.R += x.rp.taken; a.mfe += x.rp.mfe; if (x.rp.taken > 0) a.w++; }); a.avg = a.n ? a.R / a.n : 0; a.avgMfe = a.n ? a.mfe / a.n : 0; return a; }
   function trResHtml(res) {
     if (!res || !res.T) return "";
@@ -20544,6 +20618,7 @@ var PROG = (function () {
     var net = T.reduce(function (s, x) { return s + x.net; }, 0);
     o.push('<div class="ctres"><b>' + T.length + ' closed trades</b> <span class="mu">(last ' + res.days + ' days, read ' + new Date(res.at).toLocaleString() + ')</span><br>Together ' + '<b class="' + (net >= 0 ? "up" : "dn") + '">' + cur + f2(net) + '</b> after commission and swap.' +
       (T.length > R.length ? ' <span class="mu">' + (T.length - R.length) + ' could not be replayed (a market the app has no history for, or no stop and no balance to count R from).</span>' : '') + '</div>');
+    if (T.length) o.push(ftHtml(T));
     if (!R.length) return o.join("");
     var A = trAgg(R), win = R.filter(function (x) { return x.rp.taken > 0.2; }), stp = R.filter(function (x) { return x.rp.stopped; });
     var early = win.filter(function (x) { return x.rp.a4 != null && x.rp.a4 - x.rp.taken >= 1; }), gave = R.filter(function (x) { return x.rp.mfe >= 1 && x.rp.taken <= 0; });
@@ -20603,7 +20678,7 @@ var PROG = (function () {
   function trShow() {
     var S = trGet(), days = TR_BACK.some(function (b) { return b[0] === S.days; }) ? S.days : 90, conn = !!(ctGet().token && ctGet().id);
     modal('<h2>Trade review</h2><p>Your own closed trades from cTrader, replayed on the price history: what each trade offered, what you took, what price did after you closed, and whether a stop-out went on to the target. It only reads.</p>' +
-      (conn ? '' : '<div class="hmwarn">Connect cTrader first: the trades come from your account. <button type="button" class="hmlink" id="trCt">Connect cTrader (read only)</button></div>') +
+      (conn ? '' : '<div class="hmwarn">This device is not connected to cTrader yet, and the trades come from your account. <button type="button" class="hmlink" id="trCt">Connect cTrader (read only)</button></div>' + ctHelpHtml(true)) +
       '<div class="hml">How far back</div><div class="hmchips">' + TR_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-td="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
       '<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn primary" id="trGo"' + (conn ? '' : ' disabled') + '>Review my trades</button><button class="btn ghost" id="trExp"' + (S.last && S.last.T && S.last.T.length ? '' : ' disabled') + '>Export the review</button><button class="btn ghost" id="trClose">Close</button></div>' +
       '<div id="trLog" class="ctlog"></div><div id="trOut">' + trResHtml(S.last) + '</div>');
@@ -20621,6 +20696,7 @@ var PROG = (function () {
   function trBoxHtml() {
     var L = trGet().last, R = L && L.T ? L.T.filter(function (x) { return x.rp; }) : [], A = R.length ? trAgg(R) : null;
     return '<div class="hmbox" id="hmTr"><h5>Trade review</h5><div class="hmsm">' + (A ? 'Last review ' + ctWhen(L.at) + ': ' + R.length + ' trades, you took ' + bxRtxt(A.avg) + ' a trade of the +' + A.avgMfe.toFixed(1) + 'R on offer. ' : 'How do your own trades go? Replay them on the price history: early exits, stops in the noise, what you leave on the table. ') +
+      (L && L.T && L.T.length ? (function () { var F = trFtmo(L.T); return '<span class="' + (F.ready ? "up" : "am") + '">FTMO ready: ' + F.met + ' of ' + F.all + '.</span> '; })() : '') +
       '<button type="button" class="hmlink" data-a="tr">' + (A ? 'See or review again' : 'Review my trades') + '</button></div></div>';
   }
   /* ---------------- boot ---------------- */

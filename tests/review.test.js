@@ -52,7 +52,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.9.1', W + ': version 4.9.1');
+    ok(await pg.textContent('#verTag') === 'v4.10.0', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -71,13 +71,34 @@ const mock = (T0) => {
     ok(/stopped, then \+3R/.test(rows), W + ': the stopped sell that went on to +3.8R is flagged');
     ok(/\+0\.50R/.test(rows) && /\u22121\.00R/.test(rows), W + ': R taken +0.50 and -1.00 from the stops in the orders (absolute and relative)');
     ok(/take profit too early/.test(txt) && /stop was in the noise/.test(txt), W + ': summary explains exits and stops');
+    ok(/FTMO ready\? \d of 6 met/.test(txt) && await pg.$$eval('#ftMeter .hmck', e => e.length) === 6 && await pg.$eval('[data-ft="count"]', e => e.className.includes('dn')) && await pg.$eval('[data-ft="day"]', e => e.className.includes('up')), W + ': FTMO meter: 6 criteria, 2 trades is "not yet" for count, a -1R day is fine');
+    ok(/FTMO ready: \d of 6/.test(await pg.evaluate(() => { document.querySelector('#trClose').click(); return document.querySelector('#hmTr').textContent; })) , W + ': Trade screen box shows the FTMO score');
+    await pg.click('[data-a="tr"]');
+    const ft = await pg.evaluate(() => { const D = 86400, base = Date.UTC(2026, 0, 5, 9) / 1000, T = [];
+      for (let i = 0; i < 120; i++) { const t0 = base + Math.floor(i / 2) * D * 1.1 + (i % 2) * 7200, r = i % 3 === 0 ? -1 : 1; T.push({ t0, t1: t0 + 3600, net: r * 10, rp: { taken: r, mfe: Math.max(r, 0.5) } }); }
+      const good = TT.tr.ftmo(T);
+      const bad = T.map(x => ({ ...x, rp: { ...x.rp } })); for (let i = 100; i < 108; i++) { bad[i].t0 = base + 70 * D + (i - 100) * 600; bad[i].t1 = bad[i].t0 + 300; bad[i].net = -10; bad[i].rp = { taken: -1, mfe: 1.2 }; }
+      const b = TT.tr.ftmo(bad); return { g: good.C.map(c => c.k + ':' + c.s).join(' '), ready: good.ready, b: b.C.map(c => c.k + ':' + c.s).join(' '), day: b.a1.day, dd: b.a1.dd }; });
+    ok(ft.ready && /count:up profit:up day:up dd:up be:up wait:up/.test(ft.g), W + ': 120 steady trades over 2 months = FTMO ready (' + ft.g + ')');
+    ok(/day:dn/.test(ft.b) && /be:dn/.test(ft.b) && /wait:dn/.test(ft.b) && ft.day >= 8, W + ': 8 quick losses in one day fail worst day, break-even and 15-minute wait (' + ft.b + ', day ' + ft.day + '%)');
     const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#trExp')]);
     const F = JSON.parse(require('fs').readFileSync(await dl.path(), 'utf8'));
     ok(F.kind === 'trade-review' && F.trades.length === 2 && F.trades.every(x => x.rp && x.rp.taken != null), W + ': export has both trades with their replay');
     ok(F.trades.every(x => F.paths[x.id] && F.paths[x.id].length > 100 && F.paths[x.id][0][0] <= x.t0 - 86000), W + ': export has the 5m price path from a day before entry');
     ok(!/"(token|secret|refresh)"/.test(JSON.stringify(F)) && !JSON.stringify(F).includes('"y"'), W + ': export contains no keys');
     ok(/Saved tradetrainer-review-/.test(await pg.textContent('#trLog')), W + ': export says what was saved');
+    const code = await pg.evaluate(() => { const S = JSON.parse(localStorage.tt_ctr); return 'TTC1:' + btoa(JSON.stringify({ id: S.id, secret: S.secret, token: S.token, refresh: 'r1' })); });
     await pg.click('#trClose');
+    await pg.evaluate(() => { const S = JSON.parse(localStorage.tt_ctr); localStorage.tt_ctr_bak = localStorage.tt_ctr; delete S.token; localStorage.tt_ctr = JSON.stringify(S); });
+    await pg.click('[data-a="tr"]');
+    ok(await pg.$('#trCt') && /openapi\.ctrader\.com\/apps/.test(await pg.innerHTML('.ctHelp')) && await pg.$eval('.ctHelp', d => d.open), W + ': not connected: link to the connection screen and phone help shown on the review');
+    await pg.click('#trCt'); await pg.fill('#ctPaste', 'nonsense'); await pg.click('#ctUse');
+    ok(/not a connection code/.test(await pg.textContent('#ctLog')), W + ': a wrong code is refused');
+    await pg.fill('#ctPaste', code); await pg.click('#ctUse'); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => { const S = JSON.parse(localStorage.tt_ctr); return S.token === 't' && S.refresh === 'r1' && S.id === 'x'; }), W + ': a connection code from another device fills in the keys');
+    ok(await pg.$('#ctCopy') !== null, W + ': a connected device offers "Copy connection code"');
+    await pg.click('#ctClose');
+
     ok(/Last review/.test(await pg.textContent('#hmTr')), W + ': box on the Trade screen');
     ok(errs.length === 0, W + ': no page errors ' + errs.join(' | '));
     await pg.close();
