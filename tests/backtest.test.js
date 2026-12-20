@@ -50,7 +50,7 @@ const mock = () => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 'old', refresh: 'r1', host: 'live' })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.10.0', W + ': version 4.8.0');
+    ok(await pg.textContent('#verTag') === 'v4.11.0', W + ': version 4.8.0');
     if (W === 390) {
       /* the backtest's check is the board's check */
       const series = []; let p = 100; for (let i = 0; i < 400; i++) { const o = p; p *= 1 + 0.004 * Math.sin(i / 23) + 0.003 * (Math.sin(i * 7.3) ); series.push({ t: i * 900, o, h: Math.max(o, p) * 1.001, l: Math.min(o, p) * 0.999, c: p }); }
