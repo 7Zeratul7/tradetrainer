@@ -24,12 +24,6 @@
     "impact": "Low"
   },
   {
-    "title": "Foreign Direct Investment ytd/y",
-    "country": "CNY",
-    "date": "2026-12-21T02:02:00-05:00",
-    "impact": "Low"
-  },
-  {
     "title": "German Buba Monthly Report",
     "country": "EUR",
     "date": "2026-12-21T06:00:00-05:00",
@@ -75,6 +69,12 @@
     "title": "Revised Business Investment q/q",
     "country": "GBP",
     "date": "2026-12-22T02:00:00-05:00",
+    "impact": "Low"
+  },
+  {
+    "title": "Foreign Direct Investment ytd/y",
+    "country": "CNY",
+    "date": "2026-12-22T02:02:00-05:00",
     "impact": "Low"
   },
   {
