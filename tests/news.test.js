@@ -13,7 +13,7 @@ const week = [[-3000, 'Old thing', 'USD', 'High']];
     await pg.route('**/news.json*', r => r.fulfill({ status: 200, contentType: 'application/json', body: cal(week.concat(rows)) }));
     await pg.route('**/nfs.faireconomy.media/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: cal(week.concat(rows)) }));
     await pg.goto('file://' + REPO + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.11.1', W + ': version 4.11.1');
+    ok(await pg.textContent('#verTag') === 'v4.12.0', W + ': version 4.12.0');
     await pg.waitForFunction(() => document.querySelector('#hmNews .hmnv'), null, { timeout: 10000 });
     await fn(pg);
     ok(!errs.length, W + ': no page errors ' + errs.join('; '));
