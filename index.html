@@ -685,6 +685,9 @@
   .hmnews h5{margin:0 0 6px}.hmnv{border-radius:8px;padding:7px 9px;font-size:13px;line-height:1.45;margin-bottom:6px;border-left:4px solid var(--muted);background:var(--bg)}.hmnv.nup{border-color:var(--up)}.hmnv.nam{border-color:var(--amber)}.hmnv.ndn{border-color:var(--dn)}
   .hmni{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.4}.hmni .hmnt{flex:0 0 92px;font-weight:600}.hmni.ndn .hmnt{color:var(--dn)}.hmni.nam .hmnt{color:var(--amber)}
   .hmni{border-left:4px solid var(--line);padding-left:8px;margin-left:-2px}.hmni.nup{border-left-color:var(--muted)}.hmni.nam{border-left-color:var(--amber);background:#241a0855}.hmni.ndn{border-left-color:var(--dn);background:#2c151266}.hmni .hmnt .pill{margin-top:3px}.hmnp{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:3px}.hmnp .pill{font-size:11px}.hmnkey{margin:4px 0 2px;line-height:1.9}.hmnkey .pill{font-size:10px}
+  .hrl{display:grid;grid-template-columns:1fr;gap:2px;margin:4px 0}.hri{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 8px;border-left:4px solid var(--up);border-radius:4px;font-size:13px;background:var(--bg)}.hri b{flex:0 0 58px}.hri .pill{font-size:11px}.hri .hmsm{flex:1 1 140px}.hri.nam{border-left-color:var(--amber);background:#241a0855}.hri.ndn{border-left-color:var(--dn);background:#2c151266}
+  .hrg{overflow-x:auto;margin:6px 0}.hrg table{border-collapse:separate;border-spacing:2px;font-size:11px;width:100%}.hrg th{font-weight:600;text-align:left;white-space:nowrap;padding:0 4px 0 0}.hrg tr:first-child th{text-align:center;font-size:10px;color:var(--muted)}.hrg tr:first-child th span{font-size:12px;color:var(--text,inherit)}.hrg th.we{opacity:.55}
+  .hrg td{text-align:center;border-radius:4px;padding:4px 1px;font-size:10px;min-width:24px;font-family:'IBM Plex Mono';font-weight:600}.hrg td.ok{background:#1f4d2e;color:#9be3b0}.hrg td.e{background:var(--amber);color:#1a1205}.hrg td.x{background:var(--dn);color:#fff}.hrg td.we{background:var(--line);color:var(--muted)}
   .hmbar{margin:4px 0 10px}.hmbe{position:relative;height:14px;font-family:'IBM Plex Mono';font-size:10px;color:var(--dn)}.hmbe span{position:absolute;transform:translateX(-50%);white-space:nowrap;font-weight:600}
   .hmbt{position:relative;height:18px;border-radius:6px;background:var(--up);overflow:hidden}.hmbs{position:absolute;top:0;bottom:0}.hmbs.am{background:var(--amber)}.hmbs.dn{background:var(--dn);box-shadow:0 0 0 1px #0006}
   .hmbl .hmbnow{left:0;transform:none;color:var(--paper);font-weight:600}.hmbl .hmbnow::before{display:none}
@@ -1103,7 +1106,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.11.1", build: "2026-12-23", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.12.0", build: "2026-12-23", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19698,6 +19701,160 @@ var PROG = (function () {
     var v = $("view-home"); if (!v || !v.classList.contains("on")) return;
     var b = $("hmNews"); if (b) { var op = !!b.querySelector("details[open]"); b.outerHTML = hmNewsHtml(); if (op) { var d = $("hmNews").querySelector("details"); if (d) d.open = true; } }
     if (HM_NEWS.out) HM_NEWS.out();
+    var hh = $("hmHours"); if (hh) { var op2 = !!hh.querySelector("details[open]"); hh.outerHTML = hmHoursHtml(); var nd = $("hmHours").querySelector("details"); if (nd) nd.open = op2; }
+  }
+  /* ---- market hours and holiday closes: when each of your markets is open, and when you could get stuck in a trade ---- */
+  /* Pepperstone server time is New York time + 7 h (GMT+2 in winter, GMT+3 in US summer). Hours are in server minutes from midnight, [open, close); 1440 = runs into the next day (the real 1-2 minute pause at 23:59 is left out). */
+  var HR_REG = {
+    fx: [null, [0, 1440], [0, 1440], [0, 1440], [0, 1440], [0, 1435], null],
+    metal: [null, [60, 1440], [60, 1440], [60, 1440], [60, 1440], [60, 1435], null],
+    idx: [null, [60, 1440], [60, 1440], [60, 1440], [60, 1440], [60, 1435], null],
+    brent: [null, [60, 1440], [180, 1440], [180, 1440], [180, 1440], [180, 1435], null],
+    crypto: [[0, 1440], [0, 1440], [0, 1440], [0, 1440], [0, 1440], [0, 1435], [0, 1440]]
+  };
+  var HR_KIND = { XAUUSD: "metal", NQ: "idx", ES: "idx", GER40: "idx", EURUSD: "fx", USDJPY: "fx", CL: "brent", BTCUSD: "crypto" };
+  /* holiday hours, server time. x = closed all day, c = closes early at, o = opens late at; p = from Pepperstone's trading-hours page, otherwise an estimate from the exchange's holiday hours */
+  var HR_ALLX = { XAUUSD: { x: 1, p: 1 }, NQ: { x: 1 }, ES: { x: 1 }, GER40: { x: 1 }, EURUSD: { x: 1 }, USDJPY: { x: 1 }, CL: { x: 1 } };
+  var HR_US = { NQ: { c: 1200 }, ES: { c: 1200 }, XAUUSD: { c: 1230 }, CL: { c: 1230 } };
+  var HR_HOL = [
+    { d: "2026-12-24", n: "Christmas Eve", m: { XAUUSD: { c: 1245, p: 1 }, NQ: { c: 1215 }, ES: { c: 1215 }, GER40: { x: 1 }, CL: { c: 1230 }, EURUSD: { c: 1380 }, USDJPY: { c: 1380 } } },
+    { d: "2026-12-25", n: "Christmas", m: HR_ALLX },
+    { d: "2026-12-31", n: "New Year's Eve", m: { XAUUSD: { c: 1315, p: 1 }, NQ: { c: 1380 }, ES: { c: 1380 }, GER40: { x: 1 }, CL: { c: 1275 }, EURUSD: { c: 1380 }, USDJPY: { c: 1380 } } },
+    { d: "2027-01-01", n: "New Year's Day", m: HR_ALLX },
+    { d: "2027-01-18", n: "Martin Luther King Day (US)", m: HR_US },
+    { d: "2027-02-15", n: "Presidents' Day (US)", m: HR_US },
+    { d: "2027-03-26", n: "Good Friday", m: { XAUUSD: { x: 1 }, NQ: { x: 1 }, ES: { x: 1 }, GER40: { x: 1 }, CL: { x: 1 } } },
+    { d: "2027-03-29", n: "Easter Monday", m: { GER40: { x: 1 } } }
+  ];
+  var HR_END = Date.UTC(2027, 3, 1);
+  var HR_MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];   /* the holiday list above runs until here */
+  /** hours between server time and UTC at a moment: 2 or 3 (New York + 7) */
+  function hrOff(t) {
+    var y = new Date(t).getUTCFullYear(), sun = function (m, k) { var d = new Date(Date.UTC(y, m, 1)).getUTCDay(); return 1 + (7 - d) % 7 + 7 * (k - 1); };
+    var a = Date.UTC(y, 2, sun(2, 2), 7), b = Date.UTC(y, 10, sun(10, 1), 6);
+    return t >= a && t < b ? 3 : 2;
+  }
+  function hrKey(y, m, d) { return y + "-" + ("0" + (m + 1)).slice(-2) + "-" + ("0" + d).slice(-2); }
+  function hrHol(key) { for (var i = 0; i < HR_HOL.length; i++) if (HR_HOL[i].d === key) return HR_HOL[i]; return null; }
+  /** one server day of one market: {a, b (UTC ms), hol, h (the holiday rule)} or null when closed all day; also {hol, h} for closed holidays */
+  function hrDay(mk, y, m, d) {
+    var dt = new Date(Date.UTC(y, m, d)); y = dt.getUTCFullYear(); m = dt.getUTCMonth(); d = dt.getUTCDate();
+    var reg = HR_REG[HR_KIND[mk] || "fx"], wd = dt.getUTCDay(), r = reg[wd], key = hrKey(y, m, d), H = hrHol(key), h = H && H.m[mk];
+    var base = Date.UTC(y, m, d), off = hrOff(base + 12 * 36e5) * 36e5;
+    if (h && h.x) return { a: 0, b: 0, x: true, hol: H, h: h, key: key, wd: wd };
+    if (!r) return { a: 0, b: 0, x: true, we: true, key: key, wd: wd };
+    var s = r[0], e = r[1]; if (h && h.c) e = Math.min(e, h.c); if (h && h.o) s = Math.max(s, h.o);
+    return { a: base + s * 6e4 - off, b: base + e * 6e4 - off, hol: h ? H : null, h: h, key: key, wd: wd };
+  }
+  /** the open stretches of one market from a day before t0 to `days` ahead, short breaks (5 min or less) merged */
+  function hrSpans(mk, t0, days) {
+    var out = [], s = new Date(t0 + 2 * 36e5 - 864e5);
+    for (var i = 0; i <= days + 1; i++) {
+      var D = hrDay(mk, s.getUTCFullYear(), s.getUTCMonth(), s.getUTCDate() + i); if (D.x) continue;
+      var L = out[out.length - 1];
+      if (L && D.a - L.b <= 5 * 6e4) { L.b = D.b; L.hol = D.hol || L.hol; L.h = D.h || L.h; } else out.push({ a: D.a, b: D.b, hol: D.hol, h: D.h });
+    }
+    return out;
+  }
+  /** the state of one market at a moment: open now?, when it closes or opens, and the next long close (90 min or more: night break excluded) with its reason */
+  function hrState(mk, now) {
+    now = now || Date.now();
+    var S = hrSpans(mk, now, 16), R = { mk: mk, open: false, end: now >= HR_END };
+    for (var i = 0; i < S.length; i++) {
+      var p = S[i];
+      if (now >= p.a && now < p.b) { R.open = true; R.closes = p.b; R.reopens = S[i + 1] ? S[i + 1].a : null; R.i = i; }
+      else if (!R.open && p.a > now && R.opens == null) { R.opens = p.a; R.i = i - 0.5; }
+    }
+    /* the next long close: the first gap of 90 min or more that starts after now (or the one we are in) */
+    for (var j = 0; j < S.length - 1; j++) {
+      var g0 = S[j].b, g1 = S[j + 1].a;
+      if (g1 - g0 >= 90 * 6e4 && g1 > now) { R.longAt = g0; R.longEnd = g1; R.why = hrWhy(mk, g0, g1); break; }
+    }
+    if (!R.open && R.opens) { var pe = now; S.forEach(function (q) { if (q.b <= now) pe = q.b; }); R.closedWhy = hrWhy(mk, pe, R.opens); }
+    return R;
+  }
+  /** why a market is closed between two moments: the holiday name, "weekend", or "night break" */
+  function hrWhy(mk, g0, g1) {
+    var names = [], est = false, pp = false;
+    for (var t = g0 - 6e4; t <= g1 + 6e4; t += 6 * 36e5) {
+      var o = hrOff(t) * 36e5, d = new Date(t + o), H = hrHol(hrKey(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())), h = H && H.m[mk];
+      if (h && names.indexOf(H.n) < 0) { names.push(H.n); if (h.p) pp = true; else est = true; }
+    }
+    if (names.length) return { hol: true, n: names.join(" and "), p: pp && !est };
+    return { hol: false, n: g1 - g0 > 30 * 36e5 ? "weekend" : "night break" };
+  }
+  /** a moment on the Amsterdam clock: "Thu 24 Dec 19:45", or "19:45" today, "tomorrow 00:00" */
+  function hrWhen(t, now) {
+    var a = lNow(new Date(t)), n = lNow(new Date(now || Date.now())), tm = lNow(new Date((now || Date.now()) + 864e5));
+    if (a.day === n.day && t - (now || Date.now()) < 864e5) return lhm(a.H);
+    if (a.day === tm.day && t - (now || Date.now()) < 2 * 864e5) return "tomorrow " + lhm(a.H);
+    return String(a.weekday || "").slice(0, 3) + " " + a.day + " " + String(a.month || "").slice(0, 3) + " " + lhm(a.H);
+  }
+  /** the line for one market: [colour, short pill, sentence] */
+  function hrLine(mk, now) {
+    now = now || Date.now();
+    var R = hrState(mk, now), nm = hmMkRow(mk), W = function (t) { return hrWhen(t, now); };
+    if (!R.open) {
+      if (!R.opens) return ["dn", "Closed", nm + " is closed."];
+      var w = R.closedWhy || {};
+      return ["dn", "Closed", nm + " is closed" + (w.n ? " (" + w.n + ")" : "") + ". Opens " + W(R.opens) + ".", "opens " + W(R.opens) + (w.n ? " \u00b7 " + w.n : "")];
+    }
+    var left = R.longAt ? (R.longAt - now) / 6e4 : 1e9, w2 = R.why || {};
+    var how = R.longAt ? "closes " + W(R.longAt) + " until " + W(R.longEnd) + (w2.n ? " (" + w2.n + ")" : "") : "open", sub = "shut until " + W(R.longEnd) + (w2.n ? " \u00b7 " + w2.n : "");
+    if (left <= 120) return ["dn", "Closes in " + lIn(left), nm + " " + how + ". A trade opened now will probably still be open at the close.", sub];
+    if (left <= 12 * 60 || (w2.hol && left <= 48 * 60)) return ["am", "Closes " + W(R.longAt), nm + " " + how + ".", sub];
+    return ["up", "Open", nm + " " + how + ".", R.longAt ? "until " + W(R.longAt) + (w2.n ? " \u00b7 " + w2.n : "") : "all week"];
+  }
+  /** the days strip: one row per market, one cell per day from today, coloured open / early close / closed */
+  function hrGrid(now) {
+    now = now || Date.now();
+    var o = [], days = [], a0 = lNow(new Date(now));
+    for (var i = 0; i < 10; i++) { var t = now + i * 864e5, a = lNow(new Date(t)); days.push({ t: t, a: a }); }
+    o.push('<div class="hrg"><table><tr><th></th>' + days.map(function (D, i) { var we = D.a.wd >= 6; return '<th class="' + (we ? "we" : "") + '">' + (i === 0 ? "Today" : String(D.a.weekday).slice(0, 2)) + '<br><span>' + D.a.day + '</span></th>'; }).join("") + '</tr>');
+    LG_MK.forEach(function (m) {
+      var mk = m[2];
+      o.push('<tr><th>' + m[0] + '</th>' + days.map(function (D) {
+        /* the server day that runs through most of this Amsterdam day: same date (server is one hour ahead) */
+        var A = D.a, srv = new Date(Date.UTC(A.year, HR_MON.indexOf(A.month), A.day)), X = hrDay(mk, srv.getUTCFullYear(), srv.getUTCMonth(), srv.getUTCDate());
+        if (X.we) return '<td class="we" title="Weekend: closed">\u2013</td>';
+        if (X.x) return '<td class="x" title="' + esc(X.hol.n) + ': closed all day' + (X.h.p ? ' (Pepperstone)' : ' (estimate)') + '">Shut' + (X.h.p ? '' : '*') + '</td>';
+        if (X.h && (X.h.c || X.h.o)) return '<td class="e" title="' + esc(X.hol.n) + ': ' + (X.h.c ? 'closes early at ' + lhm(lNow(new Date(X.b)).H) : 'opens late at ' + lhm(lNow(new Date(X.a)).H)) + (X.h.p ? ' (Pepperstone)' : ' (estimate)') + '">' + (X.h.c ? lhm(lNow(new Date(X.b)).H) : '>' + lhm(lNow(new Date(X.a)).H)) + (X.h.p ? '' : '*') + '</td>';
+        return '<td class="ok" title="Normal hours">\u2713</td>';
+      }).join("") + '</tr>');
+    });
+    o.push('</table></div>');
+    return o.join("");
+  }
+  /** the box on the Trade screen */
+  function hmHoursHtml() {
+    var now = Date.now(), L = LG_MK.map(function (m) { return [m, hrLine(m[2], now), hrState(m[2], now)]; }), o = ['<div class="hmbox hmhours" id="hmHours"><h5>Market hours</h5>'];
+    /* your open positions first: are any of them about to be stuck over a close? */
+    var P = CTL.s && CTL.s.open ? CTL.s.open : [], warn = [];
+    P.forEach(function (p) {
+      if (!p.mk || !HR_KIND[p.mk]) return; var R = hrState(p.mk, now), left = R.longAt ? (R.longAt - now) / 6e4 : 1e9;
+      if (R.open && left <= 6 * 60) warn.push('<b>' + hmMkRow(p.mk) + ' ' + (p.d > 0 ? "buy" : "sell") + '</b> is open and ' + hmMkRow(p.mk) + ' closes ' + hrWhen(R.longAt, now) + ' until ' + hrWhen(R.longEnd, now) + (R.why && R.why.hol ? ' (' + R.why.n + ')' : '') + '.');
+    });
+    if (warn.length) o.push('<div class="hmnv ndn"><b>Don\'t get stuck.</b> ' + warn.join(" ") + ' Close it before then, or accept that it stays open: while the market is shut your stop cannot fill, and at the open it fills at the first price, which can be far past it.</div>');
+    var hol = L.filter(function (q) { return q[2].open && q[2].why && q[2].why.hol && (q[2].longAt - now) <= 48 * 36e5; }), shut = L.filter(function (q) { return !q[2].open; });
+    var hshut = shut.filter(function (q) { return q[2].closedWhy && q[2].closedWhy.hol; });
+    if (hol.length || hshut.length) o.push('<div class="hmnv nam"><b>Holiday hours.</b> ' + [hol.length ? hol.length + ' of your markets close early in the next two days' : '', hshut.length ? hshut.length + ' ' + (hshut.length > 1 ? 'are' : 'is') + ' shut for the holiday now' : ''].filter(String).join(' and ') + '. Be flat before your market closes, or hold on purpose with the stop on: a stop cannot fill while the market is shut.</div>');
+    else if (!warn.length) o.push('<div class="hmnv nup"><b>Normal hours.</b> No holiday close in the next two days for your markets.</div>');
+    o.push('<div class="hrl">' + L.map(function (q) { return '<div class="hri n' + q[1][0] + '"><b>' + q[0][0] + '</b><span class="pill ' + (q[1][0] === "up" ? "ok" : q[1][0] === "am" ? "am" : "bad") + '">' + esc(q[1][1]) + '</span><span class="hmsm mu">' + esc(q[1][3]) + '</span></div>'; }).join("") + '</div>');
+    o.push('<details class="hmdet"' + (hol.length || shut.length > 1 ? " open" : "") + '><summary>The next 10 days</summary>' + hrGrid(now) +
+      '<div class="hmsm mu hmnkey"><span class="pill ok">\u2713</span> normal hours \u00b7 <span class="pill am">19:45</span> closes early at \u00b7 <span class="pill bad">Shut</span> closed all day \u00b7 \u2013 weekend. * = estimate from the exchange\'s holiday hours; without a star = from Pepperstone\'s trading-hours page. Check the symbol info in cTrader (the "i" next to the symbol) for the final word.</div></details>');
+    o.push('<div class="mu hmsm">Amsterdam time. Normal week: forex opens Sunday 23:00 and closes Friday 22:55; gold, indices and oil trade Monday 00:00 to Friday 22:55 with a one-hour break every night 23:00\u201300:00 (Brent opens 02:00 Tuesday to Friday); bitcoin trades all week. Source: Pepperstone\'s trading-hours page, read 23 Dec 2026.' + (now >= HR_END ? ' <span class="am">The holiday list ends at Easter 2027: check cTrader for later holidays.</span>' : '') + '</div></div>');
+    return o.join("");
+  }
+  /** the market-hours check on the order card */
+  function hmHoursCheck(mk, dot) {
+    if (!HR_KIND[mk]) return;
+    var now = Date.now(), R = hrState(mk, now), nm = hmMkRow(mk), W = function (t) { return hrWhen(t, now); };
+    if (!R.open) { var w = R.closedWhy || {}; dot("dn", "Hours: " + nm + " is closed now" + (w.hol ? " (" + w.n + ")" : "") + ". It opens " + (R.opens ? W(R.opens) : "later") + ". An order placed now fills at the open, maybe far from your price."); return; }
+    if (!R.longAt) { dot("up", "Hours: " + nm + " is open."); return; }
+    var left = (R.longAt - now) / 6e4, wy = R.why || {}, gap = W(R.longAt) + " until " + W(R.longEnd) + (wy.hol ? " (" + wy.n + (wy.p ? "" : ", estimate") + ")" : wy.n === "weekend" ? " (weekend)" : "");
+    if (left <= 120) dot("dn", "Hours: " + nm + " closes in " + lIn(left) + ": " + gap + ". This trade will probably still be open then, and a stop cannot fill while the market is shut: at the open it fills at the first price. Skip it, or plan to close by " + lhm(lNow(new Date(R.longAt - 15 * 6e4)).H) + ".");
+    else if (left <= 12 * 60 || (wy.hol && left <= 24 * 60)) dot("am", "Hours: " + nm + " closes " + gap + ". Be out before the close, or hold on purpose with the stop on and accept that it can gap.");
+    else dot("up", "Hours: " + nm + " is open until " + W(R.longAt) + (wy.hol ? " (" + wy.n + ")" : wy.n === "weekend" ? " (weekend)" : "") + ".");
   }
   function hmStreak() { var L = lglogGet(), n = 0; for (var i = L.length - 1; i >= 0; i--) { var R = hmR(L[i]); if (R == null) continue; if (R < -0.2) n++; else break; } return n; }
   /** the checks for one order: d = direction, dist = entry-to-stop distance, costR = costs as a share of the risk (null = unknown), rr, riskPct */
@@ -19708,6 +19865,7 @@ var PROG = (function () {
     if (costR != null && isFinite(costR)) dot(costR <= 0.05 ? "up" : costR <= 0.1 ? "am" : "dn", "Costs = " + Math.round(costR * 100) + "% of the risk. " + (costR <= 0.05 ? "Fine." : costR <= 0.1 ? "On the high side: aim for 5% or less." : "Too high: above 10% nothing was profitable in the test, whatever the win rate. Use a wider stop or another market."));
     var hc = hmHourChk(); if (hc) dot(hc[0], hc[1]);
     hmNewsCheck(mk, dot);
+    hmHoursCheck(mk, dot);
     var L = CTL.s;
     if (L) {
       if (L.open.length) dot("dn", "You already have " + L.open.length + " position" + (L.open.length > 1 ? "s" : "") + " open (" + L.open.map(function (p) { return (p.mk ? COSTS.name(p.mk) : "another market") + " " + (p.d > 0 ? "buy" : "sell"); }).join(", ") + "). In your review you had up to 4 open at once, so the real risk was 4 \u00d7 your risk. One at a time.");
@@ -19812,6 +19970,7 @@ var PROG = (function () {
     o.push('<div class="hm"><div class="hmcol">');
     o.push(H.accOpen || !H.accSeen || !(C.bal > 0) ? hmAccHtml(C) : hmDayHtml());
     o.push(hmNewsHtml()); lnewsLoad(hmNewsRefresh);
+    o.push(hmHoursHtml());
     if (!HM_NEWS.tick) HM_NEWS.tick = setInterval(function () { lnewsLoad(hmNewsRefresh); }, 60000);
     o.push(hbHtml(H, C)); hbLoad(); ctAuto();
     o.push('<div class="hmbox"><h5><span>1</span> Your chart</h5><div class="hmchips">' + LG_MK.map(function (m) { return chip("mk", m[2], m[0], H.mk === m[2]); }).join("") + '</div>' +
@@ -20525,7 +20684,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; }   /* for the tests */
+  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {

@@ -18,7 +18,7 @@ const board = { at: now, src: 'test', m: { EURUSD: { '15': cell(1.1650, 900, 0.0
     await pg.route('**/board.json*', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board) }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('file://' + REPO + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.11.1', W + ': version 4.8.0');
+    ok(await pg.textContent('#verTag') === 'v4.12.0', W + ': version 4.8.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     /* hours */
     const hrs = await pg.evaluate(() => [[2026, 11, 16, 9], [2026, 11, 16, 12], [2026, 11, 16, 3], [2026, 11, 19, 10], [2026, 11, 16, 15], [2026, 11, 16, 16]].map(a => TT.ck.hour(new Date(Date.UTC(a[0], a[1], a[2], a[3] - 1)))[0]));
