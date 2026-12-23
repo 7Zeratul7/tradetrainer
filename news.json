@@ -126,12 +126,6 @@
     "impact": "Low"
   },
   {
-    "title": "Foreign Direct Investment ytd/y",
-    "country": "CNY",
-    "date": "2026-12-23T02:02:00-05:00",
-    "impact": "Low"
-  },
-  {
     "title": "UBS Economic Expectations",
     "country": "CHF",
     "date": "2026-12-23T04:00:00-05:00",
@@ -220,6 +214,12 @@
     "country": "JPY",
     "date": "2026-12-23T20:05:00-05:00",
     "impact": "High"
+  },
+  {
+    "title": "Foreign Direct Investment ytd/y",
+    "country": "CNY",
+    "date": "2026-12-24T02:02:00-05:00",
+    "impact": "Low"
   },
   {
     "title": "German Bank Holiday",
