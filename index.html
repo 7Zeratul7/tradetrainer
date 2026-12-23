@@ -684,6 +684,11 @@
   .hmbox h5:not(:first-child){margin-top:14px}
   .hmnews h5{margin:0 0 6px}.hmnv{border-radius:8px;padding:7px 9px;font-size:13px;line-height:1.45;margin-bottom:6px;border-left:4px solid var(--muted);background:var(--bg)}.hmnv.nup{border-color:var(--up)}.hmnv.nam{border-color:var(--amber)}.hmnv.ndn{border-color:var(--dn)}
   .hmni{display:flex;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.4}.hmni .hmnt{flex:0 0 92px;font-weight:600}.hmni.ndn .hmnt{color:var(--dn)}.hmni.nam .hmnt{color:var(--amber)}
+  .hmni{border-left:4px solid var(--line);padding-left:8px;margin-left:-2px}.hmni.nup{border-left-color:var(--muted)}.hmni.nam{border-left-color:var(--amber);background:#241a0855}.hmni.ndn{border-left-color:var(--dn);background:#2c151266}.hmni .hmnt .pill{margin-top:3px}.hmnp{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:3px}.hmnp .pill{font-size:11px}.hmnkey{margin:4px 0 2px;line-height:1.9}.hmnkey .pill{font-size:10px}
+  .hmbar{margin:4px 0 10px}.hmbe{position:relative;height:14px;font-family:'IBM Plex Mono';font-size:10px;color:var(--dn)}.hmbe span{position:absolute;transform:translateX(-50%);white-space:nowrap;font-weight:600}
+  .hmbt{position:relative;height:18px;border-radius:6px;background:var(--up);overflow:hidden}.hmbs{position:absolute;top:0;bottom:0}.hmbs.am{background:var(--amber)}.hmbs.dn{background:var(--dn);box-shadow:0 0 0 1px #0006}
+  .hmbl .hmbnow{left:0;transform:none;color:var(--paper);font-weight:600}.hmbl .hmbnow::before{display:none}
+  .hmbl{position:relative;height:14px;font-family:'IBM Plex Mono';font-size:10px;color:var(--muted)}.hmbl span{position:absolute;transform:translateX(-50%);white-space:nowrap}.hmbl span::before{content:"";position:absolute;left:50%;top:-4px;height:4px;border-left:1px solid var(--muted)}.hmbl .mid{color:var(--paper);font-weight:600}
   .hmday{border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:10px 12px;font-size:13px;line-height:1.5}
   .hmday.stop{border-color:var(--dn);background:#231311}
   .hmlink{color:var(--amber);text-decoration:underline;font-size:inherit;padding:0 2px}
@@ -1098,7 +1103,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.11.0", build: "2026-12-20", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.11.1", build: "2026-12-23", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19632,6 +19637,22 @@ var PROG = (function () {
     if (m <= 120) return ["am", "In " + lIn(m), "A trade you open now will probably still be open at " + lhm(lNow(new Date(n.t)).H) + ". Only take it if you are fine holding through the release with the stop on" + (n.big ? ", or have it at break-even by then" : "") + ". No new entries from " + before + "."];
     return ["up", hmNewsWhen(n.t), "Trade normally until " + before + ", then no new entries until " + after + "."];
   }
+  /** a colour bar from now to the last release (24-36 h): green = trade, amber = careful (release within 2 h), red = no new entries */
+  function hmNewsBar(hi, now) {
+    var last = hi.length ? hi[hi.length - 1].t : now, end = now + Math.min(36, Math.max(24, (last - now) / 36e5 + 2)) * 36e5, span = end - now;
+    var x = function (t) { return Math.max(0, Math.min(100, (t - now) / span * 100)); }, seg = function (a, b, c, tip) { var l = x(a), r = x(b); return r > l ? '<i class="hmbs ' + c + '" style="left:' + l.toFixed(2) + '%;width:' + (r - l).toFixed(2) + '%" title="' + tip + '"></i>' : ''; };
+    var hm = function (t) { return lhm(lNow(new Date(t)).H); }, o = ['<div class="hmbar" aria-label="When you may trade"><div class="hmbe">'];
+    var lastX = -99; hi.forEach(function (n) { var p = x(n.t); if (p - lastX < 9) return; lastX = p; o.push('<span style="left:' + Math.max(4, Math.min(95, p)).toFixed(2) + '%">' + hm(n.t) + ' \u25BE</span>'); });
+    o.push('</div><div class="hmbt">');
+    hi.forEach(function (n) { o.push(seg(n.t - 120 * 6e4, n.t - 30 * 6e4, "am", "Careful " + hm(n.t - 120 * 6e4) + "\u2013" + hm(n.t - 30 * 6e4))); });
+    hi.forEach(function (n) { o.push(seg(n.t - 30 * 6e4, n.t + 15 * 6e4, "dn", "No entries " + hm(n.t - 30 * 6e4) + "\u2013" + hm(n.t + 15 * 6e4) + ": " + esc(n.n))); });
+    o.push('</div><div class="hmbl"><span class="hmbnow">\u25B2 now</span>');
+    /* midnight and every 6 h on the Amsterdam clock */
+    var a = lNow(new Date(now)), t0 = now + (6 - a.H % 6) * 36e5;
+    for (var t = t0; t < end - 36e5; t += 6 * 36e5) { if (x(t) < 9) continue; var H = Math.round(lNow(new Date(t)).H); o.push('<span style="left:' + x(t).toFixed(2) + '%"' + (H % 24 === 0 ? ' class="mid"' : '') + '>' + (H % 24 === 0 ? (lNow(new Date(t)).weekday || "00:00").slice(0, 3) : lhm(H)) + '</span>'); }
+    o.push('</div></div>');
+    return o.join("");
+  }
   /** the strip on the Trade screen */
   function hmNewsHtml() {
     var now = Date.now(), N = hmNewsList(now), o = ['<div class="hmbox hmnews" id="hmNews"><h5>News for your markets</h5>'];
@@ -19645,12 +19666,20 @@ var PROG = (function () {
     else if (!first) o.push('<div class="hmnv nup"><b>Free to trade.</b> No high-impact release for your markets in the next 36 hours.</div>');
     else o.push('<div class="hmnv n' + A[0] + '"><b>' + (A[0] === "dn" ? "Wait." : A[0] === "am" ? "Careful." : "Free to trade.") + '</b> ' +
       (A[0] === "up" ? 'Next big release: <b>' + esc(first.n) + '</b> (' + first.c + '), ' + hmNewsWhen(first.t) + ', in ' + lIn((first.t - now) / 6e4) + '. ' + A[2] : '<b>' + esc(first.n) + '</b> (' + first.c + ') ' + (A[1] === "Just out" ? "just came out" : A[1].toLowerCase()) + '. ' + A[2]) + '</div>');
-    if (hi.length) o.push('<div class="hmnl">' + hi.map(function (n) {
-      var a = hmNewsAdvice(n, now), all = n.mks.length === LG_MK.length, f = function (m) { return lhm(lNow(new Date(n.t + m * 6e4)).H); };
-      return '<div class="hmni n' + a[0] + '"><span class="hmnt">' + hmNewsWhen(n.t) + '</span><span><b>' + esc(n.n) + '</b> <span class="mu">' + n.c + (n.big ? ', big mover' : '') + '</span><br><span class="hmsm mu">Moves ' + (all ? 'all your markets' : n.mks.join(", ")) + '. No new entries ' + (n.t - now > 30 * 6e4 ? f(-30) + '\u2013' : 'until ') + f(15) + '.</span></span></div>';
-    }).join("") + '</div>');
+    if (N.ahead) o.push(hmNewsBar(hi, now));
+    var rows = []; hi.forEach(function (n) { var r = rows[rows.length - 1];
+      if (r && r.t === n.t) { r.n += ' + ' + n.n; r.big = r.big || n.big; if (r.c.indexOf(n.c) < 0) r.c += '/' + n.c; n.mks.forEach(function (m) { if (r.mks.indexOf(m) < 0) r.mks.push(m); }); }
+      else rows.push({ t: n.t, c: n.c, n: n.n, big: n.big, hi: true, mks: n.mks.slice() }); });
+    if (rows.length) o.push('<div class="hmnl">' + rows.map(function (n) {
+      var a = hmNewsAdvice(n, now), all = n.mks.length === LG_MK.length, f = function (m) { return lhm(lNow(new Date(n.t + m * 6e4)).H); }, m = (n.t - now) / 6e4;
+      /* every red release is a stay-out window: the colour says how close it is, the pills say when you may trade and when not */
+      var tag = m < 0 ? '<span class="pill bad">Just out: wait</span>' : m <= 30 ? '<span class="pill bad">Now: no new trades</span>' : m <= 120 ? '<span class="pill am">Soon: careful</span>' : '<span class="pill">Later</span>';
+      var pills = (m > 30 ? '<span class="pill ok">Trade until ' + f(-30) + '</span> ' : '') + '<span class="pill bad">No entries ' + (m > 30 ? f(-30) + '\u2013' + f(15) : 'until ' + f(15)) + '</span>' + (m <= 30 && m > -15 ? ' <span class="pill ok">Trade again from ' + f(15) + '</span>' : '');
+      return '<div class="hmni n' + a[0] + '"><span class="hmnt">' + hmNewsWhen(n.t) + '<br>' + tag + '</span><span><b>' + esc(n.n) + '</b> <span class="mu">' + n.c + '</span>' + (n.big ? ' <span class="pill bad">big mover</span>' : ' <span class="pill bad">high impact</span>') +
+        '<br><span class="hmsm mu">Moves ' + (all ? 'all your markets' : n.mks.join(", ")) + '.</span><br><span class="hmnp">' + pills + '</span></span></div>';
+    }).join("") + '</div><div class="hmsm mu hmnkey"><span class="pill ok">green</span> you may trade \u00b7 <span class="pill am">amber</span> careful, the release is within 2 hours \u00b7 <span class="pill bad">red</span> no new entries. Every release in this list is red (high impact): its window is a stay-out time, not a signal to trade.</div>');
     if (med.length) o.push('<details class="hmdet"><summary>' + med.length + ' smaller release' + (med.length > 1 ? 's' : '') + ' (medium impact)</summary><div class="hmsm" style="line-height:1.6">' +
-      med.map(function (n) { return '<div><b>' + hmNewsWhen(n.t) + '</b> ' + esc(n.n) + ' <span class="mu">' + n.c + ' \u2192 ' + (n.mks.length === LG_MK.length ? 'all' : n.mks.join(", ")) + '</span></div>'; }).join("") +
+      med.map(function (n) { return '<div><span class="pill am">medium</span> <b>' + hmNewsWhen(n.t) + '</b> ' + esc(n.n) + ' <span class="mu">' + n.c + ' \u2192 ' + (n.mks.length === LG_MK.length ? 'all' : n.mks.join(", ")) + '</span></div>'; }).join("") +
       '<div class="mu" style="margin-top:4px">You may trade through these. Expect a quick spike at the minute itself; with a stop that is outside the noise that is fine.</div></div></details>');
     o.push('<div class="mu hmsm">Only releases that move your markets: USD moves all of them, EUR moves GER40 and EURUSD, JPY moves USDJPY, oil stocks move UKOIL. From the ForexFactory weekly calendar, read ' + hmNewsWhen(LNEWS.at).replace(/^Today /, "") + '. Times are Amsterdam time.</div></div>');
     return o.join("");
