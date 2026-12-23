@@ -180,6 +180,12 @@
     "impact": "Low"
   },
   {
+    "title": "Unemployment Claims",
+    "country": "USD",
+    "date": "2026-12-23T08:30:00-05:00",
+    "impact": "Low"
+  },
+  {
     "title": "New Home Sales",
     "country": "USD",
     "date": "2026-12-23T10:00:00-05:00",
@@ -226,12 +232,6 @@
     "country": "EUR",
     "date": "2026-12-24T02:02:00-05:00",
     "impact": "Holiday"
-  },
-  {
-    "title": "Unemployment Claims",
-    "country": "USD",
-    "date": "2026-12-24T08:30:00-05:00",
-    "impact": "Low"
   },
   {
     "title": "Bank Holiday",
