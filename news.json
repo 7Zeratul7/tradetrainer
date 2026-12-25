@@ -270,12 +270,6 @@
     "impact": "Holiday"
   },
   {
-    "title": "Foreign Direct Investment ytd/y",
-    "country": "CNY",
-    "date": "2026-12-25T02:02:00-05:00",
-    "impact": "Low"
-  },
-  {
     "title": "German Bank Holiday",
     "country": "EUR",
     "date": "2026-12-25T02:02:00-05:00",
@@ -292,6 +286,12 @@
     "country": "GBP",
     "date": "2026-12-25T03:00:00-05:00",
     "impact": "Holiday"
+  },
+  {
+    "title": "Foreign Direct Investment ytd/y",
+    "country": "CNY",
+    "date": "2026-12-25T04:00:00-05:00",
+    "impact": "Low"
   },
   {
     "title": "Bank Holiday",
