@@ -773,7 +773,11 @@
   .sthint{font-size:12px;color:var(--muted);margin-bottom:6px}
   .stopen{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}
   .stoc{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-  .stoch{margin:8px 0 6px}.stoch svg{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+  .stoch{margin:8px 0 6px;position:relative;cursor:zoom-in}.stobig{position:absolute;top:6px;left:8px;z-index:1;background:var(--bg2);border-radius:6px;padding:2px 8px}
+  .bigch{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column}body.bigon{overflow:hidden}
+  .bigh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
+  .bigtf{display:flex;gap:4px;margin-left:auto}.bigtf button{background:var(--bg2);border:1px solid var(--line);color:var(--paper);border-radius:6px;padding:4px 9px;font-size:12.5px;cursor:pointer}.bigtf button.on{background:var(--amber);color:#111;border-color:var(--amber)}
+  .bigx{background:none;border:0;color:var(--paper);font-size:20px;cursor:pointer;padding:2px 6px}.bigc{flex:1;min-height:0;position:relative}#bigSt{padding:6px 12px}.stoch svg{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px}
   .stoh{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:14px}.stoh .mu{font-size:12px}.stosc{margin-left:auto;font-size:12px;font-weight:700}
   .stonums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 6px}.stonums span{display:block;font:700 9.5px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.stonums b{font-size:16px}
   .stobar{position:relative;height:14px;background:var(--bg3);border-radius:7px;margin:4px 0 2px}.stobar i{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--line)}.stobar i.z{background:var(--muted)}.stobar i.l{background:var(--amber)}.stobar i.t{background:var(--up)}.stobar i.s{background:var(--dn);width:3px}
@@ -1216,7 +1220,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.22.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.23.0", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20798,7 +20802,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -21714,7 +21718,7 @@ var PROG = (function () {
     if (!force && Date.now() - STO.at < 12e4) return;
     STO.busy = true; STO.at = Date.now();
     var byId = {}, syms = (S.last || {}).syms || {}; Object.keys(syms).forEach(function (mk) { if (syms[mk].id) byId[syms[mk].id] = mk; });
-    var end = function (err, P) { STO.busy = false; if (P) { STO.s = { t: Date.now(), P: P }; STO.err = ""; } else STO.err = err || ""; if (done) done(); };
+    var end = function (err, P) { STO.busy = false; if (P) { STO.s = { t: Date.now(), P: P }; STO.err = ""; bigSync(); } else STO.err = err || ""; if (done) done(); };
     ctAccount(function () {}, function (api, A) {
       api.req(2124, { ctidTraderAccountId: A.acct }, function (r) {
         var pos = (r.position || []).map(function (p) { var td = p.tradeData || {}, md = p.moneyDigits != null ? +p.moneyDigits : 2;
@@ -21798,7 +21802,7 @@ var PROG = (function () {
       '<circle cx="' + ex.toFixed(1) + '" cy="' + Y(o.e).toFixed(1) + '" r="3.5" fill="' + (o.d > 0 ? "var(--up)" : "var(--dn)") + '" stroke="var(--bg2)" stroke-width="1.5"/>';
     if (o.swT != null && o.swT >= C[0].t) mark += '<circle cx="' + (X(Math.floor(o.swT / 900) * 900) + cw / 2).toFixed(1) + '" cy="' + Y(o.swPx).toFixed(1) + '" r="3.5" fill="none" stroke="var(--amber)" stroke-width="1.5"/>';
     var ticks = ""; C.forEach(function (x, i) { var nt = stNlTime(x.t); if (/:00$/.test(nt) && +nt.slice(0, 2) % 3 === 0) ticks += '<text x="' + (i * cw).toFixed(1) + '" y="' + (Hh - 4) + '" font-size="9" fill="var(--muted)">' + nt + '</text>'; });
-    return '<div class="stoch"><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="15-minute chart with entry, stop, target and the last major swing">' + g + lines + mark + ticks + '</svg>' +
+    return '<div class="stoch" data-big="' + esc(o.id) + '" title="Open the big chart"><button type="button" class="hmlink stobig" data-big="' + esc(o.id) + '">\u2922 Big chart</button><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="15-minute chart with entry, stop, target and the last major swing">' + g + lines + mark + ticks + '</svg>' +
       '<div class="stleg"><span><i style="background:var(--muted)"></i>Entry</span><span><i style="background:var(--dn)"></i>Stop</span><span><i style="background:var(--up)"></i>Target</span>' + (o.swPx != null ? '<span><i style="background:var(--amber)"></i>Last major swing (a ' + (o.d > 0 ? "high" : "low") + ' that held 1 hour each side, day before entry)' + (swOn ? ': your proven target' : '') + '</span>' : (o.dist > 0 ? '<span class="mu">No major swing at least +0.5R away in the day before entry</span>' : '')) + '<span class="mu">15-minute candles, Dutch time</span></div></div>';
   }
   /** your rules, checked on one open trade: s = up (followed), dn (broken), mu (not decided yet / does not apply) */
@@ -21874,7 +21878,114 @@ var PROG = (function () {
     STO.timer = setInterval(function () { if (!$("view-mystats").classList.contains("on")) return clearInterval(STO.timer); stOpenRead(false, stOpenPaint); }, 3e4);
     stOpenRead(false, stOpenPaint);
   }
-  function stOpenPaint() { var el = $("stOpen"); if (!el) return; var L = trGet().last; el.innerHTML = stOpenHtml(L && L.T ? L.T : []); var b = $("stORef"); if (b) b.onclick = function () { stOpenRead(true, stOpenPaint); stOpenPaint(); }; }
+  function stOpenPaint() { var el = $("stOpen"); if (!el) return; var L = trGet().last; el.innerHTML = stOpenHtml(L && L.T ? L.T : []); var b = $("stORef"); if (b) b.onclick = function () { stOpenRead(true, stOpenPaint); stOpenPaint(); };
+    if (!el._big) { el._big = 1; el.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); }); } }
+  /* ---------------- Big chart of an open trade: full screen, zoom and pan, 5m to daily, live from cTrader ----------------
+     Drawn with TradingView Lightweight Charts (Apache 2.0, vendor/), loaded only when the chart opens.
+     Entry, first stop, stop and target now, +1R/+3R and the last major swing are price lines; the candles update every 5 seconds. */
+  var BIG = { o: null, tf: "15", api: null, A: null, chart: null, ser: null, mk: null, lines: [], bars: {}, timer: null, busy: false, err: "" };
+  var BIG_DAYS = { "5": 3, "15": 10, "60": 40, "240": 160, "1440": 700 };
+  function bigLib(cb) {
+    if (window.LightweightCharts) return cb();
+    var s = document.createElement("script"); s.src = "vendor/lightweight-charts.standalone.production.js";
+    s.onload = function () { cb(window.LightweightCharts ? null : "The chart library did not load."); }; s.onerror = function () { cb("Could not load the chart library."); };
+    document.head.appendChild(s);
+  }
+  /** trendbars from cTrader, the bar still forming included */
+  function bigFetch(api, acct, sym, tf, fromS, cb) {
+    var P = BX_TF[tf], now = Date.now(), step = P[2] * 864e5, out = {}, t0 = fromS * 1000;
+    var next = function () {
+      if (t0 >= now) return cb(null, out);
+      var t1 = Math.min(now, t0 + step);
+      api.req(2137, { ctidTraderAccountId: acct, symbolId: sym, period: P[0], fromTimestamp: Math.floor(t0), toTimestamp: Math.floor(t1) }, function (r) {
+        if (r && r.errorCode) return cb(r.description || r.errorCode);
+        (r.trendbar || []).forEach(function (x) { var lo = +x.low, t = +x.utcTimestampInMinutes * 60; if (!(lo > 0)) return;
+          out[t] = { time: t, open: (lo + +(x.deltaOpen || 0)) / 1e5, high: (lo + +(x.deltaHigh || 0)) / 1e5, low: lo / 1e5, close: (lo + +(x.deltaClose || 0)) / 1e5 }; });
+        t0 = t1; if (t0 >= now) return cb(null, out); setTimeout(next, 260);
+      });
+    };
+    next();
+  }
+  function bigNl(t, opt) { try { return new Date(t * 1000).toLocaleString("en-GB", Object.assign({ timeZone: "Europe/Amsterdam", hourCycle: "h23" }, opt)); } catch (e) { return new Date(t * 1000).toISOString().slice(5, 16).replace("T", " "); } }
+  function bigOpen(id) {
+    var o = STO.s && STO.s.P.filter(function (p) { return p.id === id; })[0]; if (!o || !o.mk) return;
+    bigClose(); BIG.o = o; BIG.bars = {}; BIG.err = "";
+    var el = document.createElement("div"); el.id = "bigCh"; el.className = "bigch";
+    el.innerHTML = '<div class="bigh"><b class="' + (o.d > 0 ? "up" : "dn") + '">' + (o.d > 0 ? "Buy" : "Sell") + '</b> <b>' + esc(COSTS.name(o.mk)) + '</b> <span id="bigNow" class="mu"></span>' +
+      '<span class="bigtf">' + BX_TFS.map(function (t) { return '<button type="button" data-tf="' + t + '"' + (t === BIG.tf ? ' class="on"' : '') + '>' + BX_TFN[t] + '</button>'; }).join("") + '</span>' +
+      '<button type="button" class="bigx" id="bigX" aria-label="Close">\u2715</button></div><div id="bigSt" class="hmsm mu">Loading the chart\u2026</div><div id="bigChart" class="bigc"></div>';
+    document.body.appendChild(el); document.body.classList.add("bigon");
+    $("bigX").onclick = bigClose;
+    el.querySelectorAll("[data-tf]").forEach(function (b) { b.onclick = function () { if (BIG.tf === b.dataset.tf) return; BIG.tf = b.dataset.tf; el.querySelectorAll("[data-tf]").forEach(function (x) { x.classList.toggle("on", x === b); }); BIG.bars = {}; bigMake(); bigLoad(true); }; });
+    document.addEventListener("keydown", bigKey);
+    bigLib(function (err) { if (err) return bigSay(err); if (!BIG.o) return; bigMake(); bigLoad(true);
+      BIG.timer = setInterval(function () { if (!$("bigCh")) return bigClose(); bigLoad(false); }, 5000); });
+  }
+  function bigKey(e) { if (e.key === "Escape") bigClose(); }
+  function bigSay(t) { var s = $("bigSt"); if (s) { s.textContent = t || ""; s.style.display = t ? "" : "none"; } }
+  function bigClose() {
+    clearInterval(BIG.timer); BIG.timer = null; document.removeEventListener("keydown", bigKey);
+    if (BIG.api) try { BIG.api.close(); } catch (e) {} BIG.api = null; BIG.A = null;
+    if (BIG.chart) try { BIG.chart.remove(); } catch (e) {} BIG.chart = null; BIG.ser = null; BIG.mk = null; BIG.lines = []; BIG.o = null;
+    var el = $("bigCh"); if (el) el.remove(); document.body.classList.remove("bigon");
+  }
+  function bigMake() {
+    var L = window.LightweightCharts, box = $("bigChart"); if (!L || !box) return;
+    if (BIG.chart) try { BIG.chart.remove(); } catch (e) {}
+    var cs = getComputedStyle(document.documentElement), v = function (n, d) { return (cs.getPropertyValue(n) || "").trim() || d; };
+    var o = BIG.o, dec = Math.max(lcostCh(o.mk || "EURUSD").dec || 2, 0), day = BIG.tf === "1440";
+    BIG.chart = L.createChart(box, { autoSize: true, layout: { background: { color: v("--bg", "#0E1116") }, textColor: v("--muted", "#8A92A2"), fontSize: 11 },
+      grid: { vertLines: { color: v("--grid", "#1C222C") }, horzLines: { color: v("--grid", "#1C222C") } }, rightPriceScale: { borderColor: v("--line", "#2A303C") },
+      timeScale: { borderColor: v("--line", "#2A303C"), timeVisible: !day, secondsVisible: false, rightOffset: 6,
+        tickMarkFormatter: function (t, k) { return k <= 1 ? bigNl(t, { month: "short", year: k === 0 ? "numeric" : undefined }) : k === 2 ? bigNl(t, { day: "numeric", month: "short" }) : bigNl(t, { hour: "2-digit", minute: "2-digit" }); } },
+      localization: { timeFormatter: function (t) { return bigNl(t, day ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }, priceFormatter: function (p) { return (+p).toFixed(dec); } } });
+    BIG.ser = BIG.chart.addSeries(L.CandlestickSeries, { upColor: v("--up", "#3FBF7F"), downColor: v("--dn", "#E5634D"), wickUpColor: v("--up", "#3FBF7F"), wickDownColor: v("--dn", "#E5634D"), borderVisible: false,
+      priceFormat: { type: "price", precision: dec, minMove: Math.pow(10, -dec) } });
+    BIG.mk = null; BIG.lines = []; BIG.col = { up: v("--up", "#3FBF7F"), dn: v("--dn", "#E5634D"), mu: v("--muted", "#8A92A2"), am: v("--amber", "#F2A93B") };
+  }
+  /** price lines and markers from the trade as the Stats tab last read it */
+  function bigLines() {
+    var o = BIG.o, s = BIG.ser, C = BIG.col; if (!o || !s) return;
+    BIG.lines.forEach(function (l) { try { s.removePriceLine(l); } catch (e) {} }); BIG.lines = [];
+    var add = function (p, c, st, w, t) { if (p == null || !isFinite(p)) return; BIG.lines.push(s.createPriceLine({ price: +p, color: c, lineStyle: st, lineWidth: w, axisLabelVisible: true, title: t })); };
+    add(o.e, C.mu, 0, 1, "Entry");
+    if (o.sl != null && o.sl !== o.slNow) add(o.sl, C.dn, 1, 1, "First SL");
+    add(o.slNow, C.dn, 0, 2, "SL"); add(o.tp, C.up, 0, 2, "TP");
+    if (o.dist > 0) { add(o.e + o.d * o.dist, C.mu, 1, 1, "+1R"); add(o.e + o.d * 3 * o.dist, C.mu, 1, 1, "+3R"); }
+    add(o.swPx, C.am, 2, 2, "Swing");
+    var sec = BX_TF[BIG.tf][1], M = [{ time: Math.floor(o.t0 / sec) * sec, position: o.d > 0 ? "belowBar" : "aboveBar", color: o.d > 0 ? C.up : C.dn, shape: o.d > 0 ? "arrowUp" : "arrowDown", text: "Entry" }];
+    if (o.swT != null) M.push({ time: Math.floor(o.swT / sec) * sec, position: o.d > 0 ? "aboveBar" : "belowBar", color: C.am, shape: "circle", text: "Swing" });
+    M = M.filter(function (m) { return BIG.bars[m.time]; }).sort(function (a, z) { return a.time - z.time; });
+    try { if (BIG.mk) BIG.mk.setMarkers(M); else BIG.mk = window.LightweightCharts.createSeriesMarkers(s, M); } catch (e) {}
+  }
+  function bigNow() {
+    var o = BIG.o, k = Object.keys(BIG.bars), el = $("bigNow"); if (!o || !k.length || !el) return;
+    var last = BIG.bars[Math.max.apply(null, k)], r = o.dist > 0 ? (last.close - o.e) * o.d / o.dist : null;
+    el.innerHTML = (+last.close).toFixed(Math.max(lcostCh(o.mk).dec || 2, 0)) + (r != null ? ' \u00b7 <b class="' + (r >= 0 ? "up" : "dn") + '">' + (r >= 0 ? "+" : "\u2212") + Math.abs(r).toFixed(2) + 'R</b>' : '') + ' \u00b7 live, ' + bigNl(Date.now() / 1000, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+  function bigLoad(full) {
+    var o = BIG.o; if (!o || BIG.busy || !BIG.ser) return;
+    var sid = (((ctGet().last || {}).syms || {})[o.mk] || {}).id; if (!sid) return bigSay("This market is not in your cTrader symbol list yet: run Review my trades once.");
+    var tf = BIG.tf, sec = BX_TF[tf][1], keys = Object.keys(BIG.bars).map(Number), from = full || !keys.length ? Math.floor(Date.now() / 1000 - BIG_DAYS[tf] * 86400) : Math.max.apply(null, keys) - sec;
+    var go = function () {
+      BIG.busy = true;
+      bigFetch(BIG.api, BIG.A.acct, sid, tf, from, function (err, got) { BIG.busy = false;
+        if (tf !== BIG.tf || !BIG.ser) return;
+        if (err) { BIG.err = String(err); try { BIG.api.close(); } catch (e) {} BIG.api = null; return bigSay("cTrader: " + err); }
+        var first = !Object.keys(BIG.bars).length; Object.keys(got).forEach(function (t) { BIG.bars[t] = got[t]; });
+        var all = Object.keys(BIG.bars).map(function (t) { return BIG.bars[t]; }).sort(function (a, z) { return a.time - z.time; });
+        if (!all.length) return bigSay("No bars from cTrader for this market.");
+        if (full || first) { BIG.ser.setData(all); bigLines(); var n = all.length, i0 = Math.max(0, all.findIndex(function (b) { return b.time >= o.t0; }) - 60);
+          BIG.chart.timeScale().setVisibleLogicalRange({ from: Math.min(i0, n - 40), to: n + 6 }); }
+        else Object.keys(got).sort().forEach(function (t) { try { BIG.ser.update(got[t]); } catch (e) {} });
+        bigSay(""); bigNow(); });
+    };
+    if (BIG.api) return go();
+    BIG.busy = true;
+    ctAccount(function () {}, function (api, A) { BIG.busy = false; if (!BIG.o) { try { api.close(); } catch (e) {} return; } BIG.api = api; BIG.A = A; go(); }, function (err) { BIG.busy = false; BIG.api = null; bigSay(err || "Could not reach cTrader."); });
+  }
+  /** after the Stats tab read the open trades again: new stop or target on the big chart too */
+  function bigSync() { if (!BIG.o || !STO.s) return; var o = STO.s.P.filter(function (p) { return p.id === BIG.o.id; })[0]; if (!o) return; BIG.o = o; bigLines(); }
   /* ---------------- boot ---------------- */
   $("verTag").textContent = "v" + APP.version;
   document.title = "TRADE TRAINER v" + APP.version + " \u2014 Cadet to Master";
