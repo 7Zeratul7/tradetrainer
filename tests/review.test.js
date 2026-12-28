@@ -53,7 +53,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.18.0', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.19.0', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -125,7 +125,7 @@ const mock = (T0) => {
     await pg.waitForFunction(() => /stop \+0\.0R → \+0\.5R/.test(document.getElementById('stOpen').textContent), null, { timeout: 30000 });
     const lg = await pg.evaluate(() => JSON.parse(localStorage.tt_slog)['300']);
     ok(lg && lg.mv.length === 2 && lg.mv[1].t > 0 && lg.mv[1].to === 1.0981 && lg.mv[1].r != null && lg.sl0 === 1.0951, W + ': a new stop move is logged with its time, the new level and price in R then (' + JSON.stringify(lg && lg.mv[1]) + ')');
-    ok(/\+1R lock not due yet/.test(op) && /1\.1001/.test(op) && /Target \+3\.0R/.test(op) && /rules kept/.test(op), W + ': open trade checked against the rules (lock price, 3R target, score)');
+    ok(/No active rules yet/.test(op) && !/Lock \+1R now/.test(op) && /No fixed target has proven itself/.test(op) && /rules kept/.test(op), W + ': open trade: with two trades no rule is proven yet, so none is checked (no lock, no fixed target)');
     ok(await pg.evaluate(() => { const x = JSON.parse(localStorage.tt_tr).last.T.find(x => x.id === '100'); return x && x.mv && x.mv[0].kind === 'stop to entry+ before +1R' && x.mv[0].toR === 0; }), W + ': the review joins the logged moves to the closed trade');
     ok(/stop to entry\+ before \+1R/.test(await pg.textContent('#stOut')), W + ': Stats shows how the moves worked out');
     ok(/TRADES\s*2/i.test(await pg.textContent('#stOut')) && /last 30 days/.test(await pg.textContent('#myStatsBody')), W + ': Stats tab: numbers repainted from the new review');

@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.18.0', W + ': version 4.14.0');
+    ok(await pg.textContent('#verTag') === 'v4.19.0', W + ': version 4.14.0');
     ok(/Open my stats/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();
@@ -47,7 +47,11 @@ const srv = http.createServer((q, r) => {
     const wk = await pg.evaluate(() => ['2026-11-30', '2026-12-28', '2027-01-04', '2026-01-01', '2020-12-31'].map(TT.st.week).join(','));
     ok(wk === '49,53,1,1,53', W + ': ISO week numbers (' + wk + ')');
     const Z = await pg.evaluate(([T]) => TT.st.streaks(T.map(x => ({ ...x }))).map(z => z.R.short + ':' + z.cur + '/' + z.best + '/' + z.ok + '/' + z.last.length), [T]);
-    ok(Z.length === 5 && Z[3] === 'No BTCUSD:0/15/17/20' && Z[4] === '+1R lock:0/3/15/20', W + ': rule streaks counted ' + JSON.stringify(Z));
+    ok(Z.length === 3 && Z.includes('Skip 15–16h:2/3/12/20') && Z.includes('+1R lock:0/3/15/20') && !Z.some(z => /BTC/.test(z)), W + ': streaks only for rules the lab proved (BTC has too few trades) ' + JSON.stringify(Z));
+    const lab = await pg.evaluate(([T]) => TT.st.lab(T.map(x => ({ ...x }))).map(r => r.id + ':' + r.s), [T]);
+    ok(!lab.some(l => /BTC/.test(l)) && lab.includes('quick:mu') && lab.includes('hour:15-16:up') && lab.includes('mk:XAUUSD:dn') && lab.includes('lock:up'), W + ': rule lab verdicts ' + JSON.stringify(lab));
+    const Zh = await pg.evaluate(([T]) => TT.st.streaks(T.map(x => ({ ...x, rp: x.rp ? { ...x.rp, lk: x.rp.lkOn ? x.rp.taken - 0.5 : x.rp.taken } : x.rp }))).map(z => z.R.short), [T]);
+    ok(Zh.length === 2 && !Zh.includes('+1R lock'), W + ': a lock rule that hurts in the replay is not one of the rules ' + JSON.stringify(Zh));
     const sl = await pg.evaluate(([T]) => { const M = TT.st.slots(T.map(x => ({ ...x }))); return [M.Gold['09\u201312'].n, M.EURUSD['15\u201316 US open'].net]; }, [T]);
     ok(sl[0] === 20 && sl[1] === -100, W + ': best-slot map cells ' + JSON.stringify(sl));
     const fo = await pg.evaluate(([T, now]) => { localStorage.removeItem('tt_st'); const C = T.map(x => ({ ...x })); const G = TT.st.focus(C, now * 1000); const f = G.F[G.wk]; const sc = TT.st.score(C, G.wk, f.spec); return { wk: G.wk, spec: f.spec, n: sc.n, again: JSON.stringify(TT.st.focus(C.slice(0, 5), now * 1000).F[G.wk].spec) === JSON.stringify(f.spec) }; }, [T, now]);
@@ -59,7 +63,7 @@ const srv = http.createServer((q, r) => {
     ok(/Claude's notes/.test(txt) && /Test headline from Claude/.test(txt) && /Focus now: Gold in the morning/.test(txt), W + ': Claude\'s notes loaded from coach.json');
     ok(/trades closed since these notes/.test(txt), W + ': says how many trades are newer than the notes');
     ok(await pg.$$eval('#stOut .sttile', e => e.length) === 6 && await pg.$('#stOut svg.stcurve') && await pg.$$eval('#stOut .stday', e => e.length) > 5 && await pg.$$eval('#stOut .sttri', e => e.length) === 4 && await pg.$$eval('#stOut .stpkr', e => e.length) === 15, W + ': tiles, money line and day bars drawn');
-    ok(/Per market/.test(txt) && /Time of day/.test(txt) && /Day of the week/.test(txt) && /Holding time/.test(txt) && /Week 49 \u00b7 30 Nov/.test(txt) && /This week's focus/i.test(txt) && /Rule streaks/.test(txt) && /Lock \+1R at \+1\.5R/.test(txt) && /Break-even at \+1R/.test(txt) && /Best-slot map/.test(txt) && /Week on week/.test(txt) && /Peak kept, per trade/.test(txt), W + ': one-thing banner and breakdown tables');
+    ok(/Per market/.test(txt) && /Time of day/.test(txt) && /Day of the week/.test(txt) && /Holding time/.test(txt) && /Week 49 \u00b7 30 Nov/.test(txt) && /This week's focus/i.test(txt) && /Rule streaks/.test(txt) && /Lock \+1R at \+1\.5R/.test(txt) && /Break-even at \+1R/.test(txt) && /Best-slot map/.test(txt) && /Rule lab/.test(txt) && /Week on week/.test(txt) && /Peak kept, per trade/.test(txt), W + ': one-thing banner and breakdown tables');
     const sw = await pg.$eval('#myStatsBody', e => e.scrollWidth <= e.clientWidth + 1); ok(sw, W + ': no sideways scroll on the page');
     await pg.click('[data-sd="7"]');
     const t7 = (await pg.textContent('#stOut')).replace(/\s+/g, ' ');
