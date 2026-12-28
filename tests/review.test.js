@@ -53,7 +53,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.20.0', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.21.0', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -68,7 +68,10 @@ const mock = (T0) => {
     ok(sim && sim.ex && sim.ex.h1 === 1.5 && sim.ex.h2 === 2 && sim.ex.t1 === 2 && sim.ex.ts2 === null, W + ': other management replayed: half off at +1R = +1.5R, half at +2R = +2R, trail after +1R never hit = +2R, no time stop on a 30-min trade ' + JSON.stringify(sim && sim.ex));
     const flat = await pg.evaluate(() => { const b = []; const t0 = 1e9; for (let i = 0; i < 40; i++) b.push({ t: t0 + i * 300, o: 1.1002, h: 1.1003, l: 1.1001, c: 1.1002 });
       return TT.tr.replay({ d: 1, e: 1.1, sl: 1.098, x: 1.1002, t0: t0, t1: t0 + 40 * 300, gross: 1 }, b, 10).ex; });
-    ok(flat && flat.ts2 === 0.1 && flat.ts4 === null && flat.t1 === null, W + ': a trade flat for 3h20 is closed by the 2-hour time stop at +0.1R, the 4-hour one never came ' + JSON.stringify(flat));
+    ok(flat && flat.ts2 === 0.1 && flat.ts4 === null && flat.t1 === 0.1 && flat.best === 0.15, W + ': a trade flat for 3h20 is closed by the 2-hour time stop at +0.1R, the 4-hour one never came, the trail never switched on (last price counts), the chart offered +0.15R ' + JSON.stringify(flat));
+    const past = await pg.evaluate(() => { const b = []; const t0 = 1e9; const px = [1.1, 1.101, 1.102, 1.103, 1.104, 1.105, 1.106, 1.107, 1.1082, 1.105];   /* buy 1.1000, stop 1.0980, closed +2R at bar 4, the chart went on to +4R */
+      px.forEach((p, i) => b.push({ t: t0 + i * 300, o: p, h: p + 0.0001, l: p - 0.0001, c: p })); return TT.tr.replay({ d: 1, e: 1.1, sl: 1.098, x: 1.104, t0: t0, t1: t0 + 4 * 300 + 10, gross: 1 }, b, 10).ex; });
+    ok(past && past.tp4 === 4 && past.tp5 === 2.5 && past.tp2 === 2 && past.best >= 4, W + ': targets run on the chart past your exit: closed at +2R, a +4R target would have filled later, +5R never came (last price +2.5R) ' + JSON.stringify(past && [past.tp2, past.tp4, past.tp5, past.best]));
     const solo = await pg.evaluate(() => { const mk = (big, small) => Array.from({ length: 20 }, (_, i) => ({ id: 'L' + i, mk: 'EURUSD', d: 1, t0: 1.79e9 + i * 86400, t1: 1.79e9 + i * 86400 + 3600, net: 1, rp: { taken: 0, mfe: 0.5, by: 'stop', ex: { ch: i === 0 ? big : small } } }));
       const st = T => TT.st.lab(T).filter(r => r.sp.k === 'ch')[0]; const a = st(mk(20, 0.02)), b = st(mk(20, 0.2)); return [a.s, b.s]; });
     ok(solo[0] !== 'up' && solo[1] === 'up', W + ': rule lab: a rule carried by one lucky trade is not active, the same rule with steady small gains is ' + JSON.stringify(solo));
