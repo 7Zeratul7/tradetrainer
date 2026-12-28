@@ -52,7 +52,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.15.0', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.15.1', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -100,6 +100,15 @@ const mock = (T0) => {
     await pg.click('#ctClose');
 
     ok(/Last review/.test(await pg.textContent('#hmTr')), W + ': box on the Trade screen');
+    /* the Stats tab runs the review right on the page, for the window picked next to the button */
+    await pg.evaluate(() => { localStorage.removeItem('tt_tr'); window.__blocked = 1; });
+    await pg.click('nav [data-view="mystats"]');
+    ok(await pg.$$eval('[data-rd]', b => b.map(x => x.textContent).join(',')) === '30 days,90 days,1 year', W + ': Stats tab: review window chips next to the button');
+    await pg.click('[data-rd="30"]'); ok(await pg.evaluate(() => JSON.parse(localStorage.tt_tr).days === 30) && await pg.$eval('[data-rd="30"]', b => b.classList.contains('on')), W + ': Stats tab: picking 30 days is saved');
+    await pg.click('#stRev');
+    await pg.waitForFunction(() => /Updated/.test((document.getElementById('stLog') || {}).textContent || ''), null, { timeout: 60000 });
+    ok(!(await pg.isVisible('#modal.on')) && await pg.isVisible('#view-mystats'), W + ': Stats tab: the review ran without opening a window');
+    ok(/TRADES\s*2/i.test(await pg.textContent('#stOut')) && /last 30 days/.test(await pg.textContent('#myStatsBody')), W + ': Stats tab: numbers repainted from the new review');
     ok(errs.length === 0, W + ': no page errors ' + errs.join(' | '));
     await pg.close();
   }
