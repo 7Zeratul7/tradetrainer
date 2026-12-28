@@ -768,6 +768,7 @@
   .stpkl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#c9ccd3}.stpkv{text-align:right;white-space:nowrap}
   .stpkb{height:12px}.stpkt{height:100%;background:var(--bg3);border:1px solid var(--line);border-radius:4px;overflow:hidden}.stpkt b{display:block;height:100%}.stpkt b.up{background:var(--up)}.stpkt b.am{background:var(--amber)}.stpkt b.dn{background:var(--dn)}
   @media(max-width:620px){.stpkr{grid-template-columns:1fr 92px}.stpkb{grid-column:1/-1;grid-row:2}}
+  .stmv{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12px}.stmv ul{margin:4px 0 0 16px}.stmv li{margin:2px 0}
   .sthint{font-size:12px;color:var(--muted);margin-bottom:6px}
   .stopen{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}
   .stoc{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
@@ -1213,7 +1214,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.17.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.18.0", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20360,6 +20361,7 @@ var PROG = (function () {
     ctAccount(function () {}, function (api, A) {
       api.req(2124, { ctidTraderAccountId: A.acct }, function (r) {
         var open = (r.position || []).map(function (p) { var td = p.tradeData || {}; return { mk: byId[+td.symbolId] || null, d: +td.tradeSide === 1 ? 1 : -1 }; });
+        try { slRecord((r.position || []).map(function (p) { var td = p.tradeData || {}; return { id: p.positionId, mk: byId[+td.symbolId] || null, d: +td.tradeSide === 1 ? 1 : -1, e: +p.price, t0: Math.floor(+(td.openTimestamp || Date.now()) / 1000), slNow: p.stopLoss > 0 ? +p.stopLoss : null, tp: p.takeProfit > 0 ? +p.takeProfit : null }; }), null); } catch (e) {}
         var day = new Date(); day.setHours(0, 0, 0, 0);
         api.req(2133, { ctidTraderAccountId: A.acct, fromTimestamp: day.getTime(), toTimestamp: Date.now(), maxRows: 1000 }, function (q) {
           api.close();
@@ -20925,7 +20927,8 @@ var PROG = (function () {
           var all = sl.symbol || [], byId = {}, names = {}, symOf = {};
           all.forEach(function (s) { names[s.symbolId] = s.symbolName; });
           Object.keys(CT_NAMES).forEach(function (mk) { var s = ctFindSym(all, CT_NAMES[mk]); if (s) { byId[s.symbolId] = mk; symOf[mk] = +s.symbolId; } });
-          var T = trPositions(deals, orders, byId); T.forEach(function (x) { x.name = names[x.sym] || String(x.sym); });
+          var T = trPositions(deals, orders, byId), Lg = slGet(); T.forEach(function (x) { x.name = names[x.sym] || String(x.sym);
+            var q = Lg[x.id]; if (q && q.mv && q.mv.length) x.mv = q.mv.map(function (m) { return { t: m.t, k: m.k, from: m.from, to: m.to, r: m.r, toR: slR(q, m.to) != null ? +slR(q, m.to).toFixed(2) : null, kind: slKind(q, m) }; }); });
           say(T.length + " closed trades found. Replaying them on the price history.");
           var mks = {}; T.forEach(function (x) { if (x.mk) mks[x.mk] = Math.min(mks[x.mk] || 1e12, x.t0); });
           var list = Object.keys(mks), k = 0, bars = {};
@@ -21048,7 +21051,7 @@ var PROG = (function () {
         e: "entry price", x: "average exit price", vol: "volume in cTrader units (cents of a unit)", net: "money after commission and swap", gross: "money before costs", cost: "commission + swap (money)",
         sl: "stop from the orders (null = none found)", tp: "take profit from the orders", "rp.taken": "R taken", "rp.mfe": "best R while open", "rp.mae": "worst R while open",
         "rp.a4": "best R reached in the 4 hours after exit (same direction)", "rp.a24": "same within 24 hours", "rp.stopped": "closed at the stop", "rp.later": "after a stop-out price went on to +1R or more",
-        "rp.hold": "hours held", "rp.by": "1R from: stop = the order's stop, risk = your usual risk in money", paths: "per position id: 5-minute bars [time unix s, open, high, low, close] from a day before entry to a day after exit, bid prices" },
+        "rp.hold": "hours held", mv: "stop/target moves the app saw while open: t (unix s, null = before the app saw the trade), k sl|tp, from, to (prices), r = price in R at that moment, toR = new level in R, kind", "rp.by": "1R from: stop = the order's stop, risk = your usual risk in money", paths: "per position id: 5-minute bars [time unix s, open, high, low, close] from a day before entry to a day after exit, bid prices" },
       trades: L.T };
   }
   /** the last review as a file: every trade with its replay, plus the 5-minute price path from a day before entry to a day after exit */
@@ -21300,6 +21303,7 @@ var PROG = (function () {
     o.push('<h4 class="bxh">Peak kept, per trade <span class="mu">(trades that reached +1R, newest first)</span></h4>' + stPeakHtml(S.L));
     o.push('<h4 class="bxh">Do the stop rules help you? <span class="mu">(tested on your own trades)</span></h4>' + stLockHtml(S.L));
     o.push('<h4 class="bxh">Best-slot map</h4>' + stSlotHtml(S.L));
+    o.push('<h4 class="bxh">Stop and target moves <span class="mu">(logged by the app while it was open)</span></h4>' + stMovesHtml(S.L));
     o.push('<h4 class="bxh">What your numbers say</h4>' + stFbHtml(S.fb));
     o.push('<h4 class="bxh">Per market</h4>' + stTable("Market", S.mk));
     o.push('<h4 class="bxh">Time of day <span class="mu">(Dutch time, when you opened)</span></h4>' + stTable("Opened", S.hb));
@@ -21490,6 +21494,41 @@ var PROG = (function () {
           '<span class="stpkv"><b class="' + (k >= 0.5 ? "up" : k > 0 ? "am" : "dn") + '">' + (p.taken > 0 ? stPct(k) : "0%") + '</b> <span class="mu">of +' + p.mfe.toFixed(1) + 'R</span></span></div>'; }).join("") + '</div>' +
       '<div class="stleg"><span><i style="background:var(--bg3);border:1px solid var(--line)"></i>Best open profit</span><span><i style="background:var(--up)"></i>What you closed with (green: half or more, amber: less, red: ended at 0 or a loss)</span></div>';
   }
+  /* ---------------- Stop and target log: every move of an open trade's stop and target ----------------
+     cTrader only tells the current stop and target, so the app writes down each change it sees (on the Trade and the Stats tab,
+     while the app is open). Kept in tt_slog (synced; moves from two devices are merged), joined to the trade at the review. */
+  var SLOG_KEY = "tt_slog";
+  function slGet() { try { return JSON.parse(localStorage.getItem(SLOG_KEY)) || {}; } catch (e) { return {}; } }
+  /** p: { id, mk, d, e, t0, slNow, tp, sl0 (first stop, if known) }; px: price now (or null) */
+  function slRecord(list, px) {
+    var L = slGet(), now = Math.floor(Date.now() / 1000), ch = false;
+    list.forEach(function (p) {
+      var id = String(p.id), q = L[id];
+      if (!q) { q = L[id] = { mk: p.mk, d: p.d, e: p.e, t0: p.t0, sl0: p.sl0 != null ? p.sl0 : p.slNow, tp0: p.tp, sl: p.slNow, tp: p.tp, seen: now, mv: [] }; ch = true;
+        /* the stop is already somewhere else than the first stop: that move happened before the app saw it */
+        if (p.sl0 != null && p.slNow != null && Math.abs(p.sl0 - p.slNow) > 1e-9) q.mv.push({ t: null, k: "sl", from: p.sl0, to: p.slNow, r: null }); }
+      if (p.sl0 != null && q.sl0 !== p.sl0 && !q.mv.some(function (m) { return m.t == null; })) { q.sl0 = p.sl0; ch = true; }
+      var r = px && px[id] != null ? +px[id].toFixed(2) : null;
+      [["sl", p.slNow], ["tp", p.tp]].forEach(function (k) { var old = q[k[0]], nw = k[1] == null ? null : k[1];
+        if ((old == null) !== (nw == null) || (old != null && Math.abs(old - nw) > 1e-9)) { q.mv.push({ t: now, k: k[0], from: old, to: nw, r: r }); q[k[0]] = nw; ch = true; } });
+      if (now - q.seen > 300) { q.seen = now; ch = true; }
+    });
+    var old = now - 60 * 86400; Object.keys(L).forEach(function (k) { if ((L[k].seen || 0) < old) { delete L[k]; ch = true; } });
+    if (ch) try { localStorage.setItem(SLOG_KEY, JSON.stringify(L)); } catch (e) {}
+    return L;
+  }
+  /** a move in R, against the first stop: the stop/target level, and where price was then */
+  function slR(q, v) { var dist = q.sl0 != null ? Math.abs(q.e - q.sl0) : 0; return v == null || !(dist > 0) ? null : (v - q.e) * q.d / dist; }
+  function slTxt(q, m) {
+    var f = function (v) { var x = slR(q, v); return v == null ? "none" : x == null ? String(v) : (x >= 0 ? "+" : "\u2212") + Math.abs(x).toFixed(1) + "R"; };
+    return (m.t ? stNlTime(m.t) : "before") + ": " + (m.k === "sl" ? "stop " : "target ") + f(m.from) + " \u2192 " + f(m.to) + (m.r != null ? " (price at " + (m.r >= 0 ? "+" : "\u2212") + Math.abs(m.r).toFixed(1) + "R)" : "");
+  }
+  /** what the moves were: stop to entry or better, before or after +1R; target further or closer */
+  function slKind(q, m) {
+    var a = slR(q, m.from), b = slR(q, m.to);
+    if (m.k === "sl") { if (b == null) return "stop removed"; if (a != null && b < a) return "stop wider"; if (b >= -0.05) return m.r != null && m.r < 1 ? "stop to entry+ before +1R" : "stop to entry+"; return "stop tighter"; }
+    if (b == null) return "target removed"; if (a == null) return "target set"; return b > a ? "target further" : "target closer";
+  }
   /* ---------------- Open trades, live: where each one is in R and whether it follows your rules ----------------
      Read-only: positions (2124), their orders for the first stop (2175), and 5-minute bars since the open. */
   var STO = { busy: false, at: 0, s: null, err: "", timer: 0 };
@@ -21514,7 +21553,14 @@ var PROG = (function () {
           var mks = {}; pos.forEach(function (p) { p.sl = first[p.id] != null ? first[p.id] : p.slNow; if (p.mk) mks[p.mk] = Math.min(mks[p.mk] || 1e12, p.t0); });
           var list = Object.keys(mks), k = 0, bars = {};
           var next = function () {
-            if (k >= list.length) { api.close(); return end(null, pos.map(function (p) { return stOpenOne(p, bars[p.mk] || []); })); }
+            if (k >= list.length) { api.close(); var P = pos.map(function (p) { return stOpenOne(p, bars[p.mk] || []); }), px = {};
+              P.forEach(function (o) { if (o.r != null) px[o.id] = o.r; });
+              var Lg = slRecord(pos.map(function (p) { return { id: p.id, mk: p.mk, d: p.d, e: p.e, t0: p.t0, slNow: p.slNow, tp: p.tp, sl0: p.sl }; }), px);
+              /* a move the Trade tab saw without a price: fill in where price was then, from the bars */
+              var fill = false; pos.forEach(function (p) { var q = Lg[p.id], b = bars[p.mk] || []; if (!q) return; q.mv.forEach(function (m) { if (m.r != null || !m.t || !b.length) return;
+                var bb = null; b.forEach(function (x) { if (x.t <= m.t) bb = x; }); var rr = bb ? slR(q, bb.c) : null; if (rr != null) { m.r = +rr.toFixed(2); fill = true; } }); });
+              if (fill) try { localStorage.setItem(SLOG_KEY, JSON.stringify(Lg)); } catch (e) {}
+              return end(null, P); }
             var mk = list[k++], sid = (syms[mk] || {}).id;
             bxBars(api, A.acct, sid, "5", mks[mk] - 600, function () {}, function (err, got) { bars[mk] = err || !got ? [] : Object.keys(got).map(function (t) { return got[t]; }).sort(function (a, z) { return a.t - z.t; }); next(); });
           };
@@ -21565,6 +21611,7 @@ var PROG = (function () {
     var S = STO.s, head = '<div class="sthint">' + (STO.busy ? 'Reading your open trades\u2026' : S ? 'Read ' + ctWhen(S.t) + ', price from the last 5-minute bar. Updates every 2 minutes while this tab is open.' : STO.err ? '<span class="dn">' + esc(STO.err) + '</span>' : '') + ' <button type="button" class="hmlink" id="stORef">Refresh</button></div>';
     if (!S) return head;
     if (!S.P.length) return head + '<div class="hmsm">No open trades right now.</div>';
+    head += '<div class="hmsm mu" style="margin-bottom:6px">The app writes down every stop and target move it sees while it is open (Trade or Stats tab). A move made while the app was closed shows up with the time it was next seen.</div>';
     return head + '<div class="stopen">' + S.P.map(function (o) {
       var C = stOpenRules(o, T, S.P.length), bad = C.filter(function (c) { return c.s === "dn"; }).length, good = C.filter(function (c) { return c.s === "up"; }).length, nl = stNl(o.t0);
       var bar = ""; if (o.r != null) { var lo = Math.min(-1, o.mae), hi = Math.max(3, o.mfe), X = function (v) { return ((v - lo) / (hi - lo) * 100).toFixed(1) + "%"; };
@@ -21574,8 +21621,21 @@ var PROG = (function () {
       return '<div class="stoc"><div class="stoh"><b class="' + (o.d > 0 ? "up" : "dn") + '">' + (o.d > 0 ? "Buy" : "Sell") + '</b> <b>' + esc(o.mk ? COSTS.name(o.mk) : "market " + o.sym) + '</b> <span class="mu">opened ' + stNlTime(o.t0) + ' \u00b7 ' + nl.day.slice(8) + '/' + nl.day.slice(5, 7) + '</span>' +
         '<span class="stosc ' + (bad ? "dn" : "up") + '">' + good + ' of ' + (good + bad) + ' rules kept</span></div>' +
         (o.r != null ? '<div class="stonums"><div><span>Now</span><b class="' + (o.r >= 0 ? "up" : "dn") + '">' + (o.r >= 0 ? "+" : "\u2212") + Math.abs(o.r).toFixed(2) + 'R</b></div><div><span>Best so far</span><b>+' + o.mfe.toFixed(2) + 'R</b></div><div><span>Stop</span><b>' + (o.stopR == null ? "none" : (o.stopR >= 0 ? "+" : "\u2212") + Math.abs(o.stopR).toFixed(2) + "R") + '</b></div><div><span>Kept of best</span><b>' + (o.mfe >= 0.5 ? stPct(Math.max(0, o.r) / o.mfe) : "\u2013") + '</b></div></div>' + bar : '') +
-        '<div class="hmcks">' + C.map(function (c) { return '<div class="hmck ' + c.s + '"><i></i><span><b>' + esc(c.t) + '</b>' + (c.d ? ' <span class="mu">' + esc(c.d) + '</span>' : '') + '</span></div>'; }).join("") + '</div></div>';
+        '<div class="hmcks">' + C.map(function (c) { return '<div class="hmck ' + c.s + '"><i></i><span><b>' + esc(c.t) + '</b>' + (c.d ? ' <span class="mu">' + esc(c.d) + '</span>' : '') + '</span></div>'; }).join("") + '</div>' + slCardHtml(o.id) + '</div>';
     }).join("") + '</div>';
+  }
+  function slCardHtml(id) {
+    var q = slGet()[String(id)]; if (!q) return "";
+    return '<div class="stmv"><b>Stop and target moves</b>' +
+      (q.mv.length ? '<ul>' + q.mv.map(function (m) { return '<li>' + esc(slTxt(q, m)) + ' <span class="mu">' + esc(slKind(q, m)) + '</span></li>'; }).join("") + '</ul>' : '<div class="mu">No moves yet. Every change you make in cTrader shows here.</div>') + '</div>';
+  }
+  /** how moving the stop and target worked out, per kind of move */
+  function stMovesHtml(T) {
+    var W = T.filter(function (x) { return x.mv && x.mv.length; });
+    if (!W.length) return '<div class="hmsm mu">Nothing logged yet. From now on the app writes down each stop and target move of your open trades while it is open; after the next review you see here how those moves worked out.</div>';
+    var K = {}; W.forEach(function (x) { var seen = {}; x.mv.forEach(function (m) { if (seen[m.kind]) return; seen[m.kind] = 1; (K[m.kind] = K[m.kind] || []).push(x); }); });
+    var rows = Object.keys(K).map(function (k) { var a = stAgg(K[k]); return [esc(k), a.n, stPct(a.wr), '<b class="' + (a.net >= 0 ? "up" : "dn") + '">' + stEur(a.net) + '</b>', a.avgR == null ? "\u2013" : bxRtxt(a.avgR)]; });
+    return '<div class="hmsm">' + W.length + ' closed trade' + (W.length === 1 ? "" : "s") + ' with logged moves.</div>' + ltable(["Move", "Trades", "Won", "Money", "Avg R"], rows) + '<div class="hmsm mu">A trade counts once per kind of move. "Stop to entry+ before +1R": the stop went to entry or better while price was under +1R.</div>';
   }
   function stOpenWire(T) {
     var b = $("stORef"); if (b) b.onclick = function () { stOpenRead(true, stOpenPaint); stOpenPaint(); };
