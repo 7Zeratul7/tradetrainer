@@ -23,7 +23,7 @@ const mock = (T0) => {
     { dealId: 3, orderId: 13, positionId: 200, volume: 1000, filledVolume: 1000, symbolId: 1, executionTimestamp: ms(60), executionPrice: 1.1047, tradeSide: 2, dealStatus: 2, moneyDigits: 2 },
     { dealId: 4, orderId: 14, positionId: 200, volume: 1000, filledVolume: 1000, symbolId: 1, executionTimestamp: ms(65), executionPrice: 1.1067, tradeSide: 1, dealStatus: 2, moneyDigits: 2,
       closePositionDetail: { entryPrice: 1.1047, grossProfit: -2000, swap: 0, commission: -60, balance: 46540, closedVolume: 1000, moneyDigits: 2 } }];
-  const orders = [{ orderId: 11, positionId: 100, executionPrice: 1.1, stopLoss: 1.0980, tradeData: { symbolId: 1, tradeSide: 1, openTimestamp: ms(0) } },
+  const orders = [{ orderId: 30, positionId: 300, executionPrice: 1.0971, stopLoss: 1.0951, tradeData: { symbolId: 1, tradeSide: 1, openTimestamp: ms(100) } }, { orderId: 11, positionId: 100, executionPrice: 1.1, stopLoss: 1.0980, tradeData: { symbolId: 1, tradeSide: 1, openTimestamp: ms(0) } },
     { orderId: 13, positionId: 200, executionPrice: 1.1047, relativeStopLoss: 200, tradeData: { symbolId: 1, tradeSide: 2, openTimestamp: ms(60) } }];
   window.__req = {};
   class WS {
@@ -31,6 +31,7 @@ const mock = (T0) => {
     send(raw) {
       const m = JSON.parse(raw); if (m.payloadType === 51) return; const p = m.payload; let r = {}; window.__req[m.payloadType] = (window.__req[m.payloadType] || 0) + 1;
       if (m.payloadType === 2149) r = { ctidTraderAccount: [{ ctidTraderAccountId: 77, isLive: true, traderLogin: 5555 }] };
+      else if (m.payloadType === 2124) r = { position: window.__open ? [{ positionId: 300, price: 1.0971, stopLoss: 1.0971, takeProfit: 1.1031, swap: 0, commission: -30, moneyDigits: 2, tradeData: { symbolId: 1, volume: 1000, tradeSide: 1, openTimestamp: ms(100) } }] : [] };
       else if (m.payloadType === 2114) r = { symbol: [{ symbolId: 1, symbolName: 'EURUSD' }, { symbolId: 9, symbolName: 'AUDCAD' }] };
       if (m.payloadType === 2133 && !window.__blocked) { window.__blocked = 1; setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ clientMsgId: m.clientMsgId, payloadType: 2142, payload: { errorCode: 'BLOCKED_PAYLOAD_TYPE', description: 'You are being rate limited' } }) }), 1); return; }
       else if (m.payloadType === 2133) r = { deal: deals.filter(d => d.executionTimestamp >= p.fromTimestamp && d.executionTimestamp < p.toTimestamp), hasMore: false };
@@ -52,7 +53,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.16.0', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.17.0', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -113,6 +114,13 @@ const mock = (T0) => {
     await pg.click('#stRev');
     await pg.waitForFunction(() => /Updated/.test((document.getElementById('stLog') || {}).textContent || ''), null, { timeout: 60000 });
     ok(!(await pg.isVisible('#modal.on')) && await pg.isVisible('#view-mystats'), W + ': Stats tab: the review ran without opening a window');
+    /* open trades, live: one buy with its stop moved to entry; first stop from the opening order */
+    await pg.evaluate(() => { window.__open = 1; const S = JSON.parse(localStorage.tt_ctr); S.last = Object.assign(S.last || {}, { syms: { EURUSD: { id: 1, name: 'EURUSD', lot: 100000, min: 0.01, step: 0.01, digits: 5 } } }); localStorage.tt_ctr = JSON.stringify(S); });
+    await pg.click('#stORef');
+    await pg.waitForSelector('#stOpen .stoc', { timeout: 30000 });
+    const op = (await pg.textContent('#stOpen')).replace(/\s+/g, ' ');
+    ok(/Buy EURUSD/.test(op) && /Now\s*[+−]0\.\d\dR/.test(op) && /Stop\s*\+0\.00R/.test(op), W + ': open trade shows R now, best and the stop in R from the first stop (' + op.slice(0, 160) + ')');
+    ok(/\+1R lock not due yet/.test(op) && /1\.1001/.test(op) && /Target \+3\.0R/.test(op) && /rules kept/.test(op), W + ': open trade checked against the rules (lock price, 3R target, score)');
     ok(/TRADES\s*2/i.test(await pg.textContent('#stOut')) && /last 30 days/.test(await pg.textContent('#myStatsBody')), W + ': Stats tab: numbers repainted from the new review');
     ok(errs.length === 0, W + ': no page errors ' + errs.join(' | '));
     await pg.close();
