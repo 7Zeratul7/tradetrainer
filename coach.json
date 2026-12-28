@@ -2,14 +2,14 @@
   "date": "28 Dec 2026",
   "trades": 183,
   "upto": 1798473381,
-  "headline": "You are +€240 after costs over 183 trades. Your entries are good: indices and gold make the money, and trades you hold for an hour or more made +€395. The money leaks out through Bitcoin, the 15:00–16:00 US open, and trades closed within the first hour.",
-  "focus": "Trade US100 and gold, 9:00–15:00, 16:00–18:00 and 18:00–21:00 (Dutch time). No Bitcoin, no new trade 15:00–16:00, and no new trade within 15 minutes of a loss.",
+  "headline": "You are +€240 after costs over 183 trades. From now on every rule gets tested on your own trades in the rule lab, and only rules that help you in both halves of your history count. The rest are just watched, and every review judges them all again.",
+  "focus": "Proven so far: no flip after a loss (+9.7R over 27 trades, helped in both halves). Close to proven but not steady yet: no new trades 15:00–16:00, no Bitcoin, the 15-minute wait after a loss and a fixed 3R target. They helped overall, but not in your first weeks.",
   "notes": [
-    { "s": "up", "t": "Keep: US100 and gold", "d": "US100 +€120 (39 trades), gold +€95 (78). US500 and GER40 together +€104 from only 5 trades.", "go": "Look at these first every session." },
-    { "s": "up", "t": "Keep: the morning and the evening", "d": "09–12 made +€190 with 61% won. 18–22 made +€71, with gold your best evening market.", "go": "Be at the screen for these blocks." },
-    { "s": "dn", "t": "Stop: Bitcoin on weekends", "d": "22 Bitcoin trades lost €96, all of them on weekends and holidays. Since 19 Dec, all 12 lost. Without Bitcoin you would be at +€336.", "go": "No Bitcoin for your next 20 trades." },
-    { "s": "dn", "t": "Stop: closing within the hour", "d": "80 trades closed within an hour lost €155 together. Your good Bitcoin reads on 24 Dec were closed within a minute and would have made about €66.", "go": "Let the stop or the 3R target close the trade. No tap on close in the first hour." },
-    { "s": "dn", "t": "Stop: flipping after a loss", "d": "48 trades came within 15 minutes of a loss (−€128), and 27 of them went the other way on the same market.", "go": "After a stop-out, wait 15 minutes before any new trade." },
-    { "s": "am", "t": "Watch: giving back open profit", "d": "Since 14 Dec you kept 28% of your best open profit, down from 52% before.", "go": "Fixed 3R target. At +1.5R, move the stop to +1R." }
+    { "s": "up", "t": "Keep: US100 and gold", "d": "US100 +€120 (39 trades), gold +€95 (78). Skipping either would have cost you 15R in the lab.", "go": "Look at these first every session." },
+    { "s": "up", "t": "Active rule: no flip after a loss", "d": "27 trades went the other way on the same market within 15 minutes of a loss. Without them you would have +9.7R (+€138), and it helped in both halves.", "go": "After a stop-out, no trade the other way on that market for 15 minutes." },
+    { "s": "am", "t": "Watching: 15–16h, Bitcoin, the 15-min wait, 3R target", "d": "Each helped overall (+3.6R to +10.7R) but not in your first weeks, so none counts as a rule yet. The lab re-checks them with every review.", "go": "Follow them if you like, but the app only checks proven rules." },
+    { "s": "dn", "t": "Dropped: early stop moves", "d": "Break-even at +1R and the +1R lock at +1.5R cost you R in the replay of your real price paths. Neither is a rule any more.", "go": "Let your first stop and the target do the work. The lab keeps testing both." },
+    { "s": "dn", "t": "Dropped: daily trade limits", "d": "Max 3 or 5 trades a day and stopping after 2 or 3 losses would all have cut good trades: −15R to −23R.", "go": "No fixed daily count. Flips and revenge entries are what to watch for." },
+    { "s": "dn", "t": "Dropped: hold at least 1 hour", "d": "The trades you closed yourself within an hour (not by stop or target) made money overall. The losses there came from stops, not from closing early.", "go": "Closing early is fine when your read says so." }
   ]
 }
