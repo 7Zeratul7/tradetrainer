@@ -69,7 +69,7 @@ function github(pg, G) {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await github(pg, G);
     await pg.goto('file://' + REPO + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.26.0', W + ': version 4.13.0');
+    ok(await pg.textContent('#verTag') === 'v4.27.0', W + ': version 4.13.0');
     /* not synced: the review says how Claude could read it */
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
@@ -106,8 +106,8 @@ function github(pg, G) {
     ok(big[0] === rid && Math.max(...G.sizes) < 900000, W + ': big review sent in parts, each request under 900 KB (largest ' + Math.max(...G.sizes) + ')');
     ok(M2.path_files.length === 1 && !R2['review-paths-2.json'] && Object.keys(R2).every(k => /^(README\.md|review\.json|review-paths-1\.json)$/.test(k)), W + ': files left over from a bigger review are removed (' + Object.keys(R2).join(',') + ')');
     await pg.click('#trClose');
-    /* automatic: an old review runs again by itself when the Trade screen opens, and goes up */
-    await pg.evaluate(() => { const T = JSON.parse(localStorage.tt_tr); T.last.at = Date.now() - 4 * 36e5; localStorage.tt_tr = JSON.stringify(T); });
+    /* automatic: a review older than a day runs again in full by itself when the Trade screen opens, and goes up */
+    await pg.evaluate(() => { const T = JSON.parse(localStorage.tt_tr); T.last.at = Date.now() - 25 * 36e5; delete T.last.full; localStorage.tt_tr = JSON.stringify(T); });
     const n0 = G.calls.filter(c => c.startsWith('PATCH /gists/' + rid)).length;
     await pg.reload();
     await pg.waitForFunction(() => { const T = JSON.parse(localStorage.tt_tr); return window.TT && TT.tr && Date.now() - T.last.at < 6e4 && !TT.tr.A().busy; }, null, { timeout: 60000 });

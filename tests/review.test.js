@@ -34,7 +34,7 @@ const mock = (T0) => {
       else if (m.payloadType === 2124) r = { position: window.__open ? [{ positionId: 300, price: 1.0971, stopLoss: window.__sl || 1.0971, takeProfit: 1.1031, swap: 0, commission: -30, moneyDigits: 2, tradeData: { symbolId: 1, volume: 1000, tradeSide: 1, openTimestamp: ms(100) } }] : [] };
       else if (m.payloadType === 2114) r = { symbol: [{ symbolId: 1, symbolName: 'EURUSD' }, { symbolId: 9, symbolName: 'AUDCAD' }] };
       if (m.payloadType === 2133 && !window.__blocked) { window.__blocked = 1; setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ clientMsgId: m.clientMsgId, payloadType: 2142, payload: { errorCode: 'BLOCKED_PAYLOAD_TYPE', description: 'You are being rate limited' } }) }), 1); return; }
-      else if (m.payloadType === 2133) r = { deal: deals.filter(d => d.executionTimestamp >= p.fromTimestamp && d.executionTimestamp < p.toTimestamp), hasMore: false };
+      else if (m.payloadType === 2133) r = { deal: deals.concat(window.__extra || []).filter(d => d.executionTimestamp >= p.fromTimestamp && d.executionTimestamp < p.toTimestamp), hasMore: false };
       else if (m.payloadType === 2175) r = { order: orders.filter(o => o.tradeData.openTimestamp >= p.fromTimestamp && o.tradeData.openTimestamp < p.toTimestamp), hasMore: false };
       else if (m.payloadType === 2137) { const bars = []; for (let t = Math.ceil(p.fromTimestamp / 300000) * 300; t * 1000 < p.toTimestamp; t += 300) { const i = (t - T0) / 300, o = P(i - 1), c = P(i), L = Math.round(Math.min(o, c) * 1e5);
           bars.push({ low: L, deltaOpen: Math.round(o * 1e5) - L, deltaClose: Math.round(c * 1e5) - L, deltaHigh: Math.round(Math.max(o, c) * 1e5) - L, utcTimestampInMinutes: t / 60 }); } r = { trendbar: bars }; }
@@ -53,7 +53,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.26.0', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.27.0', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -124,6 +124,21 @@ const mock = (T0) => {
     await pg.click('#stRev');
     await pg.waitForFunction(() => /Updated/.test((document.getElementById('stLog') || {}).textContent || ''), null, { timeout: 60000 });
     ok(!(await pg.isVisible('#modal.on')) && await pg.isVisible('#view-mystats'), W + ': Stats tab: the review ran without opening a window');
+    /* "Update to now": nothing new -> says so; a new closed trade -> only the last day of deals is read and the trade is added */
+    const n0 = await pg.evaluate(() => JSON.parse(localStorage.tt_tr).last.T.length);
+    await pg.click('#stNow');
+    await pg.waitForFunction(() => /Up to date/.test((document.getElementById('stLog') || {}).textContent || ''), null, { timeout: 30000 });
+    ok(true, W + ': Update to now with nothing new says it is up to date');
+    const q0 = await pg.evaluate(() => { const ms = Date.now() - 2 * 36e5; window.__extra = [
+      { dealId: 7, orderId: 17, positionId: 700, volume: 1000, filledVolume: 1000, symbolId: 1, executionTimestamp: ms, executionPrice: 1.0971, tradeSide: 1, dealStatus: 2, moneyDigits: 2 },
+      { dealId: 8, orderId: 18, positionId: 700, volume: 1000, filledVolume: 1000, symbolId: 1, executionTimestamp: ms + 36e5, executionPrice: 1.0981, tradeSide: 2, dealStatus: 2, moneyDigits: 2,
+        closePositionDetail: { entryPrice: 1.0971, grossProfit: 1000, swap: 0, commission: -60, balance: 47480, closedVolume: 1000, moneyDigits: 2 } }];
+      return Object.assign({}, window.__req); });
+    await pg.click('#stNow');
+    await pg.waitForFunction(() => /Updated/.test((document.getElementById('stLog') || {}).textContent || ''), null, { timeout: 30000 });
+    const inc = await pg.evaluate((q0) => { const L = JSON.parse(localStorage.tt_tr).last; const x = L.T.find(t => t.id === '700'); return [L.T.length, (window.__req[2133] || 0) - (q0[2133] || 0), !!(x && x.rp), L.full < L.at, L.added]; }, q0);
+    ok(inc[0] === n0 + 1 && inc[1] === 1 && inc[2] && inc[3] && inc[4] === 1, W + ': Update to now adds the new closed trade from one read of the last day, replayed, old trades kept ' + JSON.stringify(inc) + ' was ' + n0);
+    await pg.evaluate(() => { window.__extra = []; });
     /* open trades, live: one buy with its stop moved to entry; first stop from the opening order */
     await pg.evaluate(() => { window.__open = 1; const S = JSON.parse(localStorage.tt_ctr); S.last = Object.assign(S.last || {}, { syms: { EURUSD: { id: 1, name: 'EURUSD', lot: 100000, min: 0.01, step: 0.01, digits: 5 } } }); localStorage.tt_ctr = JSON.stringify(S); });
     await pg.click('#stORef');

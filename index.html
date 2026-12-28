@@ -1220,7 +1220,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.26.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.27.0", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20974,8 +20974,14 @@ var PROG = (function () {
     if (nl0.h >= 7 && nl0.h < 22) for (k = i + 1; k < n && b[k].t < T.t1; k++) { var q = stNl(b[k].t); if (q.day !== nl0.day || q.h >= 22) { ex.c22 = f(R(b[k - 1].c)); break; } }
     return ex;
   }
-  function trRun(days, say, done) {
+  /** inc: "update to now": read only the deals since the last review (from a day before it, or the opening of a trade the app
+      saw open), merge them into it, and replay only the new trades and those still inside their one-day chart window */
+  function trRun(days, say, done, inc) {
     var C = hmAcc(), riskMoney = C.bal > 0 && C.risk > 0 ? C.bal * C.risk / 100 : 0, now = Date.now(), from = now - days * 864e5;
+    var prev = inc ? trGet().last : null; if (prev && (!prev.T || prev.days !== days || !prev.T.some(function (x) { return x.rp && x.rp.ex && x.rp.ex.tp2 !== undefined; }))) prev = null;
+    if (prev) { var have = {}, f0 = prev.at - 864e5, Lg0 = slGet(); prev.T.forEach(function (x) { have[x.id] = 1; });
+      Object.keys(Lg0).forEach(function (id) { if (!have[id] && Lg0[id].t0) f0 = Math.min(f0, Lg0[id].t0 * 1000 - 6e5); });
+      from = Math.max(from, f0); }
     TR.stop = false;
     ctAccount(say, function (api, A) {
       say("Reading your trades.");
@@ -20994,16 +21000,27 @@ var PROG = (function () {
           var all = sl.symbol || [], byId = {}, names = {}, symOf = {};
           all.forEach(function (s) { names[s.symbolId] = s.symbolName; });
           Object.keys(CT_NAMES).forEach(function (mk) { var s = ctFindSym(all, CT_NAMES[mk]); if (s) { byId[s.symbolId] = mk; symOf[mk] = +s.symbolId; } });
-          var T = trPositions(deals, orders, byId), Lg = slGet(); T.forEach(function (x) { x.name = names[x.sym] || String(x.sym);
+          if (prev) { /* a trade whose opening lies before what was read can't be counted from half its deals: leave it to a full review */
+            var op = {}; deals.forEach(function (d) { if (!d.closePositionDetail) op[d.positionId] = 1; });
+            deals = deals.filter(function (d) { return op[d.positionId] || have[String(d.positionId)]; }); }
+          var T = trPositions(deals, orders, byId), Lg = slGet(), cut = now / 1000 - 26 * 3600;
+          if (prev) { /* merge: a trade fully inside the window replaces its old copy; older ones stay as they were */
+            var M = {}, fromS = from / 1000; prev.T.forEach(function (x) { if (x.t1 >= now / 1000 - days * 86400) M[x.id] = x; });
+            T.forEach(function (x) { if (!M[x.id] ? !isNaN(x.t0) : M[x.id].t0 >= fromS) { x._new = 1; M[x.id] = x; } });
+            T = Object.keys(M).map(function (k) { return M[k]; }).sort(function (a, z) { return a.t0 - z.t0; });
+            say((T.filter(function (x) { return x._new && !have[x.id]; }).length) + " new closed trade(s) since the last review."); }
+          T.forEach(function (x) { if (prev && !x._new && !(x.t1 > cut)) return; x.name = names[x.sym] || x.name || String(x.sym);
             var q = Lg[x.id]; if (q && q.mv && q.mv.length) x.mv = q.mv.map(function (m) { return { t: m.t, k: m.k, from: m.from, to: m.to, r: m.r, toR: slR(q, m.to) != null ? +slR(q, m.to).toFixed(2) : null, kind: slKind(q, m) }; }); });
-          say(T.length + " closed trades found. Replaying them on the price history.");
-          var mks = {}; T.forEach(function (x) { if (x.mk) mks[x.mk] = Math.min(mks[x.mk] || 1e12, x.t0); });
+          var redo = function (x) { return !prev || x._new || x.t1 > cut || !x.rp; };
+          if (!prev) say(T.length + " closed trades found. Replaying them on the price history.");
+          var mks = {}; T.forEach(function (x) { if (x.mk && redo(x)) mks[x.mk] = Math.min(mks[x.mk] || 1e12, x.t0); });
           var list = Object.keys(mks), k = 0, bars = {};
           var next = function () {
             if (k >= list.length) {
               api.close();
-              T.forEach(function (x) { var b = x.mk ? bars[x.mk] : null; x.rp = b && b.length ? trReplay(x, b, riskMoney) : null; });
-              var res = { at: Date.now(), days: days, T: T, risk: C.risk, bal: C.bal, cur: C.cur }; trPut({ last: res, days: days }); return done(null, res);
+              T.forEach(function (x) { if (!redo(x)) return; var b = x.mk ? bars[x.mk] : null; x.rp = b && b.length ? trReplay(x, b, riskMoney) : null; delete x._new; });
+              var res = { at: Date.now(), days: days, T: T, risk: C.risk, bal: C.bal, cur: C.cur, full: prev ? prev.full || prev.at : Date.now(),
+                added: prev ? T.filter(function (x) { return !have[x.id]; }).length : T.length }; trPut({ last: res, days: days }); return done(null, res);
             }
             var mk = list[k++]; say("Price history of " + COSTS.name(mk) + "\u2026");
             trBars(api, A.acct, symOf[mk], mk, mks[mk] - 86400, say, function (b) { bars[mk] = b; next(); });
@@ -21136,7 +21153,7 @@ var PROG = (function () {
      With Sync connected, every review also goes to a second private gist on Mark's GitHub account ("Trade Trainer review
      for Claude"), so Claude reads it from one link: all trades with their replay, price paths for the last TR_PATHS days.
      On a device with cTrader and Sync connected, the review also runs by itself when the last one is over TR_AUTO old. */
-  var TR_PATHS = 30, TR_AUTO = 3 * 36e5, TRA = { busy: false, at: 0, open: null, due: 0 };
+  var TR_PATHS = 30, TR_AUTO = 3 * 36e5, TR_QUICK = 4 * 6e4, TR_FULL = 24 * 36e5, TRA = { busy: false, at: 0, open: null, due: 0 };
   /** positions seen open (Trade tab or Stats tab): one that is gone has closed, so the review runs a minute later */
   function trSeenOpen(ids) {
     var now = {}; ids.forEach(function (i) { now[String(i)] = 1; });
@@ -21158,16 +21175,19 @@ var PROG = (function () {
   function trAuto(force) {
     var S = ctGet(); if (TR.busy || TRA.busy || CTA.busy || CTL.busy || (STO && STO.busy) || (BIG && BIG.api) || !S.token || !S.id || !S.secret || !window.WebSocket || (!force && !trSyncOn())) return;
     var L = trGet().last, now = Date.now(), fresh = L && L.T && L.T.some(function (x) { return now / 1000 - x.t1 < 26 * 3600; });
-    if (Date.now() - TRA.at < (force ? 6e5 : 18e5)) return;
-    if (!force && L && Date.now() - L.at < (fresh ? 36e5 : TR_AUTO)) return;
     var G = trGet(), days = TR_BACK.some(function (b) { return b[0] === G.days; }) ? G.days : 90;
-    TRA.busy = TR.busy = true; TRA.at = Date.now();
-    trRun(days, function () {}, function (err) {
+    /* quick "update to now" (only new deals) every few minutes; a full review once a day */
+    var full = !L || !L.T || L.days !== days || now - (L.full || L.at) > TR_FULL;
+    if (now - TRA.at < (force ? 6e4 : TR_QUICK)) return;
+    if (!force && L && now - L.at < (full ? (fresh ? 36e5 : TR_AUTO) : TR_QUICK)) return;
+    TRA.busy = TR.busy = true; TRA.at = now;
+    trRun(days, function () {}, function (err, res) {
       TRA.busy = TR.busy = false;
       var paint = function () { if ($("view-mystats").classList.contains("on") && !$("modal").classList.contains("on")) paintMyStats(); if ($("view-home").classList.contains("on") && !$("modal").classList.contains("on") && !document.querySelector("#homeBody input:focus")) paintHome(); };
+      if (!err && res && !full && !res.added) return paint();   /* nothing new: no need to send the gist again */
       if (err || !trSyncOn()) return paint();
       trSend(false, paint);
-    });
+    }, !full);
   }
   /** the line under the review's buttons: where Claude reads it */
   function trClaudeHtml() {
@@ -21405,10 +21425,11 @@ var PROG = (function () {
     var G = trGet(), rdays = TR_BACK.some(function (b) { return b[0] === G.days; }) ? G.days : 90, conn = !!(ctGet().token && ctGet().id);
     el.innerHTML = '<div class="stpage"><div class="sthead"><h2>My stats</h2><div class="strev st1"><span class="mu">Show</span><div class="hmchips">' + ST_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-sd="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div></div>' +
       '<div class="strev"><span class="mu">Review</span><div class="hmchips">' + TR_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === rdays ? " on" : "") + '" data-rd="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
-      '<button class="btn primary" id="stRev" type="button"' + (conn ? '' : ' disabled') + '>' + (TR.busy ? 'Reviewing\u2026' : 'Review my trades') + '</button></div></div>' +
+      '<button class="btn primary" id="stNow" type="button"' + (conn && res && res.T ? '' : ' disabled') + ' title="Adds only what is new since the last review">Update to now</button>' +
+      '<button class="btn" id="stRev" type="button"' + (conn ? '' : ' disabled') + ' title="Reads every trade in the window again">' + (TR.busy ? 'Reviewing\u2026' : 'Full review') + '</button></div></div>' +
       (conn ? '' : '<div class="hmwarn">This device is not connected to cTrader, so it can\'t review your trades. <button type="button" class="hmlink" id="stCt">Connect cTrader (read only)</button></div>') +
       '<div id="stLog" class="ctlog"></div>' +
-      '<div class="hmsm mu">' + (res && res.at ? 'Your real cTrader trades up to ' + ctWhen(res.at) + ' (last ' + res.days + ' days). With cTrader and Sync connected they also refresh on their own every few hours.' : 'Pick how far back and press Review my trades: your stats are counted from it.') + '</div>' +
+      '<div class="hmsm mu">' + (res && res.at ? 'Your real cTrader trades up to ' + ctWhen(res.at) + ' (last ' + res.days + ' days' + (res.full && res.full !== res.at ? ', full review ' + ctWhen(res.full) : '') + '). <b>Update to now</b> adds only the trades since then, in seconds. While the app is open (cTrader and Sync connected) it does that by itself every 5 minutes, and a full review once a day.' : 'Pick how far back and press Full review: your stats are counted from it.') + '</div>' +
       '<div id="stOut">' + stHtml(res, days) + '</div></div>';
     /* your numbers first, then Claude's notes, then the charts and tables */
     var out = $("stOut"), at = out.querySelector(".stfocusw") || out.querySelector(".stone") || out.querySelector(".sttiles");
@@ -21418,21 +21439,24 @@ var PROG = (function () {
     stOpenWire(res && res.T ? res.T : []);
     if ($("stCt")) $("stCt").onclick = function () { ctShow(""); };
     [].forEach.call(el.querySelectorAll("[data-rd]"), function (b) { b.onclick = function () { if (TR.busy) return; var T = trGet(); T.days = +b.dataset.rd; trPut(T); paintMyStats(); }; });
-    var go = $("stRev"), log = $("stLog");
-    if (TR.busy) { go.disabled = true; log.textContent = "A review is running. Your stats update here when it is done."; var w = setInterval(function () { if ($("stLog") !== log) return clearInterval(w); if (!TR.busy) { clearInterval(w); paintMyStats(); } }, 1000); }
+    var go = $("stRev"), now1 = $("stNow"), log = $("stLog");
+    if (TR.busy) { go.disabled = true; now1.disabled = true; log.textContent = "A review is running. Your stats update here when it is done."; var w = setInterval(function () { if ($("stLog") !== log) return clearInterval(w); if (!TR.busy) { clearInterval(w); paintMyStats(); } }, 1000); }
     /* the review runs right here: progress under the buttons, then the page repaints with the new numbers */
-    go.onclick = function () {
+    var run = function (inc) {
       if (TR.busy) return;
-      var lines = [], say = function (m) { if ($("stLog") !== log) return; lines.push(m); log.innerHTML = lines.slice(-2).map(esc).join("<br>"); };
-      TR.busy = true; go.disabled = true; go.textContent = "Reviewing\u2026"; log.classList.remove("bad"); window.TT_CT_SAY = say;
-      trRun(rdays, say, function (err) {
+      var btn = inc ? now1 : go, lab = btn.textContent, lines = [], say = function (m) { if ($("stLog") !== log) return; lines.push(m); log.innerHTML = lines.slice(-2).map(esc).join("<br>"); };
+      TR.busy = true; go.disabled = now1.disabled = true; btn.textContent = inc ? "Updating\u2026" : "Reviewing\u2026"; log.classList.remove("bad"); window.TT_CT_SAY = say;
+      trRun(rdays, say, function (err, res) {
         TR.busy = false; if ($("stLog") !== log) return;
-        if (err) { go.disabled = false; go.textContent = "Review my trades"; say("The review stopped. " + err); log.classList.add("bad"); return; }
+        if (err) { go.disabled = false; now1.disabled = false; btn.textContent = lab; say("The review stopped. " + err); log.classList.add("bad"); return; }
+        if (inc && res && !res.added) { paintMyStats(); var l0 = $("stLog"); if (l0) l0.textContent = "Up to date: no new closed trades since the last review."; return; }
         var done = function (msg) { if ($("stLog") !== log) return; paintMyStats(); var l = $("stLog"); if (l && msg) l.innerHTML = msg; };
         if (trSyncOn()) { say("Done. Sending it to your gist for Claude\u2026"); trSend(true, function (e2) { done(e2 ? '<span class="dn">' + esc("Updated. Could not send it to GitHub: " + e2) + '</span>' : esc("Updated, and sent to your gist so Claude can read it.")); }); }
         else done(esc("Updated."));
-      });
+      }, inc);
     };
+    go.onclick = function () { run(false); };
+    now1.onclick = function () { run(true); };
     [].forEach.call(el.querySelectorAll("[data-sd]"), function (b) { b.onclick = function () { var T = stGet(); T.days = +b.dataset.sd; stPut(T); paintMyStats(); }; });
     stLoadCoach(function () { var c = $("stCoach"); if (c) c.outerHTML = stCoachHtml(res && res.T); });
     if (typeof trAuto === "function") trAuto();
