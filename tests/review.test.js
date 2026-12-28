@@ -53,7 +53,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.25.1', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.26.0', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -138,6 +138,8 @@ const mock = (T0) => {
     const late2 = await pg.evaluate(() => { const L = JSON.parse(localStorage.tt_slog || '{}'); L['77'] = { mk: 'USDJPY', d: 1, e: 162.729, t0: 1798469558, sl0: 162.485, tp0: 163.239, sl: 162.485, tp: 163.239, seen: Math.floor(Date.now() / 1000), mv: [] }; localStorage.tt_slog = JSON.stringify(L);
       const R = TT.st.slRecord([{ id: '77', mk: 'USDJPY', d: 1, e: 162.729, t0: 1798469558, slNow: 162.485, tp: 163.239, sl0: 162.023 }], null); return R['77']; });
     ok(late2.sl0 === 162.023 && late2.mv.length === 1 && late2.mv[0].t == null && late2.mv[0].from === 162.023 && late2.mv[0].to === 162.485, W + ': first stop learnt later from the order history: the earlier move shows as "before" ' + JSON.stringify(late2 && late2.mv));
+    const auto = await pg.evaluate(() => { clearTimeout(TT.tr.A().due); TT.tr.A().due = 0; TT.tr.seen(['300', '301']); const a = !!TT.tr.A().due; TT.tr.seen(['300', '301']); TT.tr.seen(['300']); const b = !!TT.tr.A().due; clearTimeout(TT.tr.A().due); TT.tr.A().due = 0; return [a, b]; });
+    ok(!auto[0] && auto[1], W + ': a position that disappears (closed) schedules a review by itself ' + JSON.stringify(auto));
     await pg.click('#stOpen .stobig');
     await pg.waitForFunction(() => { const B = TT.big.S(); return document.querySelector('#bigCh canvas') && Object.keys(B.bars).length > 10 && B.lines.length >= 5; }, null, { timeout: 30000 });
     const bg = await pg.evaluate(() => { const B = TT.big.S(); return [Object.keys(B.bars).length, B.lines.map(l => l.options().title).join(','), document.getElementById('bigNow').textContent]; });
