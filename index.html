@@ -1215,7 +1215,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.19.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.20.0", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20906,7 +20906,35 @@ var PROG = (function () {
     var after = function (sec) { var m = -1e9, k; for (k = j; k < n && b[k].t < T.t1 + sec; k++) m = Math.max(m, R(d > 0 ? b[k].h : b[k].l)); return m > -1e9 ? m : null; };
     var taken = R(T.x), stopped = T.sl != null && Math.abs(T.x - T.sl) <= dist * 0.15 && taken < 0, later = null;
     if (stopped) { var a1 = after(86400); if (a1 != null && a1 >= 1) later = Math.floor(a1); }   /* the most a stop-out offered in the day after it */
-    return { taken: +taken.toFixed(2), lk: +(lk != null ? lk : taken).toFixed(2), lkOn: on15, be: +(be != null ? be : taken).toFixed(2), beOn: on1, mfe: +Math.max(mfe, taken).toFixed(2), mae: +Math.min(mae, taken).toFixed(2), a4: after(14400), a24: after(86400), stopped: stopped, later: later, hold: (T.t1 - T.t0) / 3600, by: by, tf: tfg, covered: i < n && b[i].t <= T.t0 + 600 };
+    return { taken: +taken.toFixed(2), lk: +(lk != null ? lk : taken).toFixed(2), lkOn: on15, be: +(be != null ? be : taken).toFixed(2), beOn: on1, mfe: +Math.max(mfe, taken).toFixed(2), mae: +Math.min(mae, taken).toFixed(2), a4: after(14400), a24: after(86400), stopped: stopped, later: later, hold: (T.t1 - T.t0) / 3600, by: by, tf: tfg, covered: i < n && b[i].t <= T.t0 + 600, ex: trExits(T, b, i, R, taken, Math.max(mfe, taken)) };
+  }
+  /** other ways to manage the same trade, replayed on its real path (null = the rule would not have changed this trade):
+      h1/h2  half off at +1R/+2R, the other half closed where you closed it
+      t1/t2  once +1R/+2R is reached, a stop 1R behind the best price; held past your exit (up to a day) until that stop is hit
+      sw     target at the last major swing (a 5m high/low that stood 1 hour each side, within a day before entry, at least +0.5R away)
+      ts2/ts4  time stop: still under +0.5R best after 2/4 hours, close
+      c22    close at 22:00 (Dutch time) on the day of entry
+      A stop rule only acts from the bar after it switched on (inside one bar the order of high and low is unknown). */
+  function trExits(T, b, i, R, taken, mfe) {
+    var n = b.length, d = T.d, ex = {}, k, m, f = function (v) { return v == null ? null : +v.toFixed(2); };
+    if (!(i < n)) return ex;
+    var H = function (q) { return R(d > 0 ? b[q].h : b[q].l); }, L = function (q) { return R(d > 0 ? b[q].l : b[q].h); };
+    [1, 2].forEach(function (x) { ex["h" + x] = mfe >= x ? f((x + taken) / 2) : null; });
+    [1, 2].forEach(function (x) { var pk = -1e9, on = false, out = null, last = null;
+      for (k = i; k < n && b[k].t < T.t1 + 86400; k++) { if (!on && b[k].t >= T.t1) break;
+        if (on && L(k) <= pk - 1) { out = pk - 1; break; } pk = Math.max(pk, H(k)); if (pk >= x) on = true; last = k; }
+      ex["t" + x] = !on ? null : f(out != null ? out : R(b[last].c)); });
+    var lvl = null;
+    for (k = i - 13; k >= Math.max(12, i - 288) && lvl == null; k--) { var hk = d > 0 ? b[k].h : b[k].l, piv = true;
+      for (m = k - 12; m <= k + 12 && piv; m++) if (m !== k && (d > 0 ? b[m].h > hk : b[m].l < hk)) piv = false;
+      if (piv && R(hk) >= 0.5 && R(hk) <= 10) lvl = R(hk); }
+    ex.swR = f(lvl); ex.sw = lvl != null && mfe >= lvl ? f(lvl) : null;
+    [2, 4].forEach(function (h) { var at = T.t0 + h * 3600, pk = -1e9; ex["ts" + h] = null; if (T.t1 <= at) return;
+      for (k = i; k < n && b[k].t + 300 <= at; k++) pk = Math.max(pk, H(k));
+      if (k < n && k > i && pk < 0.5 && b[k].t < T.t1) ex["ts" + h] = f(R(b[k - 1].c)); });
+    ex.c22 = null; var nl0 = stNl(T.t0);
+    if (nl0.h >= 7 && nl0.h < 22) for (k = i + 1; k < n && b[k].t < T.t1; k++) { var q = stNl(b[k].t); if (q.day !== nl0.day || q.h >= 22) { ex.c22 = f(R(b[k - 1].c)); break; } }
+    return ex;
   }
   function trRun(days, say, done) {
     var C = hmAcc(), riskMoney = C.bal > 0 && C.risk > 0 ? C.bal * C.risk / 100 : 0, now = Date.now(), from = now - days * 864e5;
@@ -21381,6 +21409,11 @@ var PROG = (function () {
     if (r.k === "dstop") return { name: "Stop for the day after " + r.n + " losses", short: "Stop after " + r.n + " losses", test: function (x) { return (x._dayLoss || 0) < r.n; } };
     if (r.k === "tp") return { name: "Fixed target at +" + r.x + "R", short: r.x + "R target", test: function (x) { return x.rp && x.rp.mfe >= r.x ? x.rp.taken >= r.x - 0.1 : null; } };
     if (r.k === "be") return { name: "Break-even once a trade reaches +1R", short: "BE at +1R", test: function (x) { return x.rp && x.rp.mfe >= 1 ? x.rp.taken >= -0.05 : null; } };
+    if (r.k === "half") return { name: "Half off at +" + r.x + "R, rest your way", short: "Half at " + r.x + "R", test: function () { return null; } };
+    if (r.k === "trail") return { name: "Once +" + r.x + "R, stop 1R behind the best price", short: "Trail after " + r.x + "R", test: function () { return null; } };
+    if (r.k === "sw") return { name: "Target at the last major swing", short: "Swing target", test: function () { return null; } };
+    if (r.k === "tstop") return { name: "Close if under +0.5R after " + r.h + " hours", short: r.h + "h time stop", test: function () { return null; } };
+    if (r.k === "c22") return { name: "Close at 22:00 on the day of entry", short: "Out by 22:00", test: function () { return null; } };
     if (r.k === "lock") return { name: "Lock +1R once a trade reaches +1.5R", short: "+1R lock", why: "counted on trades that reached +1.5R: kept at least +1R", test: function (x) { return x.rp && x.rp.mfe >= 1.5 ? x.rp.taken >= 0.9 : null; } };
     return null;
   }
@@ -21394,7 +21427,7 @@ var PROG = (function () {
   /** streak per rule: current run of trades that followed it, the best run, and the last 20 it applied to */
   function stStreaks(T) {
     var L = T.slice().sort(function (a, z) { return a.t0 - z.t0; });
-    return labActive(T).filter(function (r) { return r.sp.k !== "tp" && r.sp.k !== "be"; }).slice(0, 6).map(function (r) { return r.sp; }).map(function (spec) {
+    return labActive(T).filter(function (r) { return (!labIsExit(r.sp) || r.sp.k === "lock"); }).slice(0, 6).map(function (r) { return r.sp; }).map(function (spec) {
       var R = stRule(spec), seq = []; L.forEach(function (x) { var v = R.test(x); if (v != null) seq.push(v); });
       var cur = 0, best = 0, run = 0; seq.forEach(function (v) { run = v ? run + 1 : 0; best = Math.max(best, run); });
       for (var i = seq.length - 1; i >= 0 && seq[i]; i--) cur++;
@@ -21414,19 +21447,28 @@ var PROG = (function () {
   var LAB_MIN = 15;
   function labCands(T) {
     var C = [{ k: "wait" }, { k: "flip" }, { k: "wkd" }, { k: "crowd" }, { k: "busy" }, { k: "max3" }, { k: "dstop", n: 2 }, { k: "dstop", n: 3 }, { k: "quick" },
-      { k: "tp", x: 2 }, { k: "tp", x: 3 }, { k: "tp", x: 5 }, { k: "lock" }, { k: "be" }];
+      { k: "tp", x: 2 }, { k: "tp", x: 3 }, { k: "tp", x: 5 }, { k: "lock" }, { k: "be" },
+      { k: "half", x: 1 }, { k: "half", x: 2 }, { k: "trail", x: 1 }, { k: "trail", x: 2 }, { k: "sw" }, { k: "tstop", h: 2 }, { k: "tstop", h: 4 }, { k: "c22" }];
     ST_HB.forEach(function (h) { C.push({ k: "hour", h0: h[0], h1: h[1] }); });
     var mk = {}; T.forEach(function (x) { if (x.mk) mk[x.mk] = (mk[x.mk] || 0) + 1; }); Object.keys(mk).forEach(function (m) { if (mk[m] >= 5) C.push({ k: "mk", mk: m }); });
     return C;
   }
-  function labId(sp) { return sp.k + (sp.mk ? ":" + sp.mk : "") + (sp.h0 != null ? ":" + sp.h0 + "-" + sp.h1 : "") + (sp.n ? ":" + sp.n : "") + (sp.x ? ":" + sp.x : ""); }
-  function labIsExit(sp) { return sp.k === "tp" || sp.k === "lock" || sp.k === "be"; }
+  function labId(sp) { return sp.k + (sp.mk ? ":" + sp.mk : "") + (sp.h0 != null ? ":" + sp.h0 + "-" + sp.h1 : "") + (sp.n ? ":" + sp.n : "") + (sp.x ? ":" + sp.x : "") + (sp.h ? ":" + sp.h : ""); }
+  var LAB_EX = { tp: 1, lock: 1, be: 1, half: 1, trail: 1, sw: 1, tstop: 1, c22: 1 };
+  function labIsExit(sp) { return !!LAB_EX[sp.k]; }
+  /** a management rule's result on one trade in R, or null when it would not have changed the trade */
+  function labAlt(x, sp) { var rp = x.rp; if (!rp) return null;
+    if (sp.k === "tp") return rp.mfe >= sp.x ? sp.x : null;
+    if (sp.k === "lock") return rp.lkOn && rp.lk != null ? rp.lk : null;
+    if (sp.k === "be") return rp.beOn && rp.be != null ? rp.be : null;
+    var e = rp.ex, key = sp.k === "half" ? "h" + sp.x : sp.k === "trail" ? "t" + sp.x : sp.k === "tstop" ? "ts" + sp.h : sp.k;
+    return e && e[key] != null ? e[key] : null; }
   /** one rule on the trades: n affected, dR and d€ against what you did, both halves, verdict */
   function labTest(T, sp) {
     var L = T.slice().sort(function (a, z) { return a.t0 - z.t0; }), aff = [], R = stRule(sp);
     var ratio = L.map(function (x) { return x.rp && Math.abs(x.rp.taken) > 0.2 ? Math.abs(x.net / x.rp.taken) : null; }).filter(function (v) { return v > 0; }).sort(function (a, z) { return a - z; }), med = ratio.length ? ratio[Math.floor(ratio.length / 2)] : 0;
     L.forEach(function (x) {
-      if (labIsExit(sp)) { if (!x.rp) return; var alt = sp.k === "tp" ? (x.rp.mfe >= sp.x ? sp.x : null) : sp.k === "lock" ? (x.rp.lkOn && x.rp.lk != null ? x.rp.lk : null) : (x.rp.beOn && x.rp.be != null ? x.rp.be : null);
+      if (labIsExit(sp)) { if (!x.rp) return; var alt = labAlt(x, sp);
         if (alt == null) return;
         var eur = Math.abs(x.rp.taken) > 0.2 ? Math.abs(x.net / x.rp.taken) : med; aff.push({ t: x.t0, dR: alt - x.rp.taken, dE: (alt - x.rp.taken) * eur }); }
       else { var v = R.test(x); if (v !== false) return; aff.push({ t: x.t0, dR: x.rp ? -x.rp.taken : 0, dE: -x.net }); }
@@ -21438,7 +21480,7 @@ var PROG = (function () {
   /** every candidate, best first; cached per set of trades */
   var LAB_C = { key: "", res: null };
   function labRun(T) {
-    var key = T.length + ":" + T.reduce(function (h, x) { return h + x.t0 % 9973 + x.net * 7 + (x.rp ? x.rp.taken * 3 + (x.rp.lk || 0) * 5 + (x.rp.be || 0) * 11 + x.rp.mfe : 0); }, 0).toFixed(4);
+    var key = T.length + ":" + T.reduce(function (h, x) { return h + x.t0 % 9973 + x.net * 7 + (x.rp ? x.rp.taken * 3 + (x.rp.lk || 0) * 5 + (x.rp.be || 0) * 11 + x.rp.mfe + (x.rp.ex ? JSON.stringify(x.rp.ex).length * 13 + (x.rp.ex.t2 || 0) * 17 + (x.rp.ex.sw || 0) * 19 : 0) : 0); }, 0).toFixed(4);
     if (LAB_C.key === key && LAB_C.res) return LAB_C.res;
     stPrep(T); var res = labCands(T).map(function (sp) { return labTest(T, sp); }).filter(function (r) { return r.R; }).sort(function (a, z) { return (z.on - a.on) || (z.dR - a.dR); });
     LAB_C = { key: key, res: res }; return res;
@@ -21459,12 +21501,12 @@ var PROG = (function () {
         '<span class="' + (r.h1 > 0 ? "up" : "dn") + '">' + (r.h1 >= 0 ? "+" : "\u2212") + Math.abs(r.h1).toFixed(1) + '</span> / <span class="' + (r.h2 > 0 ? "up" : "dn") + '">' + (r.h2 >= 0 ? "+" : "\u2212") + Math.abs(r.h2).toFixed(1) + '</span>']; };
     return '<div class="hmsm">' + (act.length ? '<b class="up">' + act.length + ' active rule' + (act.length === 1 ? "" : "s") + '</b>: these drive your streaks, the open-trade checks and the weekly focus.' : 'No rule has proven itself yet.') + ' ' + res.length + ' rules tested on ' + T.length + ' trades.</div>' +
       ltable(["Status", "Rule", "Trades", "Effect", "Money", "1st / 2nd half"], res.map(row)) +
-      '<div class="hmsm mu">Effect = what your result would have been with the rule, against what you did. Skip rules: the trades it would have stopped, turned around. Target and stop rules: replayed on each trade\'s price path. <b>Active</b> = ' + LAB_MIN + '+ trades affected, more than +0.5R, and it helped in both halves of your history. Every review tests all rules again: a rule that stops helping is dropped, one that starts helping becomes active. * Hold 1 hour cannot be replayed: counted by what the early closes made.</div>';
+      '<div class="hmsm mu">Effect = what your result would have been with the rule, against what you did. Skip rules: the trades it would have stopped, turned around. Target and stop rules: replayed on each trade\'s price path. <b>Active</b> = ' + LAB_MIN + '+ trades affected, more than +0.5R, and it helped in both halves of your history. Every review tests all rules again: a rule that stops helping is dropped, one that starts helping becomes active. * Hold 1 hour cannot be replayed: counted by what the early closes made. Half off, trailing, swing target, time stop and 22:00 rules show after your next review run.</div>';
   }
   /* ---------------- This week's focus: one rule, picked at the start of the week from your biggest leak until then ---------------- */
   function stWeekKey(ms) { var d = new Date(ms), m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7)); return m.toISOString().slice(0, 10); }
   function stPickRule(T) {
-    var C = T.map(function (x) { return Object.assign({}, x); }), A = labActive(C).filter(function (r) { return r.sp.k !== "tp" && r.sp.k !== "be"; });
+    var C = T.map(function (x) { return Object.assign({}, x); }), A = labActive(C).filter(function (r) { return (!labIsExit(r.sp) || r.sp.k === "lock"); });
     if (A.length) return { spec: A[0].sp, why: "Your best-proven rule: " + (A[0].dR >= 0 ? "+" : "\u2212") + Math.abs(A[0].dR).toFixed(1) + "R (" + stEur(A[0].dE) + ") over " + A[0].n + " trades it would have changed, helping in both halves of your history." };
     return null;
     var Z = stStreaks(T).filter(function (z) { return z.last.length >= 5; }).sort(function (a, z) { return a.ok / a.last.length - z.ok / z.last.length; });
@@ -21490,7 +21532,7 @@ var PROG = (function () {
       return '<div class="stfph"><span>Week ' + stIsoWeek(k) + '</span> ' + esc(q.R.name) + ': <b class="' + (!q.n ? "mu" : q.ok / q.n >= 0.9 ? "up" : q.ok / q.n >= 0.7 ? "am" : "dn") + '">' + (q.n ? q.ok + ' of ' + q.n : 'no trades') + '</b></div>'; }).join("");
     return '<div class="stfocusw"><div class="stfl"><span>This week\'s focus \u00b7 week ' + stIsoWeek(G.wk) + '</span><b>' + esc(sc.R.name) + '</b>' + (sc.R.why ? '<i class="mu">' + esc(sc.R.why) + '</i>' : '') + '<i>Why: ' + esc(cur.why) + '</i></div>' +
       '<div class="stfr"><div class="stmeter"><b class="' + c + '" style="width:' + Math.round(pct * 100) + '%"></b></div><div class="stfn"><b class="' + c + '">' + (sc.n ? sc.ok + ' of ' + sc.n : '0') + '</b> <span class="mu">' + (sc.n ? 'trades this week followed it' + (sc.n - sc.ok ? ' \u00b7 broken: ' + stEur(sc.broke) : '') : 'no trades this week yet') + '</span></div>' +
-      (past ? '<div class="stfp">' + past + '</div>' : '') + (function () { var A = labActive(T).filter(function (r) { return r.sp.k !== "tp" && r.sp.k !== "be"; }); return A.length ? '<div class="hmsm mu">Next week\'s pick so far: ' + esc(A[0].R.name) + ' (the best-proven rule in the lab).</div>' : ''; })() + '</div></div>';
+      (past ? '<div class="stfp">' + past + '</div>' : '') + (function () { var A = labActive(T).filter(function (r) { return (!labIsExit(r.sp) || r.sp.k === "lock"); }); return A.length ? '<div class="hmsm mu">Next week\'s pick so far: ' + esc(A[0].R.name) + ' (the best-proven rule in the lab).</div>' : ''; })() + '</div></div>';
   }
   /* ---------------- Stop rules tested on your own trades (re-run with every review) ---------------- */
   function stLockHtml(T) {
@@ -21663,6 +21705,11 @@ var PROG = (function () {
     act.forEach(function (r) { var k = r.sp.k;
       if (k === "quick") C.push(mins >= 60 ? { s: "up", t: "Held over 1 hour", d: "Open " + Math.floor(mins / 60) + "h " + (mins % 60) + "m." } : { s: "am", t: "Hold at least 1 hour", d: "Open " + mins + " min: no tap on close before " + stNlTime(o.t0 + 3600) + "." });
       else if (k === "tp" || k === "be") return;
+      else if (k === "half" || k === "trail") { if (o.r == null) return; var X = r.sp.x, px = f(o.e + o.d * X * o.dist);
+        C.push(o.mfe >= X ? { s: "am", t: r.R.name, d: k === "half" ? "It reached +" + o.mfe.toFixed(1) + "R: take half off if you have not." : "It reached +" + o.mfe.toFixed(1) + "R: stop at " + f(o.e + o.d * (o.mfe - 1) * o.dist) + " (" + (o.mfe - 1 >= 0 ? "+" : "\u2212") + Math.abs(o.mfe - 1).toFixed(1) + "R)." } : { s: "mu", t: r.R.name, d: "Due at " + px + " (+" + X + "R)." }); }
+      else if (k === "tstop") { if (o.r == null) return; var due = mins >= r.sp.h * 60; C.push(due && o.mfe < 0.5 ? { s: "dn", t: r.R.name, d: "Open " + Math.floor(mins / 60) + "h and never +0.5R: close it." } : { s: due ? "up" : "mu", t: r.R.name, d: due ? "It got past +0.5R." : "Check at " + stNlTime(o.t0 + r.sp.h * 3600) + "." }); }
+      else if (k === "c22") C.push({ s: "mu", t: r.R.name, d: "Close by 22:00 tonight." });
+      else if (k === "sw") C.push({ s: "mu", t: r.R.name, d: "Set the target at the last major swing high (buy) or low (sell)." });
       else if (k === "lock") { if (o.r == null) return; C.push(o.mfe >= 1.5 ? (o.stopR != null && o.stopR >= 0.99 ? { s: "up", t: "+1R locked", d: "Stop at " + (o.stopR >= 0 ? "+" : "") + o.stopR.toFixed(1) + "R." } : { s: "dn", t: "Lock +1R now", d: "It reached +" + o.mfe.toFixed(1) + "R. Move the stop to " + f(o.lockPx) + " (+1R)." }) : { s: "mu", t: "+1R lock not due yet", d: "At " + f(o.at15) + " (+1.5R) move the stop to " + f(o.lockPx) + " (+1R)." }); }
       else { var v = r.R.test(x); if (v != null) C.push({ s: v ? "up" : "dn", t: r.R.name, d: v ? "Kept." : "Broken: " + (r.dR >= 0 ? "+" : "\u2212") + Math.abs(r.dR).toFixed(1) + "R in your replay without such trades." }); }
     });

@@ -69,7 +69,7 @@ function github(pg, G) {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await github(pg, G);
     await pg.goto('file://' + REPO + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.19.0', W + ': version 4.13.0');
+    ok(await pg.textContent('#verTag') === 'v4.20.0', W + ': version 4.13.0');
     /* not synced: the review says how Claude could read it */
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();

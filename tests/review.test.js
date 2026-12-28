@@ -53,7 +53,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.19.0', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.20.0', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -65,6 +65,10 @@ const mock = (T0) => {
     const sim = await pg.evaluate(() => { const b = []; const t0 = 1e9; const px = [1.1, 1.1016, 1.1032, 1.1018, 1.1015, 1.1040];   /* buy 1.1000, stop 1.0980: +1.6R, back to +0.75R, close +2R */
       px.forEach((p, i) => b.push({ t: t0 + i * 300, o: p, h: p + 0.0001, l: p - 0.0001, c: p })); return TT.tr.replay({ d: 1, e: 1.1, sl: 1.098, x: 1.104, t0: t0, t1: t0 + 6 * 300, gross: 1 }, b, 10); });
     ok(sim && sim.lkOn && sim.lk === 1 && sim.beOn && sim.be === 2, W + ': a trade that went +1.6R, dipped to +0.75R and closed +2R: the lock would have exited at +1R, break-even would have kept +2R (' + JSON.stringify(sim && [sim.lk, sim.be, sim.taken]) + ')');
+    ok(sim && sim.ex && sim.ex.h1 === 1.5 && sim.ex.h2 === 2 && sim.ex.t1 === 2 && sim.ex.ts2 === null, W + ': other management replayed: half off at +1R = +1.5R, half at +2R = +2R, trail after +1R never hit = +2R, no time stop on a 30-min trade ' + JSON.stringify(sim && sim.ex));
+    const flat = await pg.evaluate(() => { const b = []; const t0 = 1e9; for (let i = 0; i < 40; i++) b.push({ t: t0 + i * 300, o: 1.1002, h: 1.1003, l: 1.1001, c: 1.1002 });
+      return TT.tr.replay({ d: 1, e: 1.1, sl: 1.098, x: 1.1002, t0: t0, t1: t0 + 40 * 300, gross: 1 }, b, 10).ex; });
+    ok(flat && flat.ts2 === 0.1 && flat.ts4 === null && flat.t1 === null, W + ': a trade flat for 3h20 is closed by the 2-hour time stop at +0.1R, the 4-hour one never came ' + JSON.stringify(flat));
     const late = await pg.evaluate(() => TT.tr.positions(
       [{ positionId: 300, symbolId: 1, executionTimestamp: 1e12, executionPrice: 2000, tradeSide: 1, dealStatus: 2, filledVolume: 100 },
        { positionId: 300, symbolId: 1, executionTimestamp: 1e12 + 6e5, executionPrice: 1980, tradeSide: 2, dealStatus: 2, filledVolume: 100, closePositionDetail: { entryPrice: 2000, grossProfit: -2000, swap: 0, commission: 0, closedVolume: 100, moneyDigits: 2 } }],
