@@ -744,7 +744,7 @@
   .hmct{margin-top:8px}.ctl{display:block;font-size:11.5px;color:var(--muted);margin-top:8px}.ctl .btin{margin-top:3px;font-size:16px;padding:9px 8px}
   .ctlog{margin-top:10px;font-size:13px;line-height:1.5}.ctlog.bad{color:var(--dn)}.ctres{margin-top:10px;font-size:14px;line-height:1.6}
   .bxh{margin:14px 0 4px;font-size:14px}
-  .stpage{max-width:1100px;margin:0 auto}.sthead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.sthead h2{font-size:18px;margin-right:6px}.sthead .hmchips{margin:0}.sthead .btn{margin-left:auto}
+  .stpage{max-width:1100px;margin:0 auto}.sthead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.sthead h2{font-size:18px;margin-right:6px}.sthead .hmchips{margin:0}.strev{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.strev .hmchips{margin:0}.strev>.mu{font-size:12px}.strev.st1{margin-left:0}
   .sttiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin:12px 0}
   .sttile{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
   .sttile span{font:700 10px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.sttile b{font-size:19px}.sttile i{font-style:normal;font-size:11.5px;color:var(--muted)}
@@ -1182,7 +1182,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.15.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.15.1", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20762,7 +20762,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { calc: function (T, d, n) { return stCalc(T, d, n); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { calc: function (T, d, n) { return stCalc(T, d, n); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -21159,6 +21159,8 @@ var PROG = (function () {
     S.fb = stFeedback(S, days);
     return S;
   }
+  /** ISO week number of a date "yyyy-mm-dd" (weeks start on Monday; week 1 holds the year's first Thursday) */
+  function stIsoWeek(k) { var d = new Date(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10))); d.setUTCDate(d.getUTCDate() + 3 - (d.getUTCDay() + 6) % 7); var y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 4)); return 1 + Math.round(((d - y0) / 864e5 - 3 + (y0.getUTCDay() + 6) % 7) / 7); }
   function stEur(v, cur) { return (v >= 0 ? "+" : "\u2212") + (cur || "\u20AC") + Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 2); }
   function stPct(v) { return Math.round(v * 100) + "%"; }
   /** feedback from your own numbers: s = up (keep doing), am (worth a look), dn (costs you money). imp = euros at stake, to pick the one thing to change */
@@ -21243,7 +21245,7 @@ var PROG = (function () {
       .then(function () { ST_COACH.busy = false; cb(); });
   }
   function stHtml(res, days) {
-    if (!res || !res.T || !res.T.length) return '<div class="hmwarn">No trades yet. Run <b>Review my trades</b> first: your stats are counted from it. <button type="button" class="hmlink" id="stTr">Review my trades</button></div>';
+    if (!res || !res.T || !res.T.length) return '<div class="hmwarn">No trades yet. Pick how far back above and press <b>Review my trades</b>: your stats are counted from it.</div>';
     var S = stCalc(res.T, days), A = S.A, o = [], tile = function (k, v, c, sub) { return '<div class="sttile"><span>' + k + '</span><b class="' + (c || "") + '">' + v + '</b>' + (sub ? '<i>' + sub + '</i>' : '') + '</div>'; };
     if (!A.n) return '<div class="hmsm mu">No trades closed in this period.</div>';
     o.push('<div class="sttiles">' + tile("Result", stEur(A.net), A.net >= 0 ? "up" : "dn", "after costs") + tile("Trades", A.n, "", S.days.length + " days") + tile("Won", stPct(A.wr), A.wr >= 0.5 ? "up" : "am", A.w + " of " + A.n) +
@@ -21258,22 +21260,41 @@ var PROG = (function () {
     o.push('<h4 class="bxh">Day of the week</h4>' + stTable("Day", S.wd));
     o.push('<h4 class="bxh">Buy or sell</h4>' + stTable("Side", S.side));
     o.push('<h4 class="bxh">Holding time</h4>' + stTable("Held", S.hold));
-    if (S.wk.length > 1) o.push('<h4 class="bxh">Per week</h4>' + stTable("Week of", S.wk.map(function (g) { return { k: +g.k.slice(8) + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+g.k.slice(5, 7) - 1], a: g.a }; })));
+    if (S.wk.length > 1) o.push('<h4 class="bxh">Per week</h4>' + stTable("Week", S.wk.map(function (g) { return { k: "Week " + stIsoWeek(g.k) + " \u00b7 " + +g.k.slice(8) + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+g.k.slice(5, 7) - 1], a: g.a }; })));
     o.push('<div class="hmsm mu">From your last review (' + ctWhen(res.at) + '). Money is after commission and swap; "won" = closed in profit. Avg R uses your stop (or your usual risk when no stop was found). Small groups (under 10 trades) can be luck.</div>');
     return o.join("");
   }
   /** the Stats tab: always there, painted from the last saved review (no review needed to see it) */
   function paintMyStats() {
     var S = stGet(), days = ST_BACK.some(function (b) { return b[0] === S.days; }) ? S.days : 0, res = trGet().last, el = $("myStatsBody");
-    el.innerHTML = '<div class="stpage"><div class="sthead"><h2>My stats</h2><div class="hmchips">' + ST_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-sd="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
-      '<button class="btn ghost" id="stRev" type="button">Review my trades</button></div>' +
-      '<div class="hmsm mu">' + (res && res.at ? 'Your real cTrader trades up to ' + ctWhen(res.at) + '. They refresh on their own when the app reviews your trades (every few hours with cTrader and Sync connected), or press Review my trades.' : 'Counted from your cTrader trades once you have run Review my trades.') + '</div>' +
+    var G = trGet(), rdays = TR_BACK.some(function (b) { return b[0] === G.days; }) ? G.days : 90, conn = !!(ctGet().token && ctGet().id);
+    el.innerHTML = '<div class="stpage"><div class="sthead"><h2>My stats</h2><div class="strev st1"><span class="mu">Show</span><div class="hmchips">' + ST_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-sd="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div></div>' +
+      '<div class="strev"><span class="mu">Review</span><div class="hmchips">' + TR_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === rdays ? " on" : "") + '" data-rd="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
+      '<button class="btn primary" id="stRev" type="button"' + (conn ? '' : ' disabled') + '>' + (TR.busy ? 'Reviewing\u2026' : 'Review my trades') + '</button></div></div>' +
+      (conn ? '' : '<div class="hmwarn">This device is not connected to cTrader, so it can\'t review your trades. <button type="button" class="hmlink" id="stCt">Connect cTrader (read only)</button></div>') +
+      '<div id="stLog" class="ctlog"></div>' +
+      '<div class="hmsm mu">' + (res && res.at ? 'Your real cTrader trades up to ' + ctWhen(res.at) + ' (last ' + res.days + ' days). With cTrader and Sync connected they also refresh on their own every few hours.' : 'Pick how far back and press Review my trades: your stats are counted from it.') + '</div>' +
       '<div id="stOut">' + stHtml(res, days) + '</div></div>';
     /* your numbers first, then Claude's notes, then the charts and tables */
     var out = $("stOut"), at = out.querySelector(".stone") || out.querySelector(".sttiles");
     if (at) at.insertAdjacentHTML("afterend", stCoachHtml(res && res.T)); else out.insertAdjacentHTML("beforebegin", stCoachHtml(res && res.T));
-    $("stRev").onclick = function () { trShow(); };
-    if ($("stTr")) $("stTr").onclick = function () { trShow(); };
+    if ($("stCt")) $("stCt").onclick = function () { ctShow(""); };
+    [].forEach.call(el.querySelectorAll("[data-rd]"), function (b) { b.onclick = function () { if (TR.busy) return; var T = trGet(); T.days = +b.dataset.rd; trPut(T); paintMyStats(); }; });
+    var go = $("stRev"), log = $("stLog");
+    if (TR.busy) { go.disabled = true; log.textContent = "A review is running. Your stats update here when it is done."; var w = setInterval(function () { if ($("stLog") !== log) return clearInterval(w); if (!TR.busy) { clearInterval(w); paintMyStats(); } }, 1000); }
+    /* the review runs right here: progress under the buttons, then the page repaints with the new numbers */
+    go.onclick = function () {
+      if (TR.busy) return;
+      var lines = [], say = function (m) { if ($("stLog") !== log) return; lines.push(m); log.innerHTML = lines.slice(-2).map(esc).join("<br>"); };
+      TR.busy = true; go.disabled = true; go.textContent = "Reviewing\u2026"; log.classList.remove("bad"); window.TT_CT_SAY = say;
+      trRun(rdays, say, function (err) {
+        TR.busy = false; if ($("stLog") !== log) return;
+        if (err) { go.disabled = false; go.textContent = "Review my trades"; say("The review stopped. " + err); log.classList.add("bad"); return; }
+        var done = function (msg) { if ($("stLog") !== log) return; paintMyStats(); var l = $("stLog"); if (l && msg) l.innerHTML = msg; };
+        if (trSyncOn()) { say("Done. Sending it to your gist for Claude\u2026"); trSend(true, function (e2) { done(e2 ? '<span class="dn">' + esc("Updated. Could not send it to GitHub: " + e2) + '</span>' : esc("Updated, and sent to your gist so Claude can read it.")); }); }
+        else done(esc("Updated."));
+      });
+    };
     [].forEach.call(el.querySelectorAll("[data-sd]"), function (b) { b.onclick = function () { var T = stGet(); T.days = +b.dataset.sd; stPut(T); paintMyStats(); }; });
     stLoadCoach(function () { var c = $("stCoach"); if (c) c.outerHTML = stCoachHtml(res && res.T); });
     if (typeof trAuto === "function") trAuto();
