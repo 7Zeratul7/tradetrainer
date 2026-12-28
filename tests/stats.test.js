@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.27.0', W + ': version 4.14.0');
+    ok(await pg.textContent('#verTag') === 'v4.28.0', W + ': version 4.14.0');
     ok(/Open my stats/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();
@@ -63,6 +63,14 @@ const srv = http.createServer((q, r) => {
     ok(/Claude's notes/.test(txt) && /Test headline from Claude/.test(txt) && /Focus now: Gold in the morning/.test(txt), W + ': Claude\'s notes loaded from coach.json');
     ok(/trades closed since these notes/.test(txt), W + ': says how many trades are newer than the notes');
     ok(await pg.$$eval('#stOut .sttile', e => e.length) === 6 && await pg.$('#stOut svg.stcurve') && await pg.$$eval('#stOut .stday', e => e.length) > 5 && await pg.$$eval('#stOut .sttri', e => e.length) === 4 && await pg.$$eval('#stOut .stpkr', e => e.length) === 15, W + ': tiles, money line and day bars drawn');
+    const cv = await pg.evaluate(() => { const c = document.getElementById('stCurve'); return { y: [...c.querySelectorAll('.stcy:not(.r) span')].map(s => s.textContent), b: c.querySelectorAll('.stcy.r span').length, x: [...c.querySelectorAll('.stcx2 span')].map(s => s.textContent), mk: [...c.querySelectorAll('.stml')].map(s => s.textContent) }; });
+    ok(cv.y.length >= 3 && cv.y.some(t => /^\+€\d/.test(t)) && cv.x.length >= 3 && cv.x.every(t => /^\d+ [A-Z][a-z]{2}$/.test(t)) && cv.mk.some(t => /^Best \+€/.test(t)) && cv.mk.some(t => /^Now [+−]€/.test(t)), W + ': money line has a € scale, dates, Best and Now ' + JSON.stringify(cv));
+    await pg.$eval('#stCurve', e => e.scrollIntoView({ block: 'center' }));
+    const bb = await pg.$eval('#stCurve .stcp', e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+    await pg.mouse.move(bb[0] + bb[2] * 0.5, bb[1] + bb[3] / 2);
+    const tip = (await pg.textContent('#stCurve .sttip')).replace(/\s+/g, ' ');
+    ok(await pg.isVisible('#stCurve .sttip') && /trade \d+ of \d+/.test(tip) && /(Buy|Sell) \S/.test(tip) && /Result so far [+−]€/.test(tip) && /\d+:\d\d/.test(tip), W + ': hovering the line shows that trade: time, market, side, result (' + tip + ')');
+    await pg.mouse.move(5, 5); ok(!(await pg.isVisible('#stCurve .sttip')), W + ': the box goes away when the mouse leaves');
     ok(/Per market/.test(txt) && /Time of day/.test(txt) && /Day of the week/.test(txt) && /Holding time/.test(txt) && /Week 49 \u00b7 30 Nov/.test(txt) && /This week's focus/i.test(txt) && /Rule streaks/.test(txt) && /Lock \+1R at \+1\.5R/.test(txt) && /Break-even at \+1R/.test(txt) && /Best-slot map/.test(txt) && /Rule lab/.test(txt) && /Week on week/.test(txt) && /Peak kept, per trade/.test(txt), W + ': one-thing banner and breakdown tables');
     const sw = await pg.$eval('#myStatsBody', e => e.scrollWidth <= e.clientWidth + 1); ok(sw, W + ': no sideways scroll on the page');
     await pg.click('[data-sd="7"]');
