@@ -773,6 +773,7 @@
   .sthint{font-size:12px;color:var(--muted);margin-bottom:6px}
   .stopen{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}
   .stoc{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .stoch{margin:8px 0 6px}.stoch svg{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px}
   .stoh{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:14px}.stoh .mu{font-size:12px}.stosc{margin-left:auto;font-size:12px;font-weight:700}
   .stonums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 6px}.stonums span{display:block;font:700 9.5px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.stonums b{font-size:16px}
   .stobar{position:relative;height:14px;background:var(--bg3);border-radius:7px;margin:4px 0 2px}.stobar i{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--line)}.stobar i.z{background:var(--muted)}.stobar i.l{background:var(--amber)}.stobar i.t{background:var(--up)}.stobar i.s{background:var(--dn);width:3px}
@@ -1215,7 +1216,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.21.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.22.0", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20920,10 +20921,11 @@ var PROG = (function () {
         ts2/ts4  still under +0.5R best after 2/4 hours: close      c22  close at 22:00 (Dutch time) on the day of entry
       A stop move acts from the bar after it switched on (inside one bar the order of high and low is unknown). */
   /** the last major swing beyond entry, in R: a 5m high (buy) / low (sell) that stood 1 hour each side, within a day before bar i, at least +0.5R away */
-  function trSwing(b, i, d, R) {
+  function trSwing(b, i, d, R) { var w = trSwingAt(b, i, d, R); return w ? w.r : null; }
+  function trSwingAt(b, i, d, R) {
     for (var k = i - 13; k >= Math.max(12, i - 288); k--) { var hk = d > 0 ? b[k].h : b[k].l, piv = true;
       for (var m = k - 12; m <= k + 12 && piv; m++) if (m !== k && (d > 0 ? b[m].h > hk : b[m].l < hk)) piv = false;
-      if (piv && R(hk) >= 0.5 && R(hk) <= 10) return R(hk); }
+      if (piv && R(hk) >= 0.5 && R(hk) <= 10) return { r: R(hk), k: k, px: hk, t: b[k].t }; }
     return null;
   }
   function trExits(T, b, i, R, taken, mfe) {
@@ -21747,14 +21749,57 @@ var PROG = (function () {
   /** one open position on its bars: R now, best R, stop in R (from the first stop) */
   function stOpenOne(p, b) {
     var last = b.length ? b[b.length - 1] : null, px = last ? last.c : null, dist = p.sl != null ? Math.abs(p.e - p.sl) : 0;
-    var o = { id: p.id, mk: p.mk, sym: p.sym, d: p.d, e: p.e, sl: p.sl, slNow: p.slNow, tp: p.tp, t0: p.t0, px: px, pxAt: last ? last.t : null, cost: p.cost };
+    var o = { id: p.id, mk: p.mk, sym: p.sym, d: p.d, e: p.e, sl: p.sl, slNow: p.slNow, tp: p.tp, t0: p.t0, px: px, pxAt: last ? last.t : null, cost: p.cost, cb: stCandles(b, p.t0) };
     if (!(dist > 0) || (p.sl - p.e) * p.d > 0 || px == null) return o;
     var R = function (v) { return (v - p.e) * p.d / dist; }, mfe = R(px), mae = R(px);
     b.forEach(function (x) { if (x.t + 300 <= p.t0) return; mfe = Math.max(mfe, R(p.d > 0 ? x.h : x.l)); mae = Math.min(mae, R(p.d > 0 ? x.l : x.h)); });
     o.dist = dist; o.r = R(px); o.mfe = Math.max(mfe, o.r); o.mae = Math.min(mae, o.r); o.stopR = p.slNow != null ? R(p.slNow) : null; o.tpR = p.tp != null ? R(p.tp) : null;
     o.at15 = p.e + p.d * 1.5 * dist; o.lockPx = p.e + p.d * dist;
-    var i0 = 0; while (i0 < b.length && b[i0].t + 300 <= p.t0) i0++; o.swR = trSwing(b, i0, p.d, R); o.swPx = o.swR != null ? p.e + p.d * o.swR * dist : null;
+    var i0 = 0; while (i0 < b.length && b[i0].t + 300 <= p.t0) i0++; var sw = trSwingAt(b, i0, p.d, R);
+    o.swR = sw ? sw.r : null; o.swPx = sw ? sw.px : null; o.swT = sw ? sw.t : null;
     return o;
+  }
+  /** 15-minute candles for the open-trade chart: from 8 hours before entry (or 24 hours back at most) to now */
+  function stCandles(b, t0) {
+    if (!b.length) return []; var now = b[b.length - 1].t, from = Math.max(Math.min(t0 - 8 * 3600, now - 6 * 3600), now - 24 * 3600), C = [], cur = null;
+    b.forEach(function (x) { if (x.t < from) return; var q = Math.floor(x.t / 900) * 900;
+      if (!cur || cur.t !== q) { cur = { t: q, o: x.o, h: x.h, l: x.l, c: x.c }; C.push(cur); } else { cur.h = Math.max(cur.h, x.h); cur.l = Math.min(cur.l, x.l); cur.c = x.c; } });
+    return C;
+  }
+  /** a small candle chart of one open trade: entry, first stop, stop and target now, +1R/+3R and the last major swing */
+  function stOpenChart(o, swOn) {
+    var C = o.cb || []; if (C.length < 3) return "";
+    var dec = Math.max(lcostCh(o.mk || "EURUSD").dec || 2, 0), f = function (v) { return (+v).toFixed(dec); };
+    var W = 600, Hh = 210, padR = 92, padT = 8, padB = 18, cw = (W - padR) / C.length;
+    var L = [{ v: o.e, c: "var(--muted)", t: "Entry " + f(o.e), dash: "" }];
+    if (o.sl != null && o.sl !== o.slNow) L.push({ v: o.sl, c: "var(--dn)", t: "First SL " + f(o.sl), dash: "2 3", op: 0.55 });
+    if (o.slNow != null) L.push({ v: o.slNow, c: "var(--dn)", t: "SL " + f(o.slNow), dash: "" });
+    if (o.tp != null) L.push({ v: o.tp, c: "var(--up)", t: "TP " + f(o.tp), dash: "" });
+    if (o.dist > 0) { L.push({ v: o.e + o.d * o.dist, c: "var(--muted)", t: "+1R " + f(o.e + o.d * o.dist), dash: "1 4", op: 0.7 }); if (o.tp == null || Math.abs(o.tp - (o.e + o.d * 3 * o.dist)) > o.dist * 0.05) L.push({ v: o.e + o.d * 3 * o.dist, c: "var(--muted)", t: "+3R " + f(o.e + o.d * 3 * o.dist), dash: "1 4", op: 0.7 }); }
+    if (o.swPx != null) L.push({ v: o.swPx, c: "var(--amber)", t: "Swing " + f(o.swPx), dash: "6 3", sw: 1 });
+    var lo = Math.min.apply(null, C.map(function (x) { return x.l; })), hi = Math.max.apply(null, C.map(function (x) { return x.h; }));
+    /* lines far outside the candles (over 60% of their range away) sit at the edge with an arrow, so the candles stay readable */
+    var rg = hi - lo || 1e-9, cap = rg * 0.6; L.forEach(function (l) { if (l.v > hi + cap || l.v < lo - cap) { l.off = l.v > hi ? 1 : -1; return; } lo = Math.min(lo, l.v); hi = Math.max(hi, l.v); });
+    var pad = (hi - lo) * 0.04 || 1e-9; lo -= pad; hi += pad;
+    L.forEach(function (l) { if (l.off) { l.t += l.off > 0 ? " \u2191" : " \u2193"; l.vv = l.v; l.v = l.off > 0 ? hi : lo; } });
+    var Y = function (v) { return padT + (hi - v) / (hi - lo) * (Hh - padT - padB); }, X = function (t) { return (t - C[0].t) / 900 * cw; };
+    var g = C.map(function (x, i) { var up = x.c >= x.o, cx = i * cw + cw / 2, col = up ? "var(--up)" : "var(--dn)", y1 = Y(Math.max(x.o, x.c)), y2 = Y(Math.min(x.o, x.c));
+      return '<line x1="' + cx.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y1="' + Y(x.h).toFixed(1) + '" y2="' + Y(x.l).toFixed(1) + '" stroke="' + col + '" stroke-width="1"/>' +
+        '<rect x="' + (i * cw + cw * 0.18).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + Math.max(1, cw * 0.64).toFixed(1) + '" height="' + Math.max(1, y2 - y1).toFixed(1) + '" fill="' + col + '" rx="0.5"/>'; }).join("");
+    /* labels on the right, pushed apart so they never overlap */
+    var lab = L.map(function (l) { return { l: l, y: Y(l.v) }; }).sort(function (a, z) { return a.y - z.y; });
+    for (var i = 1; i < lab.length; i++) if (lab[i].y - lab[i - 1].y < 12) lab[i].y = lab[i - 1].y + 12;
+    var over = lab.length ? lab[lab.length - 1].y - (Hh - 4) : 0; if (over > 0) lab.forEach(function (q) { q.y -= over; });
+    var lines = lab.map(function (q) { var l = q.l, y = Y(l.v).toFixed(1);
+      return '<line x1="0" x2="' + (W - padR + 2) + '" y1="' + y + '" y2="' + y + '" stroke="' + l.c + '" stroke-width="' + (l.sw ? 1.5 : 1) + '"' + (l.dash ? ' stroke-dasharray="' + l.dash + '"' : '') + (l.op ? ' opacity="' + l.op + '"' : '') + '/>' +
+        '<text x="' + (W - padR + 6) + '" y="' + (q.y + 3.5).toFixed(1) + '" font-size="10" fill="' + l.c + '"' + (l.sw && swOn ? ' font-weight="700"' : '') + '>' + esc(l.t) + '</text>'; }).join("");
+    var ex = o.t0 >= C[0].t ? X(o.t0) : null, mark = "";
+    if (ex != null) mark += '<line x1="' + ex.toFixed(1) + '" x2="' + ex.toFixed(1) + '" y1="' + padT + '" y2="' + (Hh - padB) + '" stroke="var(--muted)" stroke-dasharray="2 2" opacity="0.6"/>' +
+      '<circle cx="' + ex.toFixed(1) + '" cy="' + Y(o.e).toFixed(1) + '" r="3.5" fill="' + (o.d > 0 ? "var(--up)" : "var(--dn)") + '" stroke="var(--bg2)" stroke-width="1.5"/>';
+    if (o.swT != null && o.swT >= C[0].t) mark += '<circle cx="' + (X(Math.floor(o.swT / 900) * 900) + cw / 2).toFixed(1) + '" cy="' + Y(o.swPx).toFixed(1) + '" r="3.5" fill="none" stroke="var(--amber)" stroke-width="1.5"/>';
+    var ticks = ""; C.forEach(function (x, i) { var nt = stNlTime(x.t); if (/:00$/.test(nt) && +nt.slice(0, 2) % 3 === 0) ticks += '<text x="' + (i * cw).toFixed(1) + '" y="' + (Hh - 4) + '" font-size="9" fill="var(--muted)">' + nt + '</text>'; });
+    return '<div class="stoch"><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="15-minute chart with entry, stop, target and the last major swing">' + g + lines + mark + ticks + '</svg>' +
+      '<div class="stleg"><span><i style="background:var(--muted)"></i>Entry</span><span><i style="background:var(--dn)"></i>Stop</span><span><i style="background:var(--up)"></i>Target</span>' + (o.swPx != null ? '<span><i style="background:var(--amber)"></i>Last major swing (a ' + (o.d > 0 ? "high" : "low") + ' that held 1 hour each side, day before entry)' + (swOn ? ': your proven target' : '') + '</span>' : (o.dist > 0 ? '<span class="mu">No major swing at least +0.5R away in the day before entry</span>' : '')) + '<span class="mu">15-minute candles, Dutch time</span></div></div>';
   }
   /** your rules, checked on one open trade: s = up (followed), dn (broken), mu (not decided yet / does not apply) */
   function stNlTime(s) { try { return new Date(s * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); } catch (e) { var d = new Date(s * 1000); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); } }
@@ -21806,6 +21851,7 @@ var PROG = (function () {
       return '<div class="stoc"><div class="stoh"><b class="' + (o.d > 0 ? "up" : "dn") + '">' + (o.d > 0 ? "Buy" : "Sell") + '</b> <b>' + esc(o.mk ? COSTS.name(o.mk) : "market " + o.sym) + '</b> <span class="mu">opened ' + stNlTime(o.t0) + ' \u00b7 ' + nl.day.slice(8) + '/' + nl.day.slice(5, 7) + '</span>' +
         '<span class="stosc ' + (bad ? "dn" : "up") + '">' + good + ' of ' + (good + bad) + ' rules kept</span></div>' +
         (o.r != null ? '<div class="stonums"><div><span>Now</span><b class="' + (o.r >= 0 ? "up" : "dn") + '">' + (o.r >= 0 ? "+" : "\u2212") + Math.abs(o.r).toFixed(2) + 'R</b></div><div><span>Best so far</span><b>+' + o.mfe.toFixed(2) + 'R</b></div><div><span>Stop</span><b>' + (o.stopR == null ? "none" : (o.stopR >= 0 ? "+" : "\u2212") + Math.abs(o.stopR).toFixed(2) + "R") + '</b></div><div><span>Kept of best</span><b>' + (o.mfe >= 0.5 ? stPct(Math.max(0, o.r) / o.mfe) : "\u2013") + '</b></div></div>' + bar : '') +
+        stOpenChart(o, labActive(T || []).some(function (r) { return r.sp.k === "sw"; })) +
         '<div class="hmcks">' + C.map(function (c) { return '<div class="hmck ' + c.s + '"><i></i><span><b>' + esc(c.t) + '</b>' + (c.d ? ' <span class="mu">' + esc(c.d) + '</span>' : '') + '</span></div>'; }).join("") + '</div>' + slCardHtml(o.id) + '</div>';
     }).join("") + '</div>';
   }
