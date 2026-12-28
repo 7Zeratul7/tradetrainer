@@ -788,7 +788,17 @@
   .sttile span{font:700 10px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.sttile b{font-size:19px}.sttile i{font-style:normal;font-size:11.5px;color:var(--muted)}
   .stone{border:1px solid var(--amber-dim);background:#241a08;border-radius:10px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:3px}
   .stone span{font:700 10px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}.stone b{font-size:15px;color:#efe2c8}.stone i{font-style:normal;font-size:12.5px;color:var(--muted)}
-  .stcurve{display:block;width:100%;height:auto;margin-top:10px;background:var(--bg2);border:1px solid var(--line);border-radius:10px}
+  .stcw{position:relative;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;gap:0 6px;margin-top:10px;padding:12px 8px 6px;background:var(--bg2);border:1px solid var(--line);border-radius:10px}
+  .stcp{position:relative;height:220px;cursor:crosshair;touch-action:pan-y}
+  .stcurve{display:block;width:100%;height:100%;overflow:visible}
+  .stcy{position:relative;min-width:44px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}.stcy span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap}
+  .stcy.r span{left:0;right:auto}
+  .stcx2{grid-column:2;position:relative;height:18px;margin-top:4px;font-size:11px;color:var(--muted)}.stcx2 span{position:absolute;transform:translateX(-50%);white-space:nowrap}.stcx2 .l{transform:none}.stcx2 .r{transform:translateX(-100%)}
+  .stmk{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid var(--bg2);pointer-events:none}.stmk.pk{background:var(--up)}.stmk.nw{background:var(--amber)}.stmk.lw{background:var(--dn)}.stmk.hv{background:var(--paper)}
+  .stml{position:absolute;transform:translate(8px,-130%);font-size:11px;font-weight:600;white-space:nowrap;pointer-events:none}.stml.rt{transform:translate(calc(-100% - 8px),-130%)}.stml.pk{color:var(--up)}.stml.nw{color:var(--amber)}
+  .stcx{position:absolute;top:0;bottom:0;width:1px;background:var(--muted);opacity:.5;pointer-events:none}
+  .sttip{position:absolute;top:4px;z-index:3;min-width:170px;padding:8px 10px;background:var(--bg3);border:1px solid var(--line);border-radius:8px;font-size:12px;line-height:1.5;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+  @media (max-width:600px){.stcp{height:180px}.stcy{min-width:36px;font-size:10px}.stcx2{font-size:10px}.stcx2 span:nth-child(2),.stcx2 span:nth-child(5){display:none}.sttip{min-width:0;max-width:62%;font-size:11px;padding:6px 8px;line-height:1.4}}
   .stleg{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin:4px 0 8px}.stleg i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px;border-radius:2px}
   .stdays{display:flex;gap:2px;align-items:stretch;overflow-x:auto;padding-bottom:2px}.stday{flex:1 1 0;min-width:8px;display:flex;flex-direction:column;align-items:center}
   .stdu,.stdd{height:46px;width:100%;display:flex;justify-content:center}.stdu{align-items:flex-end;border-bottom:1px solid var(--line)}.stdd{align-items:flex-start}
@@ -1220,7 +1230,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.27.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.28.0", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20885,9 +20895,9 @@ var PROG = (function () {
       var vol = 0, pxv = 0, net = 0, gross = 0, cost = 0, md = 2;
       c.forEach(function (x) { var D = x.closePositionDetail, v = +(D.closedVolume || x.filledVolume); md = D.moneyDigits != null ? +D.moneyDigits : x.moneyDigits != null ? +x.moneyDigits : 2;
         var f = Math.pow(10, md); vol += v; pxv += v * x.executionPrice; gross += +D.grossProfit / f; cost += (+D.swap + +D.commission) / f; });
-      var mk = byId[p.sym] || null, entry = +(c[0].closePositionDetail.entryPrice || (o0 && o0.executionPrice));
+      var mk = byId[p.sym] || null, entry = +(c[0].closePositionDetail.entryPrice || (o0 && o0.executionPrice)), cl = c[c.length - 1].closePositionDetail, bal = cl.balance != null ? +cl.balance / Math.pow(10, md) : null;
       out.push({ id: p.id, mk: mk, sym: p.sym, d: d, t0: Math.floor(+(o0 ? o0.executionTimestamp : first.executionTimestamp) / 1000), t1: Math.floor(+c[c.length - 1].executionTimestamp / 1000),
-        e: entry, x: pxv / vol, vol: vol, net: +(gross + cost).toFixed(2), gross: +gross.toFixed(2), cost: +cost.toFixed(2), sl: sl[p.id] != null ? sl[p.id] : null, tp: tp[p.id] != null ? tp[p.id] : null });
+        e: entry, x: pxv / vol, vol: vol, net: +(gross + cost).toFixed(2), gross: +gross.toFixed(2), cost: +cost.toFixed(2), sl: sl[p.id] != null ? sl[p.id] : null, tp: tp[p.id] != null ? tp[p.id] : null, bal: bal != null ? +bal.toFixed(2) : null });
     });
     return out.sort(function (a, z) { return a.t0 - z.t0; });
   }
@@ -21267,7 +21277,7 @@ var PROG = (function () {
     var all = (T || []).slice().sort(function (a, z) { return a.t0 - z.t0; }), L = days ? all.filter(function (x) { return x.t1 * 1000 >= now - days * 864e5; }) : all;
     stPrep(all);
     var A = stAgg(L), eq = [], c = 0, top = 0, dd = 0, peakAt = null;
-    L.slice().sort(function (a, z) { return a.t1 - z.t1; }).forEach(function (x) { c += x.net; eq.push([x.t1, c]); if (c > top) { top = c; peakAt = x.t1; } dd = Math.max(dd, top - c); });
+    L.slice().sort(function (a, z) { return a.t1 - z.t1; }).forEach(function (x) { c += x.net; eq.push([x.t1, c, x]); if (c > top) { top = c; peakAt = x.t1; } dd = Math.max(dd, top - c); });
     var byDay = stGroup(L, function (x) { return stNl(x.t1).day; }); byDay.sort(function (a, z) { return a.k < z.k ? -1 : 1; });
     var S = { L: L, A: A, eq: eq, peak: top, peakAt: peakAt, dd: dd, now: c, ddNow: top - c, days: byDay,
       mk: stGroup(L, stMk).sort(function (a, z) { return z.a.net - a.a.net; }),
@@ -21338,23 +21348,73 @@ var PROG = (function () {
     if (!days && S.rec.n >= 3 && S.old.n >= 10) F.push({ s: S.rec.avg >= S.old.avg ? "up" : "dn", t: "Last 7 days", d: S.rec.n + " trades, " + e(S.rec.net) + " (" + e(S.rec.avg) + " a trade) against " + e(S.old.avg) + " a trade before.", go: S.rec.avg >= S.old.avg ? "Going the right way." : "Check the costly items above against this week's trades.", imp: 0 });
     return F;
   }
-  /** the money line: your balance change trade by trade, the best point marked */
-  function stCurve(S) {
+  /** the money line: result and balance trade by trade, with dates, a euro scale both sides, best and now marked, and a
+      hover/tap box per trade (time, market, side, result, R, balance after) */
+  var ST_CV = null;
+  function stNice(sp) { var m = Math.pow(10, Math.floor(Math.log10(sp / 4))), f = sp / 4 / m; return (f < 1.5 ? 1 : f < 3.5 ? 2.5 : f < 7.5 ? 5 : 10) * m; }
+  function stCurve(S, res) {
     var P = S.eq; if (P.length < 2) return "";
-    var W = 640, H = 150, pd = 6, v = P.map(function (p) { return p[1]; }).concat([0]), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sp = hi - lo || 1;
-    var X = function (i) { return pd + i * (W - 2 * pd) / (P.length - 1); }, Y = function (y) { return pd + (hi - y) * (H - 2 * pd) / sp; };
-    var pts = P.map(function (p, i) { return X(i).toFixed(1) + "," + Y(p[1]).toFixed(1); }).join(" "), z = Y(0).toFixed(1), pk = 0;
+    var n = P.length, last = P[n - 1], cur = (res && res.cur === "USD") ? "$" : "\u20AC";
+    /* balance after each trade: cTrader's own figure where the review has it, else counted back from the nearest later one (or today's balance) */
+    var B = new Array(n), ab = res && res.bal > 0 ? res.bal : null, ac = last[1], okB = false;
+    for (var q = n - 1; q >= 0; q--) { var bx = P[q][2] && P[q][2].bal; if (bx != null) { ab = bx; ac = P[q][1]; } B[q] = ab != null ? ab - (ac - P[q][1]) : null; if (B[q] != null) okB = true; }
+    var off = okB && B[n - 1] != null ? B[n - 1] - last[1] : null;
+    var v = P.map(function (p) { return p[1]; }).concat([0]), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), st = stNice(hi - lo || 10);
+    lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st; if (hi - lo < st) hi = lo + st; var sp = hi - lo;
+    var W = 1000, H = 300, X = function (i) { return i * W / (n - 1); }, Y = function (y) { return (hi - y) * H / sp; }, pc = function (y) { return ((hi - y) / sp * 100).toFixed(2) + "%"; }, px = function (i) { return (i / (n - 1) * 100).toFixed(2) + "%"; };
+    var pts = P.map(function (p, i) { return X(i).toFixed(1) + "," + Y(p[1]).toFixed(1); }).join(" "), z = Y(0).toFixed(1), pk = 0, lw = 0;
     P.forEach(function (p, i) { if (p[1] >= P[pk][1]) pk = i; });
-    var dots = P.map(function (p, i) { return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="7" fill="transparent"><title>' + ctWhen(p[0] * 1000) + ": " + stEur(p[1]) + '</title></circle>'; }).join("");
-    return '<svg class="stcurve" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Your result trade by trade">' +
-      '<defs><clipPath id="stUp"><rect x="0" y="0" width="' + W + '" height="' + z + '"/></clipPath><clipPath id="stDn"><rect x="0" y="' + z + '" width="' + W + '" height="' + (H - z) + '"/></clipPath></defs>' +
-      '<polygon points="' + X(0).toFixed(1) + ',' + z + ' ' + pts + ' ' + X(P.length - 1).toFixed(1) + ',' + z + '" fill="var(--up)" opacity=".16" clip-path="url(#stUp)"/>' +
-      '<polygon points="' + X(0).toFixed(1) + ',' + z + ' ' + pts + ' ' + X(P.length - 1).toFixed(1) + ',' + z + '" fill="var(--dn)" opacity=".2" clip-path="url(#stDn)"/>' +
-      '<line x1="0" x2="' + W + '" y1="' + z + '" y2="' + z + '" stroke="var(--line)" stroke-dasharray="3 4"/>' +
-      '<polyline points="' + pts + '" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linejoin="round"/>' +
-      '<circle cx="' + X(pk).toFixed(1) + '" cy="' + Y(P[pk][1]).toFixed(1) + '" r="4" fill="var(--up)" stroke="var(--bg2)" stroke-width="2"/>' + dots + '</svg>' +
-      '<div class="stleg"><span><i style="background:var(--amber)"></i>Result after costs, trade by trade</span><span><i style="background:var(--up);border-radius:50%"></i>Best point ' + stEur(S.peak) + (S.peakAt ? ' (' + ctWhen(S.peakAt * 1000).replace(/ \d\d:\d\d$/, "") + ')' : '') + '</span></div>';
+    for (var w = pk; w < n; w++) if (P[w][1] <= P[lw][1] || lw < pk) lw = w;
+    var money = function (y) { return (y < 0 ? "\u2212" : "") + cur + Math.abs(y).toFixed(Math.abs(y) >= 100 ? 0 : st < 1 ? 2 : 0); };
+    var grid = "", yl = "", yr = "";
+    for (var g = lo; g <= hi + st / 2; g += st) { var gy = Y(g).toFixed(1), t = pc(g);
+      if (Math.abs(g) > st / 1e3) grid += '<line x1="0" x2="' + W + '" y1="' + gy + '" y2="' + gy + '" stroke="var(--grid)" vector-effect="non-scaling-stroke"/>';
+      yl += '<span style="top:' + t + '">' + (g > st / 1e3 ? "+" : "") + money(Math.abs(g) < st / 1e3 ? 0 : g) + '</span>';
+      if (off != null) yr += '<span style="top:' + t + '">' + cur + Math.round(g + off) + '</span>'; }
+    /* dates under the chart: about 6, at the trades where they fall (the line is trade by trade, not by clock) */
+    var xl = "", kx = Math.min(6, n), seen = {};
+    for (var a = 0; a < kx; a++) { var ix = Math.round(a * (n - 1) / Math.max(1, kx - 1)), dl = ctWhen(P[ix][0] * 1000).replace(/ \d\d:\d\d$/, "");
+      if (seen[dl]) continue; seen[dl] = 1; xl += '<span style="left:' + px(ix) + '"' + (a === 0 ? ' class="l"' : a === kx - 1 ? ' class="r"' : '') + '>' + dl + '</span>';
+      grid += '<line y1="0" y2="' + H + '" x1="' + X(ix).toFixed(1) + '" x2="' + X(ix).toFixed(1) + '" stroke="var(--grid)" vector-effect="non-scaling-stroke"/>'; }
+    var mark = function (i, cls, lab) { return '<i class="stmk ' + cls + '" style="left:' + px(i) + ';top:' + pc(P[i][1]) + '"></i>' + (lab ? '<b class="stml ' + cls + (i > n * 0.75 ? ' rt' : '') + '" style="left:' + px(i) + ';top:' + pc(P[i][1]) + '">' + lab + '</b>' : ''); };
+    ST_CV = { P: P, B: B, n: n, cur: cur, hi: hi, sp: sp };
+    var dd = P[pk][1] - P[lw][1];
+    return '<div class="stcw" id="stCurve"><div class="stcy">' + yl + '</div><div class="stcp">' +
+      '<svg class="stcurve" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Your result trade by trade">' + grid +
+      '<defs><clipPath id="stUp"><rect x="0" y="-5" width="' + W + '" height="' + (+z + 5) + '"/></clipPath><clipPath id="stDn"><rect x="0" y="' + z + '" width="' + W + '" height="' + (H - z + 5) + '"/></clipPath></defs>' +
+      '<polygon points="0,' + z + ' ' + pts + ' ' + W + ',' + z + '" fill="var(--up)" opacity=".16" clip-path="url(#stUp)"/>' +
+      '<polygon points="0,' + z + ' ' + pts + ' ' + W + ',' + z + '" fill="var(--dn)" opacity=".2" clip-path="url(#stDn)"/>' +
+      '<line x1="0" x2="' + W + '" y1="' + z + '" y2="' + z + '" stroke="var(--muted)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" opacity=".6"/>' +
+      '<polyline points="' + pts + '" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>' +
+      (dd > 0 && lw > pk ? mark(lw, "lw", "") : "") + mark(pk, "pk", "Best " + stEur(P[pk][1], cur)) + mark(n - 1, "nw", "Now " + stEur(last[1], cur)) +
+      '<i class="stcx" hidden></i><i class="stmk hv" hidden></i><div class="sttip" hidden></div></div>' +
+      (off != null ? '<div class="stcy r">' + yr + '</div>' : '') + '<div class="stcx2">' + xl + '</div></div>' +
+      '<div class="stleg"><span><i style="background:var(--amber)"></i>Result after costs (left, ' + cur + ')' + (off != null ? ' and balance (right)' : '') + ', trade by trade</span>' +
+      '<span><i style="background:var(--up);border-radius:50%"></i>Best ' + stEur(S.peak, cur) + (S.peakAt ? ' (' + ctWhen(S.peakAt * 1000).replace(/ \d\d:\d\d$/, "") + ')' : '') + '</span>' +
+      '<span><i style="background:var(--amber);border-radius:50%"></i>Now ' + stEur(last[1], cur) + (B[n - 1] != null ? ', balance ' + cur + B[n - 1].toFixed(2) : '') + '</span>' +
+      (dd > 0 && lw > pk ? '<span><i style="background:var(--dn);border-radius:50%"></i>Lowest since best ' + stEur(-dd, cur) + '</span>' : '') +
+      '<span class="mu">' + n + ' trades. Hover or tap the line for each trade.</span></div>';
   }
+  /** hover / tap on the money line: the nearest trade's details */
+  function stCurveWire() {
+    var el = $("stCurve"); if (!el || !ST_CV) return;
+    var C = ST_CV, pl = el.querySelector(".stcp"), tip = el.querySelector(".sttip"), cx = el.querySelector(".stcx"), dot = el.querySelector(".stmk.hv");
+    var show = function (ev) {
+      var r = pl.getBoundingClientRect(), xx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left; if (r.width <= 0) return;
+      var i = Math.max(0, Math.min(C.n - 1, Math.round(xx / r.width * (C.n - 1)))), p = C.P[i], x = p[2] || {}, rr = x.rp && x.rp.taken != null ? x.rp.taken : null;
+      var lx = (i / (C.n - 1) * 100) + "%", ty = ((C.hi - p[1]) / C.sp * 100) + "%";
+      cx.hidden = dot.hidden = tip.hidden = false; cx.style.left = dot.style.left = lx; dot.style.top = ty;
+      tip.innerHTML = '<b>' + esc(ctWhen(p[0] * 1000)) + '</b> <span class="mu">trade ' + (i + 1) + ' of ' + C.n + '</span><br>' +
+        esc((x.d === -1 ? "Sell " : "Buy ") + stMk(x)) + ': <b class="' + (x.net >= 0 ? "up" : "dn") + '">' + stEur(x.net || 0, C.cur) + '</b>' + (rr != null ? ' <span class="' + (rr >= 0 ? "up" : "dn") + '">(' + (rr >= 0 ? "+" : "\u2212") + Math.abs(rr).toFixed(2) + 'R)</span>' : '') +
+        (x.t0 ? '<br><span class="mu">Held ' + stHeld(x.t1 - x.t0) + '</span>' : '') +
+        '<br>Result so far <b class="' + (p[1] >= 0 ? "up" : "dn") + '">' + stEur(p[1], C.cur) + '</b>' + (C.B[i] != null ? '<br>Balance after <b>' + C.cur + C.B[i].toFixed(2) + '</b>' : '');
+      var left = i / (C.n - 1) > 0.55; tip.style.left = left ? "auto" : "calc(" + lx + " + 10px)"; tip.style.right = left ? "calc(" + (100 - i / (C.n - 1) * 100) + "% + 10px)" : "auto";
+    };
+    var hide = function () { cx.hidden = dot.hidden = tip.hidden = true; };
+    pl.addEventListener("mousemove", show); pl.addEventListener("mouseleave", hide);
+    pl.addEventListener("touchstart", show, { passive: true }); pl.addEventListener("touchmove", show, { passive: true });
+  }
+  function stHeld(s) { return s < 3600 ? Math.max(1, Math.round(s / 60)) + " min" : s < 86400 ? (s / 3600).toFixed(1).replace(/\.0$/, "") + " h" : (s / 86400).toFixed(1).replace(/\.0$/, "") + " days"; }
   /** one bar per day, green up, red down (last 30 trading days of the period) */
   function stDays(S) {
     var D = S.days.slice(-30); if (D.length < 2) return "";
@@ -21401,7 +21461,7 @@ var PROG = (function () {
     var bad = S.fb.filter(function (f) { return f.s === "dn"; }).sort(function (a, z) { return z.imp - a.imp; })[0];
     o.push(stFocusHtml(res.T, bad));
     o.push('<h4 class="bxh">Rule streaks <span class="mu">(trades in a row that followed each rule; dots = your last 20)</span></h4>' + stStreakHtml(res.T));
-    o.push(stCurve(S)); o.push(stDays(S));
+    o.push(stCurve(S, res)); o.push(stDays(S));
     o.push('<h4 class="bxh">Week on week <span class="mu">(are you getting better?)</span></h4>' + stTrendHtml(S));
     o.push('<h4 class="bxh">Peak kept, per trade <span class="mu">(trades that reached +1R, newest first)</span></h4>' + stPeakHtml(S.L));
     o.push('<h4 class="bxh">What the chart offered <span class="mu">(each trade replayed past your exit)</span></h4>' + stOfferHtml(res.T));
@@ -21436,7 +21496,7 @@ var PROG = (function () {
     if (at) at.insertAdjacentHTML("afterend", stCoachHtml(res && res.T)); else out.insertAdjacentHTML("beforebegin", stCoachHtml(res && res.T));
     var tl = out.querySelector(".sttiles"), ob = '<h4 class="bxh">Open trades <span class="mu">(live, checked against your rules)</span></h4><div id="stOpen">' + stOpenHtml(res && res.T ? res.T : []) + '</div>';
     if (tl) tl.insertAdjacentHTML("afterend", ob); else out.insertAdjacentHTML("afterbegin", ob);
-    stOpenWire(res && res.T ? res.T : []);
+    stOpenWire(res && res.T ? res.T : []); stCurveWire();
     if ($("stCt")) $("stCt").onclick = function () { ctShow(""); };
     [].forEach.call(el.querySelectorAll("[data-rd]"), function (b) { b.onclick = function () { if (TR.busy) return; var T = trGet(); T.days = +b.dataset.rd; trPut(T); paintMyStats(); }; });
     var go = $("stRev"), now1 = $("stNow"), log = $("stLog");
