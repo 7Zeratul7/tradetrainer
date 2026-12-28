@@ -1162,7 +1162,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.13.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.13.1", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -21032,7 +21032,7 @@ var PROG = (function () {
   }
   /** the line under the review's buttons: where Claude reads it */
   function trClaudeHtml() {
-    if (!trSyncOn()) return '<div class="hmsm mu" id="trCl">Connect Sync (the \u2601 button at the top) and each review also goes to a private gist on your GitHub that Claude can read. Then you don\'t need to export.</div>';
+    if (!trSyncOn()) return '<div class="hmsm mu" id="trCl">Connect Sync (the Sync button at the top) and each review also goes to a private gist on your GitHub that Claude can read. Then you don\'t need to export.</div>';
     var R = SYNC.rstate(), url = R.gist ? "https://gist.github.com/" + (R.owner ? encodeURIComponent(R.owner) + "/" : "") + R.gist : "";
     if (!R.gist) return '<div class="hmsm mu" id="trCl">' + (R.err ? '<span class="dn">Could not send the review to GitHub: ' + esc(R.err) + '</span> ' : '') + 'After the next review it goes to a private gist that Claude can read.</div>';
     return '<div class="hmsm" id="trCl"><b>For Claude:</b> each review goes to <a class="am" href="' + esc(url) + '" target="_blank" rel="noopener">this private gist</a>' + (R.at ? ' (last sent ' + ctWhen(R.at) + ')' : '') + '. Send Claude the link once; after that it reads your trades from there. ' +
