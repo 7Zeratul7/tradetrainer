@@ -1215,7 +1215,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.20.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.21.0", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20908,46 +20908,53 @@ var PROG = (function () {
     if (stopped) { var a1 = after(86400); if (a1 != null && a1 >= 1) later = Math.floor(a1); }   /* the most a stop-out offered in the day after it */
     return { taken: +taken.toFixed(2), lk: +(lk != null ? lk : taken).toFixed(2), lkOn: on15, be: +(be != null ? be : taken).toFixed(2), beOn: on1, mfe: +Math.max(mfe, taken).toFixed(2), mae: +Math.min(mae, taken).toFixed(2), a4: after(14400), a24: after(86400), stopped: stopped, later: later, hold: (T.t1 - T.t0) / 3600, by: by, tf: tfg, covered: i < n && b[i].t <= T.t0 + 600, ex: trExits(T, b, i, R, taken, Math.max(mfe, taken)) };
   }
-  /** other ways to manage the same trade, replayed on its real path (null = the rule would not have changed this trade):
-      h1/h2  half off at +1R/+2R, the other half closed where you closed it
-      t1/t2  once +1R/+2R is reached, a stop 1R behind the best price; held past your exit (up to a day) until that stop is hit
-      sw     target at the last major swing (a 5m high/low that stood 1 hour each side, within a day before entry, at least +0.5R away)
-      ts2/ts4  time stop: still under +0.5R best after 2/4 hours, close
-      c22    close at 22:00 (Dutch time) on the day of entry
-      A stop rule only acts from the bar after it switched on (inside one bar the order of high and low is unknown). */
+  /** other ways to manage the same trade, replayed on the chart:
+      Chart rules start at your entry with your first stop (or -1R), ignore your own exit and run until the rule's target or
+      stop is hit, at most one day after your exit (then the last price counts). They start at the bar after your entry bar,
+      and inside one bar a stop counts before a target.
+        tp1.5..tp5  fixed target      sw  target at the last major swing (5m high/low standing 1 hour each side, within a day before entry, at least +0.5R away)
+        be / b2     break-even once +1R / +2R      lk / l2  lock +1R once +1.5R / +2R
+        t1 / t2     once +1R / +2R, a stop 1R behind the best price      ch  chandelier: a stop 3 hour-ATRs behind the best price
+      Rules that only close earlier than you (null when they did not act):
+        h1/h2  half off at +1R/+2R, the other half closed where you closed it
+        ts2/ts4  still under +0.5R best after 2/4 hours: close      c22  close at 22:00 (Dutch time) on the day of entry
+      A stop move acts from the bar after it switched on (inside one bar the order of high and low is unknown). */
+  /** the last major swing beyond entry, in R: a 5m high (buy) / low (sell) that stood 1 hour each side, within a day before bar i, at least +0.5R away */
+  function trSwing(b, i, d, R) {
+    for (var k = i - 13; k >= Math.max(12, i - 288); k--) { var hk = d > 0 ? b[k].h : b[k].l, piv = true;
+      for (var m = k - 12; m <= k + 12 && piv; m++) if (m !== k && (d > 0 ? b[m].h > hk : b[m].l < hk)) piv = false;
+      if (piv && R(hk) >= 0.5 && R(hk) <= 10) return R(hk); }
+    return null;
+  }
   function trExits(T, b, i, R, taken, mfe) {
     var n = b.length, d = T.d, ex = {}, k, m, f = function (v) { return v == null ? null : +v.toFixed(2); };
     if (!(i < n)) return ex;
     var H = function (q) { return R(d > 0 ? b[q].h : b[q].l); }, L = function (q) { return R(d > 0 ? b[q].l : b[q].h); };
+    var dist = Math.abs(R(T.e + d) - R(T.e)) > 0 ? 1 / Math.abs(R(T.e + d) - R(T.e)) : 0, end = T.t1 + 86400;
+    /* classic filters from the hour chart before entry: 1h bars built from the 5m bars */
+    var hb = [], atr = 0; for (k = i; k - 12 >= 0 && hb.length < 48; k -= 12) { var hh = -1e18, ll = 1e18; for (m = k - 12; m < k; m++) { hh = Math.max(hh, b[m].h); ll = Math.min(ll, b[m].l); } hb.unshift({ h: hh, l: ll, c: b[k - 1].c }); }
+    if (hb.length >= 12 && dist > 0) { var q14 = hb.slice(-14); q14.forEach(function (z) { atr += z.h - z.l; }); atr /= q14.length;
+      var ema = hb[0].c, a = 2 / 21; hb.forEach(function (z) { ema = z.c * a + ema * (1 - a); });
+      ex.atrR = f(atr / dist); ex.ema = (T.e - ema) * d > 0 ? 1 : -1; ex.ext = atr > 0 ? f(Math.abs(T.e - ema) / atr) : null;
+      ex.d12 = (T.e - hb[hb.length - 12].c) * d > 0 ? 1 : -1; }
+    /* one rule on the chart: tp = target in R (or null), mv(pk, stop) = the new stop after the best price pk */
+    var sim = function (tp, mv) { var stop = -1, pk = -1e9, last = i;   /* from the bar after entry: the entry bar also holds prices from before you were in */
+      for (k = i + 1; k < n && b[k].t < end; k++) { if (L(k) <= stop) return stop; if (tp != null && H(k) >= tp) return tp;
+        pk = Math.max(pk, H(k)); if (mv) stop = Math.max(stop, mv(pk, stop)); last = k; }
+      return R(b[last].c); };
+    /* what the chart offered: the best price before your first stop was hit, within a day after your exit (hindsight) */
+    var best = 0; for (k = i + 1; k < n && b[k].t < end; k++) { if (L(k) <= -1) break; best = Math.max(best, H(k)); } ex.best = f(best);
+    [1.5, 2, 3, 4, 5].forEach(function (x) { ex["tp" + x] = f(sim(x)); });
+    var lvl = trSwing(b, i, d, R);
+    ex.swR = f(lvl); ex.sw = lvl != null ? f(sim(lvl)) : null;
+    ex.be = f(sim(null, function (pk) { return pk >= 1 ? 0 : -1; })); ex.b2 = f(sim(null, function (pk) { return pk >= 2 ? 0 : -1; }));
+    ex.lk = f(sim(null, function (pk) { return pk >= 1.5 ? 1 : -1; })); ex.l2 = f(sim(null, function (pk) { return pk >= 2 ? 1 : -1; }));
+    [1, 2].forEach(function (x) { ex["t" + x] = f(sim(null, function (pk) { return pk >= x ? pk - 1 : -1; })); });
+    if (atr > 0) { var cw = 3 * atr / dist; ex.ch = f(sim(null, function (pk) { return pk - cw; })); }
     [1, 2].forEach(function (x) { ex["h" + x] = mfe >= x ? f((x + taken) / 2) : null; });
-    [1, 2].forEach(function (x) { var pk = -1e9, on = false, out = null, last = null;
-      for (k = i; k < n && b[k].t < T.t1 + 86400; k++) { if (!on && b[k].t >= T.t1) break;
-        if (on && L(k) <= pk - 1) { out = pk - 1; break; } pk = Math.max(pk, H(k)); if (pk >= x) on = true; last = k; }
-      ex["t" + x] = !on ? null : f(out != null ? out : R(b[last].c)); });
-    var lvl = null;
-    for (k = i - 13; k >= Math.max(12, i - 288) && lvl == null; k--) { var hk = d > 0 ? b[k].h : b[k].l, piv = true;
-      for (m = k - 12; m <= k + 12 && piv; m++) if (m !== k && (d > 0 ? b[m].h > hk : b[m].l < hk)) piv = false;
-      if (piv && R(hk) >= 0.5 && R(hk) <= 10) lvl = R(hk); }
-    ex.swR = f(lvl); ex.sw = lvl != null && mfe >= lvl ? f(lvl) : null;
     [2, 4].forEach(function (h) { var at = T.t0 + h * 3600, pk = -1e9; ex["ts" + h] = null; if (T.t1 <= at) return;
       for (k = i; k < n && b[k].t + 300 <= at; k++) pk = Math.max(pk, H(k));
       if (k < n && k > i && pk < 0.5 && b[k].t < T.t1) ex["ts" + h] = f(R(b[k - 1].c)); });
-    /* classic filters from the hour chart before entry: 1h bars built from the 5m bars */
-    var hb = []; for (k = i; k - 12 >= 0 && hb.length < 48; k -= 12) { var hh = -1e18, ll = 1e18; for (m = k - 12; m < k; m++) { hh = Math.max(hh, b[m].h); ll = Math.min(ll, b[m].l); } hb.unshift({ h: hh, l: ll, c: b[k - 1].c }); }
-    var dist = Math.abs(R(T.e + d) - R(T.e)) > 0 ? 1 / Math.abs(R(T.e + d) - R(T.e)) : 0;   /* price distance of 1R */
-    if (hb.length >= 12 && dist > 0) { var atr = 0, q14 = hb.slice(-14); q14.forEach(function (z) { atr += z.h - z.l; }); atr /= q14.length;
-      var ema = hb[0].c, a = 2 / 21; hb.forEach(function (z) { ema = z.c * a + ema * (1 - a); });
-      ex.atrR = f(atr / dist); ex.ema = (T.e - ema) * d > 0 ? 1 : -1; ex.ext = atr > 0 ? f(Math.abs(T.e - ema) / atr) : null;
-      ex.d12 = (T.e - hb[hb.length - 12].c) * d > 0 ? 1 : -1;
-      /* chandelier: a stop 3 hour-ATRs behind the best price, acting once it is above your first stop; held past your exit up to a day */
-      var cw = 3 * atr / dist, pk = -1e9, on = false, out = null, last = null;
-      for (k = i; k < n && b[k].t < T.t1 + 86400; k++) { if (!on && b[k].t >= T.t1) break;
-        if (on && L(k) <= pk - cw) { out = pk - cw; break; } pk = Math.max(pk, H(k)); if (pk - cw > -1) on = true; last = k; }
-      ex.ch = !on ? null : f(out != null ? out : R(b[last].c)); }
-    /* stop moves later than +1R: break-even once +2R, lock +1R once +2R */
-    [["b2", 2, 0], ["l2", 2, 1]].forEach(function (g) { var on = false, hit = false;
-      for (k = i; k < n && b[k].t < T.t1; k++) { if (on && L(k) <= g[2]) { hit = true; break; } if (H(k) >= g[1]) on = true; }
-      ex[g[0]] = !on ? null : hit ? g[2] : f(taken); });
     ex.c22 = null; var nl0 = stNl(T.t0);
     if (nl0.h >= 7 && nl0.h < 22) for (k = i + 1; k < n && b[k].t < T.t1; k++) { var q = stNl(b[k].t); if (q.day !== nl0.day || q.h >= 22) { ex.c22 = f(R(b[k - 1].c)); break; } }
     return ex;
@@ -21351,6 +21358,7 @@ var PROG = (function () {
     o.push(stCurve(S)); o.push(stDays(S));
     o.push('<h4 class="bxh">Week on week <span class="mu">(are you getting better?)</span></h4>' + stTrendHtml(S));
     o.push('<h4 class="bxh">Peak kept, per trade <span class="mu">(trades that reached +1R, newest first)</span></h4>' + stPeakHtml(S.L));
+    o.push('<h4 class="bxh">What the chart offered <span class="mu">(each trade replayed past your exit)</span></h4>' + stOfferHtml(res.T));
     o.push('<h4 class="bxh">Rule lab <span class="mu">(every rule tested on your trades, again with each review)</span></h4>' + labHtml(res.T, res.at));
     o.push('<h4 class="bxh">Do the stop rules help you? <span class="mu">(tested on your own trades)</span></h4>' + stLockHtml(S.L));
     o.push('<h4 class="bxh">Best-slot map</h4>' + stSlotHtml(S.L));
@@ -21494,10 +21502,11 @@ var PROG = (function () {
   function labIsExit(sp) { return !!LAB_EX[sp.k]; }
   /** a management rule's result on one trade in R, or null when it would not have changed the trade */
   function labAlt(x, sp) { var rp = x.rp; if (!rp) return null;
-    if (sp.k === "tp") return rp.mfe >= sp.x ? sp.x : null;
-    if (sp.k === "lock") return rp.lkOn && rp.lk != null ? rp.lk : null;
-    if (sp.k === "be") return rp.beOn && rp.be != null ? rp.be : null;
-    var e = rp.ex, key = sp.k === "half" ? "h" + sp.x : sp.k === "trail" ? "t" + sp.x : sp.k === "tstop" ? "ts" + sp.h : sp.k;
+    var e = rp.ex, chart = e && e.tp2 !== undefined;   /* reviews from v4.21.0 on replay these rules on the chart */
+    if (sp.k === "tp") return chart ? e["tp" + sp.x] : rp.mfe >= sp.x ? sp.x : null;
+    if (sp.k === "lock") return chart ? e.lk : rp.lkOn && rp.lk != null ? rp.lk : null;
+    if (sp.k === "be") return chart ? e.be : rp.beOn && rp.be != null ? rp.be : null;
+    var key = sp.k === "half" ? "h" + sp.x : sp.k === "trail" ? "t" + sp.x : sp.k === "tstop" ? "ts" + sp.h : sp.k;
     return e && e[key] != null ? e[key] : null; }
   /** one rule on the trades: n affected, dR and d€ against what you did, both halves, verdict */
   function labTest(T, sp) {
@@ -21538,7 +21547,7 @@ var PROG = (function () {
         '<span class="' + (r.h1 > 0 ? "up" : "dn") + '">' + (r.h1 >= 0 ? "+" : "\u2212") + Math.abs(r.h1).toFixed(1) + '</span> / <span class="' + (r.h2 > 0 ? "up" : "dn") + '">' + (r.h2 >= 0 ? "+" : "\u2212") + Math.abs(r.h2).toFixed(1) + '</span>']; };
     return '<div class="hmsm">' + (act.length ? '<b class="up">' + act.length + ' active rule' + (act.length === 1 ? "" : "s") + '</b>: these drive your streaks, the open-trade checks and the weekly focus.' : 'No rule has proven itself yet.') + ' ' + res.length + ' rules tested on ' + T.length + ' trades.</div>' +
       ltable(["Status", "Rule", "Trades", "Effect", "Money", "1st / 2nd half"], res.map(row)) +
-      '<div class="hmsm mu">Effect = what your result would have been with the rule, against what you did. Skip rules: the trades it would have stopped, turned around. Target and stop rules: replayed on each trade\'s price path. <b>Active</b> = ' + LAB_MIN + '+ trades affected, more than +0.5R even without its single best trade, and it helped in both halves of your history. Every review tests all rules again: a rule that stops helping is dropped, one that starts helping becomes active. * Hold 1 hour cannot be replayed: counted by what the early closes made. Half off, trailing, swing target, time stop and 22:00 rules show after your next review run.</div>';
+      '<div class="hmsm mu">Effect = what your result would have been with the rule, against what you did. Skip rules: the trades it would have stopped, turned around. Target, stop and trailing rules: replayed on the chart from your entry with your first stop, past your exit, until the rule\'s target or stop is hit (at most a day after your exit), so every trade counts. <b>Active</b> = ' + LAB_MIN + '+ trades affected, more than +0.5R even without its single best trade, and it helped in both halves of your history. Every review tests all rules again: a rule that stops helping is dropped, one that starts helping becomes active. * Hold 1 hour cannot be replayed: counted by what the early closes made. Half off, trailing, swing target, time stop and 22:00 rules show after your next review run.</div>';
   }
   /* ---------------- This week's focus: one rule, picked at the start of the week from your biggest leak until then ---------------- */
   function stWeekKey(ms) { var d = new Date(ms), m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7)); return m.toISOString().slice(0, 10); }
@@ -21644,6 +21653,22 @@ var PROG = (function () {
           '<span class="stpkv"><b class="' + (k >= 0.5 ? "up" : k > 0 ? "am" : "dn") + '">' + (p.taken > 0 ? stPct(k) : "0%") + '</b> <span class="mu">of +' + p.mfe.toFixed(1) + 'R</span></span></div>'; }).join("") + '</div>' +
       '<div class="stleg"><span><i style="background:var(--bg3);border:1px solid var(--line)"></i>Best open profit</span><span><i style="background:var(--up)"></i>What you closed with (green: half or more, amber: less, red: ended at 0 or a loss)</span></div>';
   }
+  /** what the chart offered after each entry (hindsight), and which exit plan on the chart caught the most of it */
+  function stOfferHtml(T) {
+    var L = T.filter(function (x) { return x.rp && x.rp.ex && x.rp.ex.best != null; }); if (!L.length) return '<div class="hmsm mu">Run <b>Review my trades</b> once more: the new review replays each trade on the chart past your exit.</div>';
+    var sg = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "R"; }, tk = 0, bs = 0, c = [0, 0, 0];
+    L.forEach(function (x) { tk += x.rp.taken; bs += x.rp.ex.best; [1, 2, 3].forEach(function (r, j) { if (x.rp.ex.best >= r) c[j]++; }); });
+    var pc = function (v) { return Math.round(v / L.length * 100) + "%"; };
+    var plans = labRun(T).filter(function (r) { return labIsExit(r.sp) && r.n >= L.length * 0.6; }).slice(0, 5);
+    var show = L.slice().sort(function (a, z) { return z.t0 - a.t0; }).slice(0, 15);
+    return '<div class="hmsm">You took <b class="' + (tk >= 0 ? "up" : "dn") + '">' + sg(tk) + '</b> over ' + L.length + ' trades. Before your first stop was hit (and up to a day after your exit), the chart offered up to <b>' + sg(bs) + '</b>. ' +
+      c[0] + ' trades (' + pc(c[0]) + ') went +1R or more, ' + c[1] + ' (' + pc(c[1]) + ') +2R, ' + c[2] + ' (' + pc(c[2]) + ') +3R.</div>' +
+      (plans.length ? '<div class="hmsm" style="margin-top:6px"><b>Best exit plans on the chart</b> (same entries and first stops, run past your exit):</div>' +
+        ltable(["Plan", "Total", "Against you", "Status"], plans.map(function (r) { return [esc(r.R.name), sg(tk + r.dR), '<b class="' + (r.dR >= 0 ? "up" : "dn") + '">' + sg(r.dR) + '</b>', '<span class="labst ' + r.s + '">' + (r.on ? "Active" : r.s === "mu" ? "Watching" : r.s === "am" ? "Not steady" : "Hurts") + '</span>']; })) : '') +
+      ltable(["Trade", "You took", "Chart offered", "Swing target", "3R target"], show.map(function (x) { var e = x.rp.ex, v = function (q) { return q == null ? '<span class="mu">\u2013</span>' : '<span class="' + (q >= 0 ? "up" : "dn") + '">' + sg(q) + '</span>'; };
+        return [esc(ctWhen(x.t0 * 1000)) + ' ' + esc(x.mk ? COSTS.name(x.mk) : x.name || "") + ' <span class="' + (x.d > 0 ? "up" : "dn") + '">' + (x.d > 0 ? "buy" : "sell") + '</span>', v(x.rp.taken), v(e.best), v(e.sw), v(e.tp3)]; })) +
+      '<div class="hmsm mu">"Chart offered" is hindsight: nobody sells every top, so it is not a plan by itself. Only a plan the rule lab marks <b>Active</b> counts.</div>';
+  }
   /* ---------------- Stop and target log: every move of an open trade's stop and target ----------------
      cTrader only tells the current stop and target, so the app writes down each change it sees (on the Trade and the Stats tab,
      while the app is open). Kept in tt_slog (synced; moves from two devices are merged), joined to the trade at the review. */
@@ -21712,7 +21737,7 @@ var PROG = (function () {
               if (fill) try { localStorage.setItem(SLOG_KEY, JSON.stringify(Lg)); } catch (e) {}
               return end(null, P); }
             var mk = list[k++], sid = (syms[mk] || {}).id;
-            bxBars(api, A.acct, sid, "5", mks[mk] - 600, function () {}, function (err, got) { bars[mk] = err || !got ? [] : Object.keys(got).map(function (t) { return got[t]; }).sort(function (a, z) { return a.t - z.t; }); next(); });
+            bxBars(api, A.acct, sid, "5", mks[mk] - 86400 - 600, function () {}, function (err, got) { bars[mk] = err || !got ? [] : Object.keys(got).map(function (t) { return got[t]; }).sort(function (a, z) { return a.t - z.t; }); next(); });
           };
           next();
         });
@@ -21728,6 +21753,7 @@ var PROG = (function () {
     b.forEach(function (x) { if (x.t + 300 <= p.t0) return; mfe = Math.max(mfe, R(p.d > 0 ? x.h : x.l)); mae = Math.min(mae, R(p.d > 0 ? x.l : x.h)); });
     o.dist = dist; o.r = R(px); o.mfe = Math.max(mfe, o.r); o.mae = Math.min(mae, o.r); o.stopR = p.slNow != null ? R(p.slNow) : null; o.tpR = p.tp != null ? R(p.tp) : null;
     o.at15 = p.e + p.d * 1.5 * dist; o.lockPx = p.e + p.d * dist;
+    var i0 = 0; while (i0 < b.length && b[i0].t + 300 <= p.t0) i0++; o.swR = trSwing(b, i0, p.d, R); o.swPx = o.swR != null ? p.e + p.d * o.swR * dist : null;
     return o;
   }
   /** your rules, checked on one open trade: s = up (followed), dn (broken), mu (not decided yet / does not apply) */
@@ -21746,7 +21772,8 @@ var PROG = (function () {
         C.push(o.mfe >= X ? { s: "am", t: r.R.name, d: k === "half" ? "It reached +" + o.mfe.toFixed(1) + "R: take half off if you have not." : "It reached +" + o.mfe.toFixed(1) + "R: stop at " + f(o.e + o.d * (o.mfe - 1) * o.dist) + " (" + (o.mfe - 1 >= 0 ? "+" : "\u2212") + Math.abs(o.mfe - 1).toFixed(1) + "R)." } : { s: "mu", t: r.R.name, d: "Due at " + px + " (+" + X + "R)." }); }
       else if (k === "tstop") { if (o.r == null) return; var due = mins >= r.sp.h * 60; C.push(due && o.mfe < 0.5 ? { s: "dn", t: r.R.name, d: "Open " + Math.floor(mins / 60) + "h and never +0.5R: close it." } : { s: due ? "up" : "mu", t: r.R.name, d: due ? "It got past +0.5R." : "Check at " + stNlTime(o.t0 + r.sp.h * 3600) + "." }); }
       else if (k === "c22") C.push({ s: "mu", t: r.R.name, d: "Close by 22:00 tonight." });
-      else if (k === "sw") C.push({ s: "mu", t: r.R.name, d: "Set the target at the last major swing high (buy) or low (sell)." });
+      else if (k === "sw") { if (o.swPx == null) C.push({ s: "mu", t: r.R.name, d: "No major swing found in the day before entry: manage your way." });
+        else C.push(o.tpR != null && Math.abs(o.tpR - o.swR) <= 0.15 ? { s: "up", t: "Target at the last major swing", d: f(o.swPx) + " (+" + o.swR.toFixed(1) + "R)." } : { s: "am", t: "Target at the last major swing: " + f(o.swPx), d: "+" + o.swR.toFixed(1) + "R, the target that helps you on the chart" + (o.tpR != null ? "; yours is at +" + o.tpR.toFixed(1) + "R." : ".") }); }
       else if (k === "lock") { if (o.r == null) return; C.push(o.mfe >= 1.5 ? (o.stopR != null && o.stopR >= 0.99 ? { s: "up", t: "+1R locked", d: "Stop at " + (o.stopR >= 0 ? "+" : "") + o.stopR.toFixed(1) + "R." } : { s: "dn", t: "Lock +1R now", d: "It reached +" + o.mfe.toFixed(1) + "R. Move the stop to " + f(o.lockPx) + " (+1R)." }) : { s: "mu", t: "+1R lock not due yet", d: "At " + f(o.at15) + " (+1.5R) move the stop to " + f(o.lockPx) + " (+1R)." }); }
       else { var v = r.R.test(x); if (v != null) C.push({ s: v ? "up" : "dn", t: r.R.name, d: v ? "Kept." : "Broken: " + (r.dR >= 0 ? "+" : "\u2212") + Math.abs(r.dR).toFixed(1) + "R in your replay without such trades." }); }
     });

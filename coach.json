@@ -2,8 +2,8 @@
   "date": "28 Dec 2026",
   "trades": 183,
   "upto": 1798473381,
-  "headline": "You are +€240 after costs over 183 trades. From now on every rule gets tested on your own trades in the rule lab, and only rules that help you in both halves of your history count. The rest are just watched, and every review judges them all again.",
-  "focus": "Proven so far: no flip after a loss (+9.7R over 27 trades, helped in both halves). Close to proven but not steady yet: no new trades 15:00–16:00, no Bitcoin, the 15-minute wait after a loss and a fixed 3R target. They helped overall, but not in your first weeks.",
+  "headline": "You are +€240 after costs over 183 trades. Exit rules are now tested on the chart itself, past your exit, so every trade counts. Two rules are proven: no flip after a loss, and a target at the last major swing.",
+  "focus": "New and proven: set your target at the last major swing high (buy) or low (sell) from the day before entry. On the chart it would have added +16.9R (+€351) over the 140 trades that had such a swing, and it helped in both halves. Keep: no flip after a loss (+9.7R).",
   "notes": [
     {
       "s": "up",
@@ -13,33 +13,27 @@
     },
     {
       "s": "up",
+      "t": "Active rule: target at the last major swing",
+      "d": "The last 5-minute swing that stood an hour each side, in the day before entry, at least +0.5R away (median +1.5R). 65 of 140 trades reached it. +16.9R against what you did, +5.1R and +11.8R in the two halves.",
+      "go": "Set the TP at that swing. The open-trade card shows the price."
+    },
+    {
+      "s": "up",
       "t": "Active rule: no flip after a loss",
       "d": "27 trades went the other way on the same market within 15 minutes of a loss. Without them you would have +9.7R (+€138), and it helped in both halves.",
       "go": "After a stop-out, no trade the other way on that market for 15 minutes."
     },
     {
       "s": "am",
-      "t": "Watching: 15–16h, Bitcoin, the 15-min wait, 3R target",
-      "d": "Each helped overall (+3.6R to +10.7R) but not in your first weeks, so none counts as a rule yet. The lab re-checks them with every review.",
-      "go": "Follow them if you like, but the app only checks proven rules."
-    },
-    {
-      "s": "am",
-      "t": "New: trail after +2R, close at 22:00",
-      "d": "On your 183 real price paths: once +2R, a stop 1R behind the best price would have added +2.3R over 30 trades; closing at 22:00 +1.6R over 30. Both helped early on but not lately, so they are watched.",
-      "go": "No change yet. The lab re-checks them with every review."
+      "t": "Watching: 3R target, +1R lock, trailing after +1R/+2R",
+      "d": "Run on the chart past your exit: 3R target +11.9R, lock +1R at +1.5R +10.7R, trail after +2R +5.3R, after +1R +4.0R. All helped overall but not in both halves yet. Also 15–16h, Bitcoin and the 15-min wait.",
+      "go": "Not rules yet. The lab re-checks them every review."
     },
     {
       "s": "dn",
-      "t": "Dropped: early stop moves",
-      "d": "Break-even at +1R and the +1R lock at +1.5R cost you R in the replay of your real price paths. Neither is a rule any more.",
-      "go": "Let your first stop and the target do the work. The lab keeps testing both."
-    },
-    {
-      "s": "dn",
-      "t": "Tested and hurt: other management ideas",
-      "d": "Target at the last major swing −13.1R, time stop after 2h flat −13.4R (4h −5.0R), half off at +1R −6.1R (at +2R −0.7R), trail after +1R −4.8R. Your own exits beat all of them.",
-      "go": "Keep managing your way. The lab keeps testing these."
+      "t": "Hurts on the chart: break-even and far targets",
+      "d": "Break-even at +1R −26.9R, at +2R −37.7R, chandelier −31.4R, 5R target −42.5R, 4R −19.8R. Your trades often dip back before they run.",
+      "go": "No break-even moves, no far fixed targets."
     },
     {
       "s": "dn",
