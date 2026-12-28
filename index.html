@@ -1002,6 +1002,62 @@ var SYNC = (function () {
     return busy;
   }
 
+  /* ---------- the trade review, for Claude ----------
+     A second secret gist on the same GitHub account holds the latest trade review (every trade with its replay,
+     plus the 5-minute price paths of recent trades), so Claude can read it from one link instead of an exported file.
+     Each file stays under 800 KB because GitHub's API cuts larger files short. The token is never put in it. */
+  var RDESC = "Trade Trainer review for Claude (made by the app, do not edit)", RMAX = 800000, RMAIN = "review.json";
+  function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return s.length + ":" + h; }
+  /** [[key, value], ...] into objects of at most RMAX characters each */
+  function chunks(pairs) {
+    var out = [], cur = null, size = 0;
+    pairs.forEach(function (p) {
+      var s = JSON.stringify(p[1]).length + String(p[0]).length + 6;
+      if (!cur || (size + s > RMAX && size > 2)) { cur = {}; size = 2; out.push(cur); }
+      cur[p[0]] = p[1]; size += s;
+    });
+    return out;
+  }
+  function findReview() {
+    if (cfg.rgist) return Promise.resolve(cfg.rgist);
+    return api("GET", "/gists?per_page=100").then(function (list) {
+      var g = (list || []).filter(function (x) { return x.description === RDESC; })[0];
+      if (g) return g;
+      return api("POST", "/gists", { description: RDESC, public: false, files: { "README.md": { content: "Made by the Trade Trainer app. It holds your latest trade review so Claude can read it. The app rewrites it after each review." } } });
+    }).then(function (g) { cfg.rgist = g.id; cfg.rowner = (g.owner && g.owner.login) || ""; saveCfg(); return g.id; });
+  }
+  /** main: the review without price paths; paths: {position id: bars}. Resolves to the gist id, or null when nothing changed */
+  function review(main, paths, force) {
+    if (!on()) return Promise.reject(new Error("Sync is not connected on this device."));
+    var h = hash(JSON.stringify([main.trades, main.acct, Object.keys(paths || {}).length]));
+    if (!force && cfg.rgist && cfg.rhash === h) return Promise.resolve(null);
+    var P = chunks(Object.keys(paths || {}).map(function (k) { return [k, paths[k]]; })), files = [], names = [];
+    P.forEach(function (o, i) { var n = "review-paths-" + (i + 1) + ".json"; names.push(n); files.push([n, JSON.stringify(o)]); });
+    var M = {}; Object.keys(main).forEach(function (k) { M[k] = main[k]; });
+    M.path_files = names; M.sync_gist = cfg.gist || null;
+    var mtxt = JSON.stringify(M);
+    if (mtxt.length > RMAX) {   /* many trades: they go in files of their own too */
+      var TC = chunks((main.trades || []).map(function (x, i) { return [i, x]; })), tn = [];
+      TC.forEach(function (o, i) { var n = "review-trades-" + (i + 1) + ".json"; tn.push(n); files.push([n, JSON.stringify(Object.keys(o).map(function (k) { return o[k]; }))]); });
+      M.trades = null; M.trade_files = tn; mtxt = JSON.stringify(M);
+    }
+    var keep = {}; files.forEach(function (f) { keep[f[0]] = 1; });
+    var gone = (cfg.rfiles || []).filter(function (n) { return !keep[n]; });
+    var put = function (id) {
+      var i = 0;
+      var next = function () {   /* the price paths go first, one request each, and review.json last, so it never points at a file that is not there yet */
+        if (i < files.length) { var f = files[i++], up = {}; up[f[0]] = { content: f[1] }; return api("PATCH", "/gists/" + id, { files: up }).then(next); }
+        var up = {}; up[RMAIN] = { content: mtxt }; gone.forEach(function (n) { up[n] = null; });
+        return api("PATCH", "/gists/" + id, { files: up });
+      };
+      return next();
+    };
+    return findReview().then(function (id) {
+      return put(id).catch(function (e) { if (e.status !== 404) throw e; cfg.rgist = null; cfg.rfiles = []; gone = []; return findReview().then(put); });
+    }).then(function () { cfg.rhash = h; cfg.rfiles = Object.keys(keep); cfg.rat = Date.now(); cfg.rerr = ""; saveCfg(); return cfg.rgist; },
+      function (e) { cfg.rerr = e.message || String(e); saveCfg(); throw e; });
+  }
+
   /* connect this device: find the app's gist on the account, or make it */
   function connect(token) {
     token = (token || "").trim();
@@ -1099,14 +1155,14 @@ var SYNC = (function () {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  return { on: on, sync: sync, connect: connect, disconnect: disconnect, open: openSheet, state: function () { return { state: state, err: cfg.err, at: cfg.at, gist: cfg.gist }; }, _keys: localKeys, _synced: synced };
+  return { on: on, sync: sync, connect: connect, disconnect: disconnect, open: openSheet, state: function () { return { state: state, err: cfg.err, at: cfg.at, gist: cfg.gist }; }, review: review, rstate: function () { return { gist: cfg.rgist || null, owner: cfg.rowner || "", at: cfg.rat || 0, err: cfg.rerr || "" }; }, _keys: localKeys, _synced: synced };
 })();
 </script>
 
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.12.0", build: "2026-12-23", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.13.0", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19972,7 +20028,7 @@ var PROG = (function () {
     o.push(hmNewsHtml()); lnewsLoad(hmNewsRefresh);
     o.push(hmHoursHtml());
     if (!HM_NEWS.tick) HM_NEWS.tick = setInterval(function () { lnewsLoad(hmNewsRefresh); }, 60000);
-    o.push(hbHtml(H, C)); hbLoad(); ctAuto();
+    o.push(hbHtml(H, C)); hbLoad(); ctAuto(); trAuto();
     o.push('<div class="hmbox"><h5><span>1</span> Your chart</h5><div class="hmchips">' + LG_MK.map(function (m) { return chip("mk", m[2], m[0], H.mk === m[2]); }).join("") + '</div>' +
       '<div class="hmchips">' + LG_TFS.map(function (t) { return chip("tf", t, LG_TF[t].n, H.tf === t); }).join("") + '</div></div>');
     o.push('<div class="hmbox"><h5><span>2</span> What is this chart doing? <button class="lgi' + (H.info ? " on" : "") + '" type="button" data-a="info" title="Explain, with a picture">i</button></h5>' +
@@ -20684,7 +20740,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -20908,54 +20964,106 @@ var PROG = (function () {
     o.push('<div class="hmsm mu">R = the distance from your entry to your stop (from the order). * = no stop found, so 1R is your usual risk (' + res.risk + '% of ' + cur + res.bal + '). "Best" and "Worst": the furthest price went for and against you while the trade was open; "4h after": the best point in the 4 hours after you closed. Prices: your broker\'s 5-minute bars.</div>');
     return o.join("");
   }
-  /** the last review as a file: every trade with its replay, plus the 5-minute price path from a day before entry to a day after exit */
-  function trExport(say) {
-    var L = trGet().last; if (!L || !L.T || !L.T.length) return say("Nothing to export yet: run the review first.");
-    var mks = {}; L.T.forEach(function (x) { if (x.mk) mks[x.mk] = 1; });
+  /** the last review with its price paths: { F (the review, no paths), paths: {position id: 5-minute bars from a day before entry to a day after exit} }.
+      sinceS: only trades closed after this time get their path (0 = all) */
+  function trPack(sinceS, cb) {
+    var L = trGet().last; if (!L || !L.T || !L.T.length) return cb(null);
+    var mks = {}; L.T.forEach(function (x) { if (x.mk && x.t1 >= sinceS) mks[x.mk] = 1; });
     var list = Object.keys(mks), paths = {}, k = 0;
     var next = function () {
-      if (k >= list.length) return save();
+      if (k >= list.length) return cb({ L: L, F: trMeta(L), paths: paths });
       var mk = list[k++];
       bxLoad(mk + ":5", function (rec) {
         var b = bxUnpack(rec);
-        L.T.forEach(function (x) { if (x.mk !== mk || !b.length) return;
+        L.T.forEach(function (x) { if (x.mk !== mk || !b.length || x.t1 < sinceS) return;
           var lo = x.t0 - 86400, hi = x.t1 + 86400, out = [];
           for (var i = 0; i < b.length; i++) { var y = b[i]; if (y.t < lo) continue; if (y.t > hi) break; out.push([y.t, y.o, y.h, y.l, y.c]); }
           if (out.length) paths[x.id] = out; });
         next();
       });
     };
-    var save = function () {
-      var F = { app: "tradetrainer", kind: "trade-review", v: APP.version, at: Date.now(), readAt: L.at, days: L.days, acct: { bal: L.bal, risk: L.risk, cur: L.cur },
-        legend: { id: "cTrader position id", mk: "market in the app (null = not one of the app's markets)", sym: "cTrader symbol id", d: "1 buy, -1 sell", t0: "open time (unix s, UTC)", t1: "last close time (unix s, UTC)",
-          e: "entry price", x: "average exit price", vol: "volume in cTrader units (cents of a unit)", net: "money after commission and swap", gross: "money before costs", cost: "commission + swap (money)",
-          sl: "stop from the orders (null = none found)", tp: "take profit from the orders", "rp.taken": "R taken", "rp.mfe": "best R while open", "rp.mae": "worst R while open",
-          "rp.a4": "best R reached in the 4 hours after exit (same direction)", "rp.a24": "same within 24 hours", "rp.stopped": "closed at the stop", "rp.later": "after a stop-out price went on to +1R or more",
-          "rp.hold": "hours held", "rp.by": "1R from: stop = the order's stop, risk = your usual risk in money", paths: "per position id: 5-minute bars [time unix s, open, high, low, close] from a day before entry to a day after exit, bid prices" },
-        trades: L.T, paths: paths };
+    next();
+  }
+  function trMeta(L) {
+    return { app: "tradetrainer", kind: "trade-review", v: APP.version, at: Date.now(), readAt: L.at, days: L.days, acct: { bal: L.bal, risk: L.risk, cur: L.cur },
+      legend: { id: "cTrader position id", mk: "market in the app (null = not one of the app's markets)", sym: "cTrader symbol id", d: "1 buy, -1 sell", t0: "open time (unix s, UTC)", t1: "last close time (unix s, UTC)",
+        e: "entry price", x: "average exit price", vol: "volume in cTrader units (cents of a unit)", net: "money after commission and swap", gross: "money before costs", cost: "commission + swap (money)",
+        sl: "stop from the orders (null = none found)", tp: "take profit from the orders", "rp.taken": "R taken", "rp.mfe": "best R while open", "rp.mae": "worst R while open",
+        "rp.a4": "best R reached in the 4 hours after exit (same direction)", "rp.a24": "same within 24 hours", "rp.stopped": "closed at the stop", "rp.later": "after a stop-out price went on to +1R or more",
+        "rp.hold": "hours held", "rp.by": "1R from: stop = the order's stop, risk = your usual risk in money", paths: "per position id: 5-minute bars [time unix s, open, high, low, close] from a day before entry to a day after exit, bid prices" },
+      trades: L.T };
+  }
+  /** the last review as a file: every trade with its replay, plus the 5-minute price path from a day before entry to a day after exit */
+  function trExport(say) {
+    trPack(0, function (P) {
+      if (!P) return say("Nothing to export yet: run the review first.");
+      var F = P.F; F.paths = P.paths;
       var blob = new Blob([JSON.stringify(F)], { type: "application/json" }), d = new Date(), a = document.createElement("a");
       a.href = URL.createObjectURL(blob); a.download = "tradetrainer-review-" + d.getFullYear() + ("0" + (d.getMonth() + 1)).slice(-2) + ("0" + d.getDate()).slice(-2) + ".json";
       document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-      say("Saved " + a.download + ": " + L.T.length + " trades, " + Object.keys(paths).length + " with their price path, " + (blob.size / 1048576).toFixed(1) + " MB. Drop it in the chat for a deeper look.");
-    };
-    next();
+      say("Saved " + a.download + ": " + P.L.T.length + " trades, " + Object.keys(P.paths).length + " with their price path, " + (blob.size / 1048576).toFixed(1) + " MB. Drop it in the chat for a deeper look.");
+    });
   }
+  /* ---------------- the review for Claude ----------------
+     With Sync connected, every review also goes to a second private gist on Mark's GitHub account ("Trade Trainer review
+     for Claude"), so Claude reads it from one link: all trades with their replay, price paths for the last TR_PATHS days.
+     On a device with cTrader and Sync connected, the review also runs by itself when the last one is over TR_AUTO old. */
+  var TR_PATHS = 30, TR_AUTO = 3 * 36e5, TRA = { busy: false, at: 0 };
+  function trSyncOn() { return !!(window.SYNC && SYNC.on && SYNC.on() && SYNC.review); }
+  function trSend(force, done) {
+    done = done || function () {};
+    if (!trSyncOn()) return done("off");
+    trPack(Date.now() / 1000 - TR_PATHS * 86400, function (P) {
+      if (!P) return done("empty");
+      SYNC.review(P.F, P.paths, force).then(function (id) { done(null, id); }, function (e) { done(e.message || String(e)); });
+    });
+  }
+  function trAuto() {
+    var S = ctGet(); if (TR.busy || TRA.busy || CTA.busy || CTL.busy || !S.token || !S.id || !S.secret || !window.WebSocket || !trSyncOn()) return;
+    var L = trGet().last; if ((L && Date.now() - L.at < TR_AUTO) || Date.now() - TRA.at < 18e5) return;
+    var G = trGet(), days = TR_BACK.some(function (b) { return b[0] === G.days; }) ? G.days : 90;
+    TRA.busy = TR.busy = true; TRA.at = Date.now();
+    trRun(days, function () {}, function (err) {
+      TRA.busy = TR.busy = false;
+      var paint = function () { if ($("view-home").classList.contains("on") && !$("modal").classList.contains("on") && !document.querySelector("#homeBody input:focus")) paintHome(); };
+      if (err) return paint();
+      trSend(false, paint);
+    });
+  }
+  /** the line under the review's buttons: where Claude reads it */
+  function trClaudeHtml() {
+    if (!trSyncOn()) return '<div class="hmsm mu" id="trCl">Connect Sync (the \u2601 button at the top) and each review also goes to a private gist on your GitHub that Claude can read. Then you don\'t need to export.</div>';
+    var R = SYNC.rstate(), url = R.gist ? "https://gist.github.com/" + (R.owner ? encodeURIComponent(R.owner) + "/" : "") + R.gist : "";
+    if (!R.gist) return '<div class="hmsm mu" id="trCl">' + (R.err ? '<span class="dn">Could not send the review to GitHub: ' + esc(R.err) + '</span> ' : '') + 'After the next review it goes to a private gist that Claude can read.</div>';
+    return '<div class="hmsm" id="trCl"><b>For Claude:</b> each review goes to <a class="am" href="' + esc(url) + '" target="_blank" rel="noopener">this private gist</a>' + (R.at ? ' (last sent ' + ctWhen(R.at) + ')' : '') + '. Send Claude the link once; after that it reads your trades from there. ' +
+      '<button type="button" class="hmlink" id="trClCopy" data-u="' + esc(url) + '">Copy link</button>' + (R.err ? '<br><span class="dn">Last send failed: ' + esc(R.err) + '</span>' : '') + '</div>';
+  }
+  function trClaudeWire() {
+    var b = $("trClCopy"); if (!b) return;
+    b.onclick = function () { var u = b.dataset.u, okd = function () { b.textContent = "Copied"; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(okd, function () { window.prompt("Copy this link", u); }); else window.prompt("Copy this link", u); };
+  }
+  /** the review sheet is open while a background review runs: show its result when it is done */
+  function trWaitAuto() { var t = setInterval(function () { if (!$("trGo")) return clearInterval(t); if (!TRA.busy) { clearInterval(t); trShow(); } }, 1000); }
   function trShow() {
     var S = trGet(), days = TR_BACK.some(function (b) { return b[0] === S.days; }) ? S.days : 90, conn = !!(ctGet().token && ctGet().id);
     modal('<h2>Trade review</h2><p>Your own closed trades from cTrader, replayed on the price history: what each trade offered, what you took, what price did after you closed, and whether a stop-out went on to the target. It only reads.</p>' +
       (conn ? '' : '<div class="hmwarn">This device is not connected to cTrader yet, and the trades come from your account. <button type="button" class="hmlink" id="trCt">Connect cTrader (read only)</button></div>' + ctHelpHtml(true)) +
       '<div class="hml">How far back</div><div class="hmchips">' + TR_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-td="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
       '<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn primary" id="trGo"' + (conn ? '' : ' disabled') + '>Review my trades</button><button class="btn ghost" id="trExp"' + (S.last && S.last.T && S.last.T.length ? '' : ' disabled') + '>Export the review</button><button class="btn ghost" id="trClose">Close</button></div>' +
-      '<div id="trLog" class="ctlog"></div><div id="trOut">' + trResHtml(S.last) + '</div>');
+      trClaudeHtml() + '<div id="trLog" class="ctlog"></div><div id="trOut">' + trResHtml(S.last) + '</div>');
+    trClaudeWire();
     if ($("trCt")) $("trCt").onclick = function () { ctShow(""); };
     $("trClose").onclick = function () { TR.stop = true; closeModal(); paintHome(); };
     $("trExp").onclick = function () { var log = $("trLog"); log.classList.remove("bad"); trExport(function (m) { if ($("trLog") === log) log.innerHTML = esc(m); }); };
     [].forEach.call($("sheet").querySelectorAll("[data-td]"), function (b) { b.onclick = function () { if (TR.busy) return; var T = trGet(); T.days = +b.dataset.td; trPut(T); trShow(); }; });
     $("trGo").onclick = function () {
-      if (TR.busy) return; var log = $("trLog"), go = $("trGo"), lines = [], say = function (m) { if ($("trLog") !== log) return; lines.push(m); log.innerHTML = lines.slice(-3).map(esc).join("<br>"); };
+      if (TR.busy) { $("trLog").textContent = TRA.busy ? "A review is already running in the background. It shows here when it is done." : "A review is already running."; if (TRA.busy) trWaitAuto(); return; }
+      var log = $("trLog"), go = $("trGo"), lines = [], say = function (m) { if ($("trLog") !== log) return; lines.push(m); log.innerHTML = lines.slice(-3).map(esc).join("<br>"); };
       TR.busy = true; go.disabled = true; log.classList.remove("bad"); $("trOut").innerHTML = ""; window.TT_CT_SAY = say;
       trRun(days, say, function (err, res) { TR.busy = false; if ($("trLog") !== log) return; go.disabled = false;
-        if (err) { say("The review stopped. " + err); log.classList.add("bad"); return; } log.innerHTML = ""; $("trOut").innerHTML = trResHtml(res); if ($("trExp")) $("trExp").disabled = !(res.T && res.T.length); });
+        if (err) { say("The review stopped. " + err); log.classList.add("bad"); return; } log.innerHTML = ""; $("trOut").innerHTML = trResHtml(res); if ($("trExp")) $("trExp").disabled = !(res.T && res.T.length);
+        if (trSyncOn()) { say("Sending the review to your gist for Claude\u2026"); trSend(true, function (e2) { if ($("trLog") !== log) return; log.innerHTML = e2 ? '<span class="dn">' + esc("Could not send it to GitHub: " + e2) + '</span>' : esc("Sent to your gist: Claude can read it now."); var c = $("trCl"); if (c) { c.outerHTML = trClaudeHtml(); trClaudeWire(); } }); } });
     };
   }
   function trBoxHtml() {
