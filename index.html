@@ -1220,7 +1220,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.25.1", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.26.0", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20367,6 +20367,7 @@ var PROG = (function () {
     ctAccount(function () {}, function (api, A) {
       api.req(2124, { ctidTraderAccountId: A.acct }, function (r) {
         var open = (r.position || []).map(function (p) { var td = p.tradeData || {}; return { mk: byId[+td.symbolId] || null, d: +td.tradeSide === 1 ? 1 : -1 }; });
+        trSeenOpen((r.position || []).map(function (p) { return p.positionId; }));
         try { slRecord((r.position || []).map(function (p) { var td = p.tradeData || {}; return { id: p.positionId, mk: byId[+td.symbolId] || null, d: +td.tradeSide === 1 ? 1 : -1, e: +p.price, t0: Math.floor(+(td.openTimestamp || Date.now()) / 1000), slNow: p.stopLoss > 0 ? +p.stopLoss : null, tp: p.takeProfit > 0 ? +p.takeProfit : null }; }), null); } catch (e) {}
         var day = new Date(); day.setHours(0, 0, 0, 0);
         api.req(2133, { ctidTraderAccountId: A.acct, fromTimestamp: day.getTime(), toTimestamp: Date.now(), maxRows: 1000 }, function (q) {
@@ -20802,7 +20803,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, slRecord: function (l, px) { return slRecord(l, px); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, slRecord: function (l, px) { return slRecord(l, px); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -21135,7 +21136,14 @@ var PROG = (function () {
      With Sync connected, every review also goes to a second private gist on Mark's GitHub account ("Trade Trainer review
      for Claude"), so Claude reads it from one link: all trades with their replay, price paths for the last TR_PATHS days.
      On a device with cTrader and Sync connected, the review also runs by itself when the last one is over TR_AUTO old. */
-  var TR_PATHS = 30, TR_AUTO = 3 * 36e5, TRA = { busy: false, at: 0 };
+  var TR_PATHS = 30, TR_AUTO = 3 * 36e5, TRA = { busy: false, at: 0, open: null, due: 0 };
+  /** positions seen open (Trade tab or Stats tab): one that is gone has closed, so the review runs a minute later */
+  function trSeenOpen(ids) {
+    var now = {}; ids.forEach(function (i) { now[String(i)] = 1; });
+    var gone = TRA.open && Object.keys(TRA.open).some(function (i) { return !now[i]; }); TRA.open = now;
+    if (gone && !TRA.due) TRA.due = setTimeout(function () { TRA.due = 0; trAuto(true); if (TRA.busy === false && !TR.busy) setTimeout(function () { trAuto(true); }, 9e4); }, 6e4);
+  }
+  setInterval(function () { try { trAuto(false); } catch (e) {} }, 3e5);
   function trSyncOn() { return !!(window.SYNC && SYNC.on && SYNC.on() && SYNC.review); }
   function trSend(force, done) {
     done = done || function () {};
@@ -21145,15 +21153,19 @@ var PROG = (function () {
       SYNC.review(P.F, P.paths, force).then(function (id) { done(null, id); }, function (e) { done(e.message || String(e)); });
     });
   }
-  function trAuto() {
-    var S = ctGet(); if (TR.busy || TRA.busy || CTA.busy || CTL.busy || !S.token || !S.id || !S.secret || !window.WebSocket || !trSyncOn()) return;
-    var L = trGet().last; if ((L && Date.now() - L.at < TR_AUTO) || Date.now() - TRA.at < 18e5) return;
+  /** the review runs by itself: when a trade closed (a position the app saw open is gone), every hour while a trade closed in
+      the last day is still inside its one-day chart window, else every 3 hours. Not more than once in 10 minutes. */
+  function trAuto(force) {
+    var S = ctGet(); if (TR.busy || TRA.busy || CTA.busy || CTL.busy || (STO && STO.busy) || (BIG && BIG.api) || !S.token || !S.id || !S.secret || !window.WebSocket || (!force && !trSyncOn())) return;
+    var L = trGet().last, now = Date.now(), fresh = L && L.T && L.T.some(function (x) { return now / 1000 - x.t1 < 26 * 3600; });
+    if (Date.now() - TRA.at < (force ? 6e5 : 18e5)) return;
+    if (!force && L && Date.now() - L.at < (fresh ? 36e5 : TR_AUTO)) return;
     var G = trGet(), days = TR_BACK.some(function (b) { return b[0] === G.days; }) ? G.days : 90;
     TRA.busy = TR.busy = true; TRA.at = Date.now();
     trRun(days, function () {}, function (err) {
       TRA.busy = TR.busy = false;
       var paint = function () { if ($("view-mystats").classList.contains("on") && !$("modal").classList.contains("on")) paintMyStats(); if ($("view-home").classList.contains("on") && !$("modal").classList.contains("on") && !document.querySelector("#homeBody input:focus")) paintHome(); };
-      if (err) return paint();
+      if (err || !trSyncOn()) return paint();
       trSend(false, paint);
     });
   }
@@ -21763,6 +21775,7 @@ var PROG = (function () {
         var pos = (r.position || []).map(function (p) { var td = p.tradeData || {}, md = p.moneyDigits != null ? +p.moneyDigits : 2;
           return { id: String(p.positionId), sym: +td.symbolId, mk: byId[+td.symbolId] || null, d: +td.tradeSide === 1 ? 1 : -1, e: +p.price, slNow: p.stopLoss > 0 ? +p.stopLoss : null, tp: p.takeProfit > 0 ? +p.takeProfit : null,
             t0: Math.floor(+(td.openTimestamp || Date.now()) / 1000), cost: ((+p.swap || 0) + (+p.commission || 0)) / Math.pow(10, md) }; });
+        trSeenOpen(pos.map(function (p) { return p.id; }));
         if (!pos.length) { api.close(); return end(null, []); }
         var from = Math.min.apply(null, pos.map(function (p) { return p.t0; })) * 1000 - 6e5;
         api.req(2175, { ctidTraderAccountId: A.acct, fromTimestamp: Math.floor(from), toTimestamp: Date.now() }, function (q) {
