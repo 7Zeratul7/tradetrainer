@@ -2,8 +2,8 @@
   "date": "28 Dec 2026",
   "trades": 183,
   "upto": 1798473381,
-  "headline": "You are +€240 after costs over 183 trades. Exit rules are now tested on the chart itself, past your exit, so every trade counts. Two rules are proven: no flip after a loss, and a target at the last major swing.",
-  "focus": "New and proven: set your target at the last major swing high (buy) or low (sell) from the day before entry. On the chart it would have added +16.9R (+€351) over the 140 trades that had such a swing, and it helped in both halves. Keep: no flip after a loss (+9.7R).",
+  "headline": "You are +€240 after costs over 183 trades. Exit rules are tested on the chart past your exit. Best target plan: the last major swing at least 1R away, and +3R when there is none.",
+  "focus": "Set your TP at the last major swing that is at least 1R away (a high for a buy, a low for a sell, from the day before entry, that held an hour each side). No such swing: TP at +3R. On the chart that adds +24.0R (+€464) over all 183 trades, in both halves. Swings closer than 1R cost you: skip them.",
   "notes": [
     {
       "s": "up",
@@ -13,9 +13,9 @@
     },
     {
       "s": "up",
-      "t": "Active rule: target at the last major swing",
-      "d": "The last 5-minute swing that stood an hour each side, in the day before entry, at least +0.5R away (median +1.5R). 65 of 140 trades reached it. +16.9R against what you did, +5.1R and +11.8R in the two halves.",
-      "go": "Set the TP at that swing. The open-trade card shows the price."
+      "t": "Active rule: swing at least 1R away, else 3R",
+      "d": "Split by distance: swings 0.5–1R away −14.2R (44 trades), 1–2R +2.1R, 2–3R +12.7R, 3R+ +16.3R. Swing ≥1R alone +22.3R; with +3R when there is none +24.0R (+€464), +5.5R and +18.6R in the two halves.",
+      "go": "TP at that swing when you enter. The big chart draws it as the bold amber 'Swing target' line; a grey dotted swing is too close: ignore it."
     },
     {
       "s": "up",

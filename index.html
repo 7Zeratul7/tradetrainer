@@ -1220,7 +1220,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.24.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.25.0", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20802,7 +20802,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -20954,6 +20954,13 @@ var PROG = (function () {
     [1.5, 2, 3, 4, 5].forEach(function (x) { ex["tp" + x] = f(sim(x)); }); ex.hold = f(sim(null));
     var lvl = trSwing(b, i, d, R);
     ex.swR = f(lvl); ex.sw = lvl != null ? f(sim(lvl)) : null;
+    /* swing variants: the last swing at least 1R / 1.5R away; swing or 3R, whichever is further; 0.1R in front of the swing;
+       half at the swing and half at 3R (or swing + 1R past 3R); the swing, else 3R when there is none */
+    [1, 1.5].forEach(function (m) { var w = trSwingAt(b, i, d, R, m); ex["sw" + m] = w ? f(sim(w.r)) : null; if (m === 1) ex.sw13 = f(sim(w ? w.r : 3)); });
+    ex.swo3 = f(sim(lvl != null ? Math.max(lvl, 3) : 3));
+    ex.swf = lvl != null ? f(sim(Math.max(0.4, lvl - 0.1))) : null;
+    ex.swh = lvl != null ? f((sim(lvl) + sim(lvl >= 3 ? lvl + 1 : 3)) / 2) : null;
+    ex.sw3 = f(lvl != null ? sim(lvl) : sim(3));
     ex.be = f(sim(null, function (pk) { return pk >= 1 ? 0 : -1; })); ex.b2 = f(sim(null, function (pk) { return pk >= 2 ? 0 : -1; }));
     ex.lk = f(sim(null, function (pk) { return pk >= 1.5 ? 1 : -1; })); ex.l2 = f(sim(null, function (pk) { return pk >= 2 ? 1 : -1; }));
     [1, 2].forEach(function (x) { ex["t" + x] = f(sim(null, function (pk) { return pk >= x ? pk - 1 : -1; })); });
@@ -21459,7 +21466,12 @@ var PROG = (function () {
     if (r.k === "ch") return { name: "Chandelier: stop 3 hour-ATRs behind the best price", short: "Chandelier", test: function () { return null; } };
     if (r.k === "half") return { name: "Half off at +" + r.x + "R, rest your way", short: "Half at " + r.x + "R", test: function () { return null; } };
     if (r.k === "trail") return { name: "Once +" + r.x + "R, stop 1R behind the best price", short: "Trail after " + r.x + "R", test: function () { return null; } };
-    if (r.k === "sw") return { name: "Target at the last major swing", short: "Swing target", test: function () { return null; } };
+    if (r.k === "sw") return { name: "Target at the last major swing" + (r.m ? " at least " + r.m + "R away" : ""), short: "Swing target" + (r.m ? " \u2265" + r.m + "R" : ""), test: function () { return null; } };
+    if (r.k === "swo3") return { name: "Target at the swing or +3R, whichever is further", short: "Swing or 3R", test: function () { return null; } };
+    if (r.k === "swf") return { name: "Target just in front of the swing (0.1R before it)", short: "In front of swing", test: function () { return null; } };
+    if (r.k === "swh") return { name: "Half off at the swing, rest at +3R", short: "Half at swing", test: function () { return null; } };
+    if (r.k === "sw13") return { name: "Target at the swing at least 1R away, +3R when there is none", short: "Swing \u22651R, else 3R", test: function () { return null; } };
+    if (r.k === "sw3") return { name: "Target at the swing, +3R when there is no swing", short: "Swing, else 3R", test: function () { return null; } };
     if (r.k === "tstop") return { name: "Close if under +0.5R after " + r.h + " hours", short: r.h + "h time stop", test: function () { return null; } };
     if (r.k === "c22") return { name: "Close at 22:00 on the day of entry", short: "Out by 22:00", test: function () { return null; } };
     if (r.k === "lock") return { name: "Lock +1R once a trade reaches +1.5R", short: "+1R lock", why: "counted on trades that reached +1.5R: kept at least +1R", test: function (x) { return x.rp && x.rp.mfe >= 1.5 ? x.rp.taken >= 0.9 : null; } };
@@ -21496,7 +21508,7 @@ var PROG = (function () {
   function labCands(T) {
     var C = [{ k: "wait" }, { k: "flip" }, { k: "wkd" }, { k: "crowd" }, { k: "busy" }, { k: "max3" }, { k: "dstop", n: 2 }, { k: "dstop", n: 3 }, { k: "quick" },
       { k: "tp", x: 2 }, { k: "tp", x: 3 }, { k: "tp", x: 5 }, { k: "lock" }, { k: "be" },
-      { k: "half", x: 1 }, { k: "half", x: 2 }, { k: "trail", x: 1 }, { k: "trail", x: 2 }, { k: "sw" }, { k: "tstop", h: 2 }, { k: "tstop", h: 4 }, { k: "c22" },
+      { k: "half", x: 1 }, { k: "half", x: 2 }, { k: "trail", x: 1 }, { k: "trail", x: 2 }, { k: "sw" }, { k: "sw", m: 1 }, { k: "sw", m: 1.5 }, { k: "swo3" }, { k: "swf" }, { k: "swh" }, { k: "sw3" }, { k: "sw13" }, { k: "tstop", h: 2 }, { k: "tstop", h: 4 }, { k: "c22" },
       { k: "tp", x: 1.5 }, { k: "tp", x: 4 }, { k: "b2" }, { k: "l2" }, { k: "ch" },
       { k: "d12" }, { k: "ema" }, { k: "ext" }, { k: "tight" }, { k: "wide" }, { k: "dayR", n: 2 }, { k: "dayR", n: 3 }, { k: "dayW", n: 3 }, { k: "mk1" }, { k: "stack" }];
     ["Mon", "Tue", "Wed", "Thu", "Fri"].forEach(function (w) { C.push({ k: "wd", wd: w }); });
@@ -21504,8 +21516,8 @@ var PROG = (function () {
     var mk = {}; T.forEach(function (x) { if (x.mk) mk[x.mk] = (mk[x.mk] || 0) + 1; }); Object.keys(mk).forEach(function (m) { if (mk[m] >= 5) C.push({ k: "mk", mk: m }); });
     return C;
   }
-  function labId(sp) { return sp.k + (sp.mk ? ":" + sp.mk : "") + (sp.h0 != null ? ":" + sp.h0 + "-" + sp.h1 : "") + (sp.n ? ":" + sp.n : "") + (sp.x ? ":" + sp.x : "") + (sp.h ? ":" + sp.h : "") + (sp.wd ? ":" + sp.wd : ""); }
-  var LAB_EX = { tp: 1, lock: 1, be: 1, half: 1, trail: 1, sw: 1, tstop: 1, c22: 1, b2: 1, l2: 1, ch: 1 };
+  function labId(sp) { return sp.k + (sp.mk ? ":" + sp.mk : "") + (sp.h0 != null ? ":" + sp.h0 + "-" + sp.h1 : "") + (sp.n ? ":" + sp.n : "") + (sp.x ? ":" + sp.x : "") + (sp.h ? ":" + sp.h : "") + (sp.wd ? ":" + sp.wd : "") + (sp.m ? ":m" + sp.m : ""); }
+  var LAB_EX = { tp: 1, lock: 1, be: 1, half: 1, trail: 1, sw: 1, tstop: 1, c22: 1, b2: 1, l2: 1, ch: 1, swo3: 1, swf: 1, swh: 1, sw3: 1, sw13: 1 };
   function labIsExit(sp) { return !!LAB_EX[sp.k]; }
   /** a management rule's result on one trade in R, or null when it would not have changed the trade */
   function labAlt(x, sp) { var rp = x.rp; if (!rp) return null;
@@ -21513,7 +21525,7 @@ var PROG = (function () {
     if (sp.k === "tp") return chart ? e["tp" + sp.x] : rp.mfe >= sp.x ? sp.x : null;
     if (sp.k === "lock") return chart ? e.lk : rp.lkOn && rp.lk != null ? rp.lk : null;
     if (sp.k === "be") return chart ? e.be : rp.beOn && rp.be != null ? rp.be : null;
-    var key = sp.k === "half" ? "h" + sp.x : sp.k === "trail" ? "t" + sp.x : sp.k === "tstop" ? "ts" + sp.h : sp.k;
+    var key = sp.k === "half" ? "h" + sp.x : sp.k === "trail" ? "t" + sp.x : sp.k === "tstop" ? "ts" + sp.h : sp.k === "sw" && sp.m ? "sw" + sp.m : sp.k;
     return e && e[key] != null ? e[key] : null; }
   /** one rule on the trades: n affected, dR and d€ against what you did, both halves, verdict */
   function labTest(T, sp) {
@@ -21783,6 +21795,7 @@ var PROG = (function () {
     o.at15 = p.e + p.d * 1.5 * dist; o.lockPx = p.e + p.d * dist;
     var i0 = 0; while (i0 < b.length && b[i0].t + 300 <= p.t0) i0++; var sw = trSwingAt(b, i0, p.d, R);
     o.swR = sw ? sw.r : null; o.swPx = sw ? sw.px : null; o.swT = sw ? sw.t : null; o.swDay = i0 >= 100;
+    o.swAt = {}; [1, 1.5].forEach(function (m) { var w = trSwingAt(b, i0, p.d, R, m); o.swAt[m] = w ? { r: w.r, px: w.px, t: w.t } : null; });
     if (!sw) { var nr = trSwingAt(b, i0, p.d, R, 0.01); if (nr) { o.swNearR = nr.r; o.swNearPx = nr.px; } }
     return o;
   }
@@ -21792,6 +21805,31 @@ var PROG = (function () {
     b.forEach(function (x) { if (x.t < from) return; var q = Math.floor(x.t / 900) * 900;
       if (!cur || cur.t !== q) { cur = { t: q, o: x.o, h: x.h, l: x.l, c: x.c }; C.push(cur); } else { cur.h = Math.max(cur.h, x.h); cur.l = Math.min(cur.l, x.l); cur.c = x.c; } });
     return C;
+  }
+  /** the swing target plans; the best active one drives the open-trade check and the chart line */
+  var LAB_SW = { sw: 1, sw3: 1, sw13: 1, swo3: 1, swf: 1, swh: 1 };
+  function stSwPlan(T) { return (labActive(T || []).filter(function (r) { return LAB_SW[r.sp.k]; })[0] || {}).sp || null; }
+  /** where that plan puts the target on one open trade: { px, r, name, half } or null */
+  function stSwTarget(o, sp) {
+    if (!sp || !(o.dist > 0)) return null;
+    var at = function (r) { return o.e + o.d * r * o.dist; }, w05 = o.swPx != null ? { r: o.swR, px: o.swPx } : null, w = function (m) { return m === 1 || m === 1.5 ? (o.swAt || {})[m] || null : w05; };
+    var k = sp.k, q;
+    if (k === "sw") { q = w(sp.m || 0.5); return q ? { r: q.r, px: q.px, name: "the last major swing" + (sp.m ? " at least " + sp.m + "R away" : "") } : null; }
+    if (k === "sw13") { q = w(1); return q ? { r: q.r, px: q.px, name: "the last major swing at least 1R away" } : { r: 3, px: at(3), name: "+3R (no swing at least 1R away)" }; }
+    if (k === "sw3") { q = w05; return q ? { r: q.r, px: q.px, name: "the last major swing" } : { r: 3, px: at(3), name: "+3R (no swing)" }; }
+    if (k === "swo3") { q = w05; return q && q.r > 3 ? { r: q.r, px: q.px, name: "the swing (past +3R)" } : { r: 3, px: at(3), name: "+3R (further than the swing)" }; }
+    if (k === "swf") { q = w05; return q ? { r: Math.max(0.4, q.r - 0.1), px: at(Math.max(0.4, q.r - 0.1)), name: "just in front of the swing" } : null; }
+    if (k === "swh") { q = w05; return q ? { r: q.r, px: q.px, name: "half at the swing", half: at(q.r >= 3 ? q.r + 1 : 3) } : null; }
+    return null;
+  }
+  /** chart lines for the swing: the real target of the best swing plan (bold amber), and swings too close to count (faint grey) */
+  function stSwLines(o, plan) {
+    var Q = stSwTarget(o, plan || { k: "sw" }), near = [];
+    if (Q) Q.label = /^\+3R/.test(Q.name) ? "Target +3R" : "Swing target +" + Q.r.toFixed(1) + "R";
+    var add = function (px) { if (px != null && (!Q || Math.abs(px - Q.px) > (o.dist || 0) * 0.05) && !near.some(function (z) { return Math.abs(z.px - px) < (o.dist || 0) * 0.05; })) near.push({ px: px }); };
+    if (o.swNearPx != null) add(o.swNearPx);
+    if (o.swPx != null && Q && Math.abs(o.swPx - Q.px) > (o.dist || 0) * 0.05 && o.swR < Q.r) add(o.swPx);
+    return { tgt: Q, near: near };
   }
   /** why an open trade has no swing target, in plain words */
   function stSwingNone(o) {
@@ -21810,7 +21848,9 @@ var PROG = (function () {
     if (o.slNow != null) L.push({ v: o.slNow, c: "var(--dn)", t: "SL " + f(o.slNow), dash: "" });
     if (o.tp != null) L.push({ v: o.tp, c: "var(--up)", t: "TP " + f(o.tp), dash: "" });
     if (o.dist > 0) { L.push({ v: o.e + o.d * o.dist, c: "var(--muted)", t: "+1R " + f(o.e + o.d * o.dist), dash: "1 4", op: 0.7 }); if (o.tp == null || Math.abs(o.tp - (o.e + o.d * 3 * o.dist)) > o.dist * 0.05) L.push({ v: o.e + o.d * 3 * o.dist, c: "var(--muted)", t: "+3R " + f(o.e + o.d * 3 * o.dist), dash: "1 4", op: 0.7 }); }
-    if (o.swPx != null) L.push({ v: o.swPx, c: "var(--amber)", t: "Swing " + f(o.swPx), dash: "6 3", sw: 1 });
+    var SW = stSwLines(o, swOn);
+    if (SW.tgt) L.push({ v: SW.tgt.px, c: "var(--amber)", t: SW.tgt.label + " " + f(SW.tgt.px), dash: "", sw: 1 });
+    SW.near.forEach(function (q) { L.push({ v: q.px, c: "var(--muted)", t: "Swing (too close, ignore)", dash: "1 3", op: 0.6 }); });
     var lo = Math.min.apply(null, C.map(function (x) { return x.l; })), hi = Math.max.apply(null, C.map(function (x) { return x.h; }));
     /* lines far outside the candles (over 60% of their range away) sit at the edge with an arrow, so the candles stay readable */
     var rg = hi - lo || 1e-9, cap = rg * 0.6; L.forEach(function (l) { if (l.v > hi + cap || l.v < lo - cap) { l.off = l.v > hi ? 1 : -1; return; } lo = Math.min(lo, l.v); hi = Math.max(hi, l.v); });
@@ -21833,7 +21873,7 @@ var PROG = (function () {
     if (o.swT != null && o.swT >= C[0].t) mark += '<circle cx="' + (X(Math.floor(o.swT / 900) * 900) + cw / 2).toFixed(1) + '" cy="' + Y(o.swPx).toFixed(1) + '" r="3.5" fill="none" stroke="var(--amber)" stroke-width="1.5"/>';
     var ticks = ""; C.forEach(function (x, i) { var nt = stNlTime(x.t); if (/:00$/.test(nt) && +nt.slice(0, 2) % 3 === 0) ticks += '<text x="' + (i * cw).toFixed(1) + '" y="' + (Hh - 4) + '" font-size="9" fill="var(--muted)">' + nt + '</text>'; });
     return '<div class="stoch" data-big="' + esc(o.id) + '" title="Open the big chart"><button type="button" class="hmlink stobig" data-big="' + esc(o.id) + '">\u2922 Big chart</button><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="15-minute chart with entry, stop, target and the last major swing">' + g + lines + mark + ticks + '</svg>' +
-      '<div class="stleg"><span><i style="background:var(--muted)"></i>Entry</span><span><i style="background:var(--dn)"></i>Stop</span><span><i style="background:var(--up)"></i>Target</span>' + (o.swPx != null ? '<span><i style="background:var(--amber)"></i>Last major swing (a ' + (o.d > 0 ? "high" : "low") + ' that held 1 hour each side, day before entry)' + (swOn ? ': your proven target' : '') + '</span>' : '<span class="mu">' + esc(stSwingNone(o)) + '</span>') + '<span class="mu">15-minute candles, Dutch time</span></div></div>';
+      '<div class="stleg"><span><i style="background:var(--muted)"></i>Entry</span><span><i style="background:var(--dn)"></i>Stop</span><span><i style="background:var(--up)"></i>Target</span>' + (SW.tgt ? '<span><i style="background:var(--amber)"></i>' + esc(SW.tgt.label) + ': ' + esc(SW.tgt.name) + (swOn ? ' (your best-proven target plan)' : ' (not a proven rule yet)') + '</span>' : '<span class="mu">' + esc(stSwingNone(o)) + '</span>') + (SW.near.length ? '<span><i style="background:none;border-top:2px dotted var(--muted);height:0"></i>Swing too close to count: ignore</span>' : '') + '<span class="mu">15-minute candles, Dutch time</span></div></div>';
   }
   /** your rules, checked on one open trade: s = up (followed), dn (broken), mu (not decided yet / does not apply) */
   function stNlTime(s) { try { return new Date(s * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); } catch (e) { var d = new Date(s * 1000); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); } }
@@ -21843,7 +21883,7 @@ var PROG = (function () {
     var ll = CTL.s && CTL.s.lastLoss ? CTL.s.lastLoss / 1000 : 0, rev = (prev && prev.net < 0 && o.t0 - prev.t1 < 900) || (ll && ll <= o.t0 && o.t0 - ll < 900);
     var x = { t0: o.t0, mk: o.mk, _nl: nl, _rev: !!rev, _open: openN - 1, _dayN: CTL.s ? CTL.s.today : 0 };
     /* your active rules (from the rule lab) */
-    var act = labActive(T || []);
+    var act = labActive(T || []), swTop = act.filter(function (r) { return LAB_SW[r.sp.k]; })[0];
     act.forEach(function (r) { var k = r.sp.k;
       if (k === "quick") C.push(mins >= 60 ? { s: "up", t: "Held over 1 hour", d: "Open " + Math.floor(mins / 60) + "h " + (mins % 60) + "m." } : { s: "am", t: "Hold at least 1 hour", d: "Open " + mins + " min: no tap on close before " + stNlTime(o.t0 + 3600) + "." });
       else if (k === "tp" || k === "be") return;
@@ -21851,8 +21891,9 @@ var PROG = (function () {
         C.push(o.mfe >= X ? { s: "am", t: r.R.name, d: k === "half" ? "It reached +" + o.mfe.toFixed(1) + "R: take half off if you have not." : "It reached +" + o.mfe.toFixed(1) + "R: stop at " + f(o.e + o.d * (o.mfe - 1) * o.dist) + " (" + (o.mfe - 1 >= 0 ? "+" : "\u2212") + Math.abs(o.mfe - 1).toFixed(1) + "R)." } : { s: "mu", t: r.R.name, d: "Due at " + px + " (+" + X + "R)." }); }
       else if (k === "tstop") { if (o.r == null) return; var due = mins >= r.sp.h * 60; C.push(due && o.mfe < 0.5 ? { s: "dn", t: r.R.name, d: "Open " + Math.floor(mins / 60) + "h and never +0.5R: close it." } : { s: due ? "up" : "mu", t: r.R.name, d: due ? "It got past +0.5R." : "Check at " + stNlTime(o.t0 + r.sp.h * 3600) + "." }); }
       else if (k === "c22") C.push({ s: "mu", t: r.R.name, d: "Close by 22:00 tonight." });
-      else if (k === "sw") { if (o.swPx == null) C.push({ s: "mu", t: r.R.name, d: stSwingNone(o) });
-        else C.push(o.tpR != null && Math.abs(o.tpR - o.swR) <= 0.15 ? { s: "up", t: "Target at the last major swing", d: f(o.swPx) + " (+" + o.swR.toFixed(1) + "R)." } : { s: "am", t: "Target at the last major swing: " + f(o.swPx), d: "+" + o.swR.toFixed(1) + "R, the target that helps you on the chart" + (o.tpR != null ? "; yours is at +" + o.tpR.toFixed(1) + "R." : ".") }); }
+      else if (LAB_SW[k]) { if (r !== swTop || o.r == null) return; var Q = stSwTarget(o, r.sp);
+        if (!Q) C.push({ s: "mu", t: r.R.name, d: stSwingNone(o) });
+        else C.push(o.tpR != null && Math.abs(o.tpR - Q.r) <= 0.15 ? { s: "up", t: "Target: " + Q.name, d: f(Q.px) + " (+" + Q.r.toFixed(1) + "R)." } : { s: "am", t: "Target " + f(Q.px) + ": " + Q.name, d: "+" + Q.r.toFixed(1) + "R, your best-proven target plan" + (o.tpR != null ? "; yours is at +" + o.tpR.toFixed(1) + "R." : ".") + (Q.half ? " Half there, the rest at " + f(Q.half) + "." : "") }); }
       else if (k === "lock") { if (o.r == null) return; C.push(o.mfe >= 1.5 ? (o.stopR != null && o.stopR >= 0.99 ? { s: "up", t: "+1R locked", d: "Stop at " + (o.stopR >= 0 ? "+" : "") + o.stopR.toFixed(1) + "R." } : { s: "dn", t: "Lock +1R now", d: "It reached +" + o.mfe.toFixed(1) + "R. Move the stop to " + f(o.lockPx) + " (+1R)." }) : { s: "mu", t: "+1R lock not due yet", d: "At " + f(o.at15) + " (+1.5R) move the stop to " + f(o.lockPx) + " (+1R)." }); }
       else { var v = r.R.test(x); if (v != null) C.push({ s: v ? "up" : "dn", t: r.R.name, d: v ? "Kept." : "Broken: " + (r.dR >= 0 ? "+" : "\u2212") + Math.abs(r.dR).toFixed(1) + "R in your replay without such trades." }); }
     });
@@ -21885,7 +21926,7 @@ var PROG = (function () {
       return '<div class="stoc"><div class="stoh"><b class="' + (o.d > 0 ? "up" : "dn") + '">' + (o.d > 0 ? "Buy" : "Sell") + '</b> <b>' + esc(o.mk ? COSTS.name(o.mk) : "market " + o.sym) + '</b> <span class="mu">opened ' + stNlTime(o.t0) + ' \u00b7 ' + nl.day.slice(8) + '/' + nl.day.slice(5, 7) + '</span>' +
         '<span class="stosc ' + (bad ? "dn" : "up") + '">' + good + ' of ' + (good + bad) + ' rules kept</span></div>' +
         (o.r != null ? '<div class="stonums"><div><span>Now</span><b class="' + (o.r >= 0 ? "up" : "dn") + '">' + (o.r >= 0 ? "+" : "\u2212") + Math.abs(o.r).toFixed(2) + 'R</b></div><div><span>Best so far</span><b>+' + o.mfe.toFixed(2) + 'R</b></div><div><span>Stop</span><b>' + (o.stopR == null ? "none" : (o.stopR >= 0 ? "+" : "\u2212") + Math.abs(o.stopR).toFixed(2) + "R") + '</b></div><div><span>Kept of best</span><b>' + (o.mfe >= 0.5 ? stPct(Math.max(0, o.r) / o.mfe) : "\u2013") + '</b></div></div>' + bar : '') +
-        stOpenChart(o, labActive(T || []).some(function (r) { return r.sp.k === "sw"; })) +
+        stOpenChart(o, stSwPlan(T)) +
         '<div class="hmcks">' + C.map(function (c) { return '<div class="hmck ' + c.s + '"><i></i><span><b>' + esc(c.t) + '</b>' + (c.d ? ' <span class="mu">' + esc(c.d) + '</span>' : '') + '</span></div>'; }).join("") + '</div>' + slCardHtml(o.id) + '</div>';
     }).join("") + '</div>';
   }
@@ -21939,7 +21980,7 @@ var PROG = (function () {
   function bigNl(t, opt) { try { return new Date(t * 1000).toLocaleString("en-GB", Object.assign({ timeZone: "Europe/Amsterdam", hourCycle: "h23" }, opt)); } catch (e) { return new Date(t * 1000).toISOString().slice(5, 16).replace("T", " "); } }
   function bigOpen(id) {
     var o = STO.s && STO.s.P.filter(function (p) { return p.id === id; })[0]; if (!o || !o.mk) return;
-    bigClose(); BIG.o = o; BIG.bars = {}; BIG.err = "";
+    bigClose(); BIG.o = o; BIG.bars = {}; BIG.err = ""; var TL = trGet().last; BIG.plan = stSwPlan(TL && TL.T ? TL.T : []);
     var el = document.createElement("div"); el.id = "bigCh"; el.className = "bigch";
     el.innerHTML = '<div class="bigh"><b class="' + (o.d > 0 ? "up" : "dn") + '">' + (o.d > 0 ? "Buy" : "Sell") + '</b> <b>' + esc(COSTS.name(o.mk)) + '</b> <span id="bigNow" class="mu"></span>' +
       '<span class="bigtf">' + BX_TFS.map(function (t) { return '<button type="button" data-tf="' + t + '"' + (t === BIG.tf ? ' class="on"' : '') + '>' + BX_TFN[t] + '</button>'; }).join("") + '</span>' +
@@ -21967,7 +22008,7 @@ var PROG = (function () {
     BIG.chart = L.createChart(box, { autoSize: true, layout: { background: { color: v("--bg", "#0E1116") }, textColor: v("--muted", "#8A92A2"), fontSize: 11 },
       grid: { vertLines: { color: v("--grid", "#1C222C") }, horzLines: { color: v("--grid", "#1C222C") } }, rightPriceScale: { borderColor: v("--line", "#2A303C") },
       timeScale: { borderColor: v("--line", "#2A303C"), timeVisible: !day, secondsVisible: false, rightOffset: 6,
-        tickMarkFormatter: function (t, k) { return k <= 1 ? bigNl(t, { month: "short", year: k === 0 ? "numeric" : undefined }) : k === 2 ? bigNl(t, { day: "numeric", month: "short" }) : bigNl(t, { hour: "2-digit", minute: "2-digit" }); } },
+        tickMarkFormatter: function (t, k) { if (k === 2 && BIG.dayLab && BIG.dayLab[t]) return BIG.dayLab[t]; return k <= 1 ? bigNl(t, { month: "short", year: k === 0 ? "numeric" : undefined }) : k === 2 ? bigNl(t, { day: "numeric", month: "short" }) : bigNl(t, { hour: "2-digit", minute: "2-digit" }); } },
       localization: { timeFormatter: function (t) { return bigNl(t, day ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }, priceFormatter: function (p) { return (+p).toFixed(dec); } } });
     BIG.ser = BIG.chart.addSeries(L.CandlestickSeries, { upColor: v("--up", "#3FBF7F"), downColor: v("--dn", "#E5634D"), wickUpColor: v("--up", "#3FBF7F"), wickDownColor: v("--dn", "#E5634D"), borderVisible: false,
       priceFormat: { type: "price", precision: dec, minMove: Math.pow(10, -dec) } });
@@ -21982,11 +22023,12 @@ var PROG = (function () {
     if (o.sl != null && o.sl !== o.slNow) add(o.sl, C.dn, 1, 1, "First SL");
     add(o.slNow, C.dn, 0, 2, "SL"); add(o.tp, C.up, 0, 2, "TP");
     if (o.dist > 0) { add(o.e + o.d * o.dist, C.mu, 1, 1, "+1R"); add(o.e + o.d * 3 * o.dist, C.mu, 1, 1, "+3R"); }
-    add(o.swPx, C.am, 2, 2, "Swing");
-    if (o.swPx == null && o.swNearPx != null) add(o.swNearPx, C.am, 1, 1, "Swing <0.5R");
-    var nt = $("bigNote"); if (nt) nt.innerHTML = o.swPx != null ? '<span style="color:var(--amber)">\u25cf</span> Last major swing ' + (+o.swPx).toFixed(Math.max(lcostCh(o.mk).dec || 2, 0)) + ' (+' + o.swR.toFixed(1) + 'R): a ' + (o.d > 0 ? "high" : "low") + ' from the day before entry that held 1 hour each side.' : '<span class="mu">' + esc(stSwingNone(o)) + '</span>';
+    var SW = stSwLines(o, BIG.plan);
+    if (SW.tgt) add(SW.tgt.px, C.am, 0, 3, SW.tgt.label);
+    SW.near.forEach(function (q) { add(q.px, C.mu, 1, 1, "Swing (too close, ignore)"); });
+    var nt = $("bigNote"); if (nt) nt.innerHTML = SW.tgt ? '<span style="color:var(--amber)">\u25cf</span> <b>' + esc(SW.tgt.label) + ' at ' + (+SW.tgt.px).toFixed(Math.max(lcostCh(o.mk).dec || 2, 0)) + '</b>: ' + esc(SW.tgt.name) + (BIG.plan ? ', your best-proven target plan.' : ' (not a proven rule yet).') + (SW.near.length ? ' <span class="mu">The grey dotted swing is too close to count: ignore it.</span>' : '') : o.swPx != null ? '<span style="color:var(--amber)">\u25cf</span> Last major swing ' + (+o.swPx).toFixed(Math.max(lcostCh(o.mk).dec || 2, 0)) + ' (+' + o.swR.toFixed(1) + 'R): a ' + (o.d > 0 ? "high" : "low") + ' from the day before entry that held 1 hour each side.' : '<span class="mu">' + esc(stSwingNone(o)) + '</span>';
     var sec = BX_TF[BIG.tf][1], M = [{ time: Math.floor(o.t0 / sec) * sec, position: o.d > 0 ? "belowBar" : "aboveBar", color: o.d > 0 ? C.up : C.dn, shape: o.d > 0 ? "arrowUp" : "arrowDown", text: "Entry" }];
-    if (o.swT != null) M.push({ time: Math.floor(o.swT / sec) * sec, position: o.d > 0 ? "aboveBar" : "belowBar", color: C.am, shape: "circle", text: "Swing" });
+    if (o.swT != null && SW.tgt && Math.abs(SW.tgt.px - o.swPx) < 1e-9) M.push({ time: Math.floor(o.swT / sec) * sec, position: o.d > 0 ? "aboveBar" : "belowBar", color: C.am, shape: "circle", text: "Swing" });
     M = M.filter(function (m) { return BIG.bars[m.time]; }).sort(function (a, z) { return a.time - z.time; });
     try { if (BIG.mk) BIG.mk.setMarkers(M); else BIG.mk = window.LightweightCharts.createSeriesMarkers(s, M); } catch (e) {}
   }
@@ -22007,6 +22049,7 @@ var PROG = (function () {
         var first = !Object.keys(BIG.bars).length; Object.keys(got).forEach(function (t) { BIG.bars[t] = got[t]; });
         var all = Object.keys(BIG.bars).map(function (t) { return BIG.bars[t]; }).sort(function (a, z) { return a.time - z.time; });
         if (!all.length) return bigSay("No bars from cTrader for this market.");
+        bigDays(all);
         if (full || first) { BIG.ser.setData(all); bigLines(); var n = all.length, i0 = Math.max(0, all.findIndex(function (b) { return b.time >= o.t0; }) - 60);
           BIG.chart.timeScale().setVisibleLogicalRange({ from: Math.min(i0, n - 40), to: n + 6 }); }
         else Object.keys(got).sort().forEach(function (t) { try { BIG.ser.update(got[t]); } catch (e) {} });
@@ -22015,6 +22058,18 @@ var PROG = (function () {
     if (BIG.api) return go();
     BIG.busy = true;
     ctAccount(function () {}, function (api, A) { BIG.busy = false; if (!BIG.o) { try { api.close(); } catch (e) {} return; } BIG.api = api; BIG.A = A; go(); }, function (err) { BIG.busy = false; BIG.api = null; bigSay(err || "Could not reach cTrader."); });
+  }
+  /** day labels across market closes: a day with only a few bars (a holiday, a weekend open) shares its label with the
+      next full day, e.g. "25\u201328 Dec", so the axis never names the closed day for the next trading day */
+  function bigDays(all) {
+    var per = Math.max(3, Math.round(6 * 3600 / BX_TF[BIG.tf][1])), D = [], lab = {};
+    if (BIG.tf === "1440" || BIG.tf === "240") { BIG.dayLab = lab; return; }
+    all.forEach(function (b) { var k = Math.floor(b.time / 86400); if (!D.length || D[D.length - 1].k !== k) D.push({ k: k, t: b.time, n: 0 }); D[D.length - 1].n++; });
+    var fmt = function (t, o) { return bigNl(t, o); };
+    for (var i = 0; i < D.length; i++) { if (D[i].n >= per) continue; var j = i; while (j + 1 < D.length && D[j].n < per) j++;
+      if (j === i) continue; var a = D[i].t, z = D[j].t, ma = fmt(a, { month: "short" }), mz = fmt(z, { month: "short" });
+      lab[a] = fmt(a, { day: "numeric" }) + (ma === mz ? "" : " " + ma) + "\u2013" + fmt(z, { day: "numeric", month: "short" }); i = j; }
+    BIG.dayLab = lab;
   }
   /** after the Stats tab read the open trades again: new stop or target on the big chart too */
   function bigSync() { if (!BIG.o || !STO.s) return; var o = STO.s.P.filter(function (p) { return p.id === BIG.o.id; })[0]; if (!o) return; BIG.o = o; bigLines(); }
