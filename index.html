@@ -793,6 +793,7 @@
   .stcurve{display:block;width:100%;height:100%;overflow:visible}
   .stcy{position:relative;min-width:44px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}.stcy span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap}
   .stcy.r span{left:0;right:auto}
+  .sttag{position:absolute;right:0;z-index:2;transform:translateY(-50%);padding:2px 5px;border-radius:4px;background:var(--amber);color:#14110A;font-size:11px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}.stcy.r .sttag{left:0;right:auto}
   .stcx2{grid-column:2;position:relative;height:18px;margin-top:4px;font-size:11px;color:var(--muted)}.stcx2 span{position:absolute;transform:translateX(-50%);white-space:nowrap}.stcx2 .l{transform:none}.stcx2 .r{transform:translateX(-100%)}
   .stmk{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid var(--bg2);pointer-events:none}.stmk.pk{background:var(--up)}.stmk.nw{background:var(--amber)}.stmk.lw{background:var(--dn)}.stmk.hv{background:var(--paper)}
   .stml{position:absolute;transform:translate(8px,-130%);font-size:11px;font-weight:600;white-space:nowrap;pointer-events:none}.stml.rt{transform:translate(calc(-100% - 8px),-130%)}.stml.pk{color:var(--up)}.stml.nw{color:var(--amber)}
@@ -1230,7 +1231,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.28.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.28.1", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -21379,14 +21380,18 @@ var PROG = (function () {
     var mark = function (i, cls, lab) { return '<i class="stmk ' + cls + '" style="left:' + px(i) + ';top:' + pc(P[i][1]) + '"></i>' + (lab ? '<b class="stml ' + cls + (i > n * 0.75 ? ' rt' : '') + '" style="left:' + px(i) + ';top:' + pc(P[i][1]) + '">' + lab + '</b>' : ''); };
     ST_CV = { P: P, B: B, n: n, cur: cur, hi: hi, sp: sp };
     var dd = P[pk][1] - P[lw][1];
+    var nowR = stEur(last[1], cur), nowB = B[n - 1] != null ? cur + B[n - 1].toFixed(0) : null;
+    yl += '<b class="sttag" style="top:' + pc(last[1]) + '" title="Result now">' + nowR + '</b>';
+    if (off != null) yr += '<b class="sttag" style="top:' + pc(last[1]) + '" title="Balance now">' + (nowB || cur + Math.round(last[1] + off)) + '</b>';
     return '<div class="stcw" id="stCurve"><div class="stcy">' + yl + '</div><div class="stcp">' +
       '<svg class="stcurve" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Your result trade by trade">' + grid +
       '<defs><clipPath id="stUp"><rect x="0" y="-5" width="' + W + '" height="' + (+z + 5) + '"/></clipPath><clipPath id="stDn"><rect x="0" y="' + z + '" width="' + W + '" height="' + (H - z + 5) + '"/></clipPath></defs>' +
       '<polygon points="0,' + z + ' ' + pts + ' ' + W + ',' + z + '" fill="var(--up)" opacity=".16" clip-path="url(#stUp)"/>' +
       '<polygon points="0,' + z + ' ' + pts + ' ' + W + ',' + z + '" fill="var(--dn)" opacity=".2" clip-path="url(#stDn)"/>' +
       '<line x1="0" x2="' + W + '" y1="' + z + '" y2="' + z + '" stroke="var(--muted)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" opacity=".6"/>' +
-      '<polyline points="' + pts + '" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>' +
-      (dd > 0 && lw > pk ? mark(lw, "lw", "") : "") + mark(pk, "pk", "Best " + stEur(P[pk][1], cur)) + mark(n - 1, "nw", "Now " + stEur(last[1], cur)) +
+      '<polyline points="' + pts + '" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+      '<line x1="0" x2="' + W + '" y1="' + Y(last[1]).toFixed(1) + '" y2="' + Y(last[1]).toFixed(1) + '" stroke="var(--amber)" stroke-dasharray="2 4" vector-effect="non-scaling-stroke" opacity=".7"/></svg>' +
+      (dd > 0 && lw > pk ? mark(lw, "lw", "") : "") + mark(pk, "pk", "Best " + stEur(P[pk][1], cur)) + mark(n - 1, "nw", "") +
       '<i class="stcx" hidden></i><i class="stmk hv" hidden></i><div class="sttip" hidden></div></div>' +
       (off != null ? '<div class="stcy r">' + yr + '</div>' : '') + '<div class="stcx2">' + xl + '</div></div>' +
       '<div class="stleg"><span><i style="background:var(--amber)"></i>Result after costs (left, ' + cur + ')' + (off != null ? ' and balance (right)' : '') + ', trade by trade</span>' +
