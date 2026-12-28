@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.14.0', W + ': version 4.14.0');
+    ok(await pg.textContent('#verTag') === 'v4.15.0', W + ': version 4.14.0');
     ok(/Open my stats/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();
@@ -44,18 +44,22 @@ const srv = http.createServer((q, r) => {
     ok(S.wkd > 4 && S.fb.includes('dn:Weekend trading') && S.fb.includes('dn:Leak: EURUSD') && S.fb.some(f => /^up:Your edge: Gold/.test(f)), W + ': feedback names edge, leak and weekend ' + JSON.stringify(S.fb));
     ok(S.q && /No new trades 15:00\u201316:00/.test(S.q.go), W + ': costly hour says which hours: ' + (S.q && S.q.go));
     ok(!S.fb.some(f => /smaller|lower risk|less risk|reduce/i.test(f + '')), W + ': no advice to lower risk or size');
-    await pg.click('[data-a="st"]');
+    await pg.click('nav [data-view="mystats"]');
+    ok(await pg.isVisible('#view-mystats') && /My stats/.test(await pg.textContent('#myStatsBody')), W + ': Stats tab in the top bar opens the stats page');
     await pg.waitForSelector('#stCoach h4', { timeout: 5000 }).catch(() => {});
-    const txt = (await pg.textContent('#sheet')).replace(/\s+/g, ' ');
+    const txt = (await pg.textContent('#myStatsBody')).replace(/\s+/g, ' ');
     ok(/Claude's notes/.test(txt) && /Test headline from Claude/.test(txt) && /Focus now: Gold in the morning/.test(txt), W + ': Claude\'s notes loaded from coach.json');
     ok(/trades closed since these notes/.test(txt), W + ': says how many trades are newer than the notes');
     ok(await pg.$$eval('#stOut .sttile', e => e.length) === 6 && await pg.$('#stOut svg.stcurve') && await pg.$$eval('#stOut .stday', e => e.length) > 5, W + ': tiles, money line and day bars drawn');
     ok(/IF YOU CHANGE ONE THING/i.test(txt) && /Per market/.test(txt) && /Time of day/.test(txt) && /Day of the week/.test(txt) && /Holding time/.test(txt), W + ': one-thing banner and breakdown tables');
-    const sw = await pg.$eval('#sheet', e => e.scrollWidth <= e.clientWidth + 1); ok(sw, W + ': no sideways scroll in the sheet');
+    const sw = await pg.$eval('#myStatsBody', e => e.scrollWidth <= e.clientWidth + 1); ok(sw, W + ': no sideways scroll on the page');
     await pg.click('[data-sd="7"]');
     const t7 = (await pg.textContent('#stOut')).replace(/\s+/g, ' ');
     ok(/No trades closed in this period|TRADES/i.test(t7) && await pg.evaluate(() => JSON.parse(localStorage.tt_st).days === 7), W + ': period chip switches and is saved');
-    await pg.click('#stClose');
+    await pg.click('nav [data-view="home"]'); await pg.click('[data-a="st"]');
+    ok(await pg.isVisible('#view-mystats'), W + ': the Trade screen box goes to the Stats tab');
+    await pg.click('#stRev'); ok(await pg.isVisible('#trGo'), W + ': Review my trades opens from the Stats tab'); await pg.click('#trClose');
+    ok(await pg.isVisible('#view-mystats'), W + ': closing the review stays on the Stats tab');
     ok(errs.length === 0, W + ': no page errors ' + errs.join(' | '));
     await pg.close();
   }

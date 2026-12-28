@@ -740,11 +740,11 @@
   .hbwhy{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
   #hbMini{width:100%;height:150px;display:block;background:#0B0E13;border-radius:8px}
   body.athome .rank,body.athome .xpwrap{display:none}body.athome nav{margin-left:auto}
-  @media(max-width:620px){nav button[data-view="home"],#trainBtn{font-size:11px;padding:6px 7px}nav button[data-view="home"]::after,#trainBtn::after{content:none}}
+  @media(max-width:620px){nav button[data-view="home"],nav button[data-view="mystats"],#trainBtn{font-size:11px;padding:6px 7px}nav button[data-view="home"]::after,nav button[data-view="mystats"]::after,#trainBtn::after{content:none}}
   .hmct{margin-top:8px}.ctl{display:block;font-size:11.5px;color:var(--muted);margin-top:8px}.ctl .btin{margin-top:3px;font-size:16px;padding:9px 8px}
   .ctlog{margin-top:10px;font-size:13px;line-height:1.5}.ctlog.bad{color:var(--dn)}.ctres{margin-top:10px;font-size:14px;line-height:1.6}
   .bxh{margin:14px 0 4px;font-size:14px}
-  .sheet.wide{max-width:780px}
+  .stpage{max-width:1100px;margin:0 auto}.sthead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}.sthead h2{font-size:18px;margin-right:6px}.sthead .hmchips{margin:0}.sthead .btn{margin-left:auto}
   .sttiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin:12px 0}
   .sttile{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
   .sttile span{font:700 10px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.sttile b{font-size:19px}.sttile i{font-style:normal;font-size:11.5px;color:var(--muted)}
@@ -779,6 +779,7 @@
   <div class="clk" id="ttClock" title="Amsterdam time"></div>
   <nav>
     <button data-view="home" data-ico="◎" class="on">Trade</button>
+    <button data-view="mystats" data-ico="▥">Stats</button>
     <button id="trainBtn" data-ico="▤">Training</button>
     <button id="syncBtn" data-ico="&#9729;">Sync</button>
     <button id="helpBtn" data-ico="?">Help</button>
@@ -855,6 +856,7 @@
   <section class="view" id="view-learn"><div class="learn"><aside id="learnToc"></aside><div id="learnBody"></div></div></section>
 
   <!-- ============ STATS ============ -->
+  <section class="view" id="view-mystats"><div class="scroll" id="myStatsBody"></div></section>
   <section class="view" id="view-stats"><div class="scroll" id="statsBody"></div></section>
 </main>
 
@@ -1180,7 +1182,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.14.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.15.0", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -7400,15 +7402,16 @@ var PROG = (function () {
     if (v === "today") { setView("learn"); paintLearn("today"); markToday(); return; }
     Speech.stop();
     (learnPlayers || []).forEach(function (p) { p.pause(); });
-    ["home", "path", "drill", "practice", "desk", "history", "stats", "learn"].forEach(function (k) { $("view-" + k).classList.toggle("on", k === v); });
-    document.body.classList.toggle("athome", v === "home");
-    $("trainBtn").classList.toggle("on", v !== "home");
+    ["home", "mystats", "path", "drill", "practice", "desk", "history", "stats", "learn"].forEach(function (k) { $("view-" + k).classList.toggle("on", k === v); });
+    document.body.classList.toggle("athome", v === "home" || v === "mystats");
+    $("trainBtn").classList.toggle("on", v !== "home" && v !== "mystats");
     if (v === "home") paintHome();
     [].forEach.call(document.querySelectorAll("nav button[data-view]"), function (b) {
       b.classList.toggle("on", b.dataset.view === v);
     });
     if (v === "path") paintPath();
     if (v === "stats") paintStats();
+    if (v === "mystats") paintMyStats();
     if (v === "learn" && !learnPainted) paintLearn();
     if (v === "learn") markToday();
     if (v === "history") paintHist();
@@ -21044,7 +21047,7 @@ var PROG = (function () {
     TRA.busy = TR.busy = true; TRA.at = Date.now();
     trRun(days, function () {}, function (err) {
       TRA.busy = TR.busy = false;
-      var paint = function () { if ($("view-home").classList.contains("on") && !$("modal").classList.contains("on") && !document.querySelector("#homeBody input:focus")) paintHome(); };
+      var paint = function () { if ($("view-mystats").classList.contains("on") && !$("modal").classList.contains("on")) paintMyStats(); if ($("view-home").classList.contains("on") && !$("modal").classList.contains("on") && !document.querySelector("#homeBody input:focus")) paintHome(); };
       if (err) return paint();
       trSend(false, paint);
     });
@@ -21073,7 +21076,7 @@ var PROG = (function () {
       trClaudeHtml() + '<div id="trLog" class="ctlog"></div><div id="trOut">' + trResHtml(S.last) + '</div>');
     trClaudeWire();
     if ($("trCt")) $("trCt").onclick = function () { ctShow(""); };
-    $("trClose").onclick = function () { TR.stop = true; closeModal(); paintHome(); };
+    $("trClose").onclick = function () { TR.stop = true; closeModal(); if ($("view-mystats").classList.contains("on")) paintMyStats(); else paintHome(); };
     $("trSt").onclick = function () { stShow(); };
     $("trExp").onclick = function () { var log = $("trLog"); log.classList.remove("bad"); trExport(function (m) { if ($("trLog") === log) log.innerHTML = esc(m); }); };
     [].forEach.call($("sheet").querySelectorAll("[data-td]"), function (b) { b.onclick = function () { if (TR.busy) return; var T = trGet(); T.days = +b.dataset.td; trPut(T); trShow(); }; });
@@ -21259,19 +21262,23 @@ var PROG = (function () {
     o.push('<div class="hmsm mu">From your last review (' + ctWhen(res.at) + '). Money is after commission and swap; "won" = closed in profit. Avg R uses your stop (or your usual risk when no stop was found). Small groups (under 10 trades) can be luck.</div>');
     return o.join("");
   }
-  function stShow() {
-    var S = stGet(), days = ST_BACK.some(function (b) { return b[0] === S.days; }) ? S.days : 0, res = trGet().last;
-    modal('<h2>My stats</h2><p>Your real trades from cTrader, broken down, with feedback from your own numbers. Run <b>Review my trades</b> to bring them up to date.</p>' +
-      '<div class="hmchips">' + ST_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-sd="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
-      '<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn ghost" id="stRev">Review my trades</button><button class="btn ghost" id="stClose">Close</button></div>' +
-      stCoachHtml(res && res.T) + '<div id="stOut">' + stHtml(res, days) + '</div>');
-    $("sheet").classList.add("wide");
-    $("stClose").onclick = function () { closeModal(); paintHome(); };
+  /** the Stats tab: always there, painted from the last saved review (no review needed to see it) */
+  function paintMyStats() {
+    var S = stGet(), days = ST_BACK.some(function (b) { return b[0] === S.days; }) ? S.days : 0, res = trGet().last, el = $("myStatsBody");
+    el.innerHTML = '<div class="stpage"><div class="sthead"><h2>My stats</h2><div class="hmchips">' + ST_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-sd="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
+      '<button class="btn ghost" id="stRev" type="button">Review my trades</button></div>' +
+      '<div class="hmsm mu">' + (res && res.at ? 'Your real cTrader trades up to ' + ctWhen(res.at) + '. They refresh on their own when the app reviews your trades (every few hours with cTrader and Sync connected), or press Review my trades.' : 'Counted from your cTrader trades once you have run Review my trades.') + '</div>' +
+      '<div id="stOut">' + stHtml(res, days) + '</div></div>';
+    /* your numbers first, then Claude's notes, then the charts and tables */
+    var out = $("stOut"), at = out.querySelector(".stone") || out.querySelector(".sttiles");
+    if (at) at.insertAdjacentHTML("afterend", stCoachHtml(res && res.T)); else out.insertAdjacentHTML("beforebegin", stCoachHtml(res && res.T));
     $("stRev").onclick = function () { trShow(); };
     if ($("stTr")) $("stTr").onclick = function () { trShow(); };
-    [].forEach.call($("sheet").querySelectorAll("[data-sd]"), function (b) { b.onclick = function () { var T = stGet(); T.days = +b.dataset.sd; stPut(T); stShow(); }; });
+    [].forEach.call(el.querySelectorAll("[data-sd]"), function (b) { b.onclick = function () { var T = stGet(); T.days = +b.dataset.sd; stPut(T); paintMyStats(); }; });
     stLoadCoach(function () { var c = $("stCoach"); if (c) c.outerHTML = stCoachHtml(res && res.T); });
+    if (typeof trAuto === "function") trAuto();
   }
+  function stShow() { closeModal(); setView("mystats"); }
   /** the Trade screen's line about your stats */
   function stBoxHtml() {
     var L = trGet().last, T = L && L.T ? L.T : [];
