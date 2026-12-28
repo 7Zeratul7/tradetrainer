@@ -1,10 +1,16 @@
 {
   "date": "28 Dec 2026",
   "trades": 183,
-  "upto": 1798473381,
-  "headline": "You are +€240 after costs over 183 trades. Exit rules are tested on the chart past your exit. Best target plan: the last major swing at least 1R away, and +3R when there is none.",
-  "focus": "Set your TP at the last major swing that is at least 1R away (a high for a buy, a low for a sell, from the day before entry, that held an hour each side). No such swing: TP at +3R. On the chart that adds +24.0R (+€464) over all 183 trades, in both halves. Swings closer than 1R cost you: skip them.",
+  "upto": 1798492780,
+  "headline": "You are +€231 after costs over 183 trades (one new since this afternoon: USDJPY −€10.50). Best target plan is unchanged: the last major swing at least 1R away, and +3R when there is none.",
+  "focus": "Set your TP at the last major swing that is at least 1R away (a high for a buy, a low for a sell, from the day before entry, that held an hour each side). No such swing: TP at +3R. On the chart that adds +23.7R (+€457) over all 183 trades, in both halves. Swings closer than 1R cost you: skip them.",
   "notes": [
+    {
+      "s": "am",
+      "t": "New: USDJPY buy, 28 Dec 15:52–22:19",
+      "d": "Entered in the 15–16h hour. You tightened the stop from 162.023 to 162.485 (−0.35R) and closed after 6.5 hours. Best was only +0.23R, so no rule would have changed much (3R plan +0.16R). Price says about +0.1R, but cTrader booked −€10.50: probably several fills at different prices. Check that trade's deals in cTrader.",
+      "go": "A flat trade. The 15–16h hour stays on the watch list (+5.2R in the lab, not steady yet)."
+    },
     {
       "s": "up",
       "t": "Keep: US100 and gold",
@@ -14,7 +20,7 @@
     {
       "s": "up",
       "t": "Active rule: swing at least 1R away, else 3R",
-      "d": "Split by distance: swings 0.5–1R away −14.2R (44 trades), 1–2R +2.1R, 2–3R +12.7R, 3R+ +16.3R. Swing ≥1R alone +22.3R; with +3R when there is none +24.0R (+€464), +5.5R and +18.6R in the two halves.",
+      "d": "Split by distance: swings 0.5–1R away −14.2R (44 trades), 1–2R +2.1R, 2–3R +12.7R, 3R+ +16.3R. Swing ≥1R alone +22.2R; with +3R when there is none +23.7R (+€457), +5.5R and +18.2R in the two halves.",
       "go": "TP at that swing when you enter. The big chart draws it as the bold amber 'Swing target' line; a grey dotted swing is too close: ignore it."
     },
     {
@@ -25,20 +31,20 @@
     },
     {
       "s": "am",
-      "t": "Watching: 3R target, +1R lock, trailing after +1R/+2R",
-      "d": "Run on the chart past your exit: 3R target +11.9R, lock +1R at +1.5R +10.7R, trail after +2R +5.3R, after +1R +4.0R. All helped overall but not in both halves yet. Also 15–16h, Bitcoin and the 15-min wait.",
+      "t": "Watching: 3R target and trailing after +1R/+2R",
+      "d": "Run on the chart past your exit: 3R target +11.5R, trail after +2R +5.1R, after +1R +3.8R. Lock +1R at +1.5R has turned to −1.1R (+5.1R then −6.3R in the two halves). Also 15–16h (+5.2R), Bitcoin (+4.8R) and the 15-min wait (+3.6R): good overall, not in both halves.",
       "go": "Not rules yet. The lab re-checks them every review."
     },
     {
       "s": "dn",
       "t": "Hurts on the chart: break-even and far targets",
-      "d": "Break-even at +1R −26.9R, at +2R −37.7R, chandelier −31.4R, 5R target −42.5R, 4R −19.8R. Your trades often dip back before they run.",
+      "d": "Break-even at +1R −27.0R, at +2R −37.8R, chandelier −31.5R, 5R target −42.9R, 4R −20.2R. Your trades often dip back before they run.",
       "go": "No break-even moves, no far fixed targets."
     },
     {
       "s": "dn",
       "t": "Tested from trading books and prop firms: none beat you",
-      "d": "Trend filters hurt most: only with the 12-hour move −25.8R, only on the trend side of the 1h 20 EMA −12.9R. Stop at least 1 hour-ATR −20.2R, one trade per market a day −19.5R, done for the day at +3R −10.8R, BE at +2R −5.5R. The chandelier trail looks +13.5R, but one gold trade gives +17R of it, so it is only watched.",
+      "d": "Trend filters hurt most: only with the 12-hour move −26.0R, only on the trend side of the 1h 20 EMA −12.9R. Stop at least 1 hour-ATR −20.2R, one trade per market a day −19.5R, done for the day at +3R −10.8R.",
       "go": "Your counter-trend and same-market re-entries make money. Keep them."
     },
     {
