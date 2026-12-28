@@ -1233,7 +1233,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.28.3", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.29.0", build: "2026-12-29", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19538,13 +19538,75 @@ var PROG = (function () {
     var m = /^([^.]+)\.github\.io$/.exec(location.hostname), repo = location.pathname.split("/")[1];
     return "https://raw.githubusercontent.com/" + (m && repo ? m[1] + "/" + repo : "7Zeratul7/tradetrainer") + "/board-data/board.json";
   }
+  /* The board's prices: from the trader's own cTrader account when it is connected (the same link the review and the big
+     chart use), so there is no gap to the broker's prices and no delay; the scheduled Yahoo board stays as the fallback. */
+  var HBC = { busy: false, at: 0, slot: -1, err: "", data: null, bars: {} };
+  var HBC_DAYS = { "15": 7, "60": 30, "240": 120, "1440": 400 };
+  function hbCtOk() { var S = ctGet(); return window.TT_BOARD_CT !== false && !!(S.token && S.id && S.secret && S.last && S.last.syms && Object.keys(S.last.syms).length && window.WebSocket); }
+  /** the board to show: cTrader's while it is under 30 minutes old, else the scheduled one */
+  function hbPick() { HB.data = HBC.data && Date.now() / 1000 - HBC.data.at < 1800 ? HBC.data : HB.yahoo || null; }
+  function hbDone(wasEmpty) {
+    if (!$("view-home").classList.contains("on") || document.querySelector("#homeBody input:focus")) return;
+    if (wasEmpty || !$("hmBoard")) return paintHome();
+    var box = $("hmBoard"), H = hmState(), tmp = document.createElement("div"); tmp.innerHTML = hbHtml(H, hmAcc());
+    box.parentNode.replaceChild(tmp.firstChild, box);
+    var mini = $("hbMini"), bs = (H.bsel || "").split(":"); if (mini && hbCell(bs[0], bs[1])) hbMini(mini, hbCell(bs[0], bs[1]));
+  }
+  /** read the board's charts from cTrader: closed bars only, only the new ones after the first read */
+  function hbCtLoad(force) {
+    if (HBC.busy || !hbCtOk()) return;
+    var slot = Math.floor(Date.now() / 9e5);   /* again when a 15-minute bar has closed, and at least every 5 minutes */
+    if (!force && slot === HBC.slot && Date.now() - HBC.at < 3e5) return;
+    if (!force && HBC.err && Date.now() - HBC.at < 3e5) return;
+    HBC.busy = true; HBC.at = Date.now(); HBC.slot = slot;
+    var syms = ctGet().last.syms, jobs = [];
+    Object.keys(syms).forEach(function (mk) { if (syms[mk].id) HB_TFS.forEach(function (tf) { jobs.push([mk, tf, syms[mk].id]); }); });
+    if (!jobs.length) { HBC.busy = false; return; }
+    var end = function (err, api) {
+      if (api) try { api.close(); } catch (e) {}
+      HBC.busy = false; HBC.err = err || "";
+      if (!err) {
+        var now = Math.floor(Date.now() / 1000), B = { at: now, src: "your cTrader account", ct: 1, m: {} }, good = 0;
+        jobs.forEach(function (j) {
+          var M = B.m[j[0]] = B.m[j[0]] || {}, map = HBC.bars[j[0] + ":" + j[1]] || {};
+          var b = Object.keys(map).map(function (t) { return map[t]; }).sort(function (a, z) { return a.t - z.t; });
+          M[j[1]] = hbClassify(b); if (M[j[1]]) good++;
+        });
+        if (good >= Math.min(16, jobs.length)) HBC.data = B; else HBC.err = "only " + good + " of " + jobs.length + " charts could be read";
+      }
+      var prev = HB.data; hbPick(); hbDone(!prev);
+    };
+    ctAccount(function () {}, function (api, A) {
+      var i = 0, next = function () {
+        if (i >= jobs.length) return end(null, api);
+        var j = jobs[i++], key = j[0] + ":" + j[1], P = BX_TF[j[1]], sec = P[1], map = HBC.bars[key] || (HBC.bars[key] = {});
+        var ts = Object.keys(map).map(Number), nowMs = Date.now();
+        var from = ts.length ? (Math.max.apply(null, ts) - sec) * 1000 : nowMs - HBC_DAYS[j[1]] * 864e5;
+        var step = function (t0) {
+          if (t0 >= nowMs) return trim();
+          var t1 = Math.min(nowMs, t0 + P[2] * 864e5);
+          api.req(2137, { ctidTraderAccountId: A.acct, symbolId: j[2], period: P[0], fromTimestamp: Math.floor(t0), toTimestamp: Math.floor(t1) }, function (r) {
+            (r.trendbar || []).forEach(function (x) { var lo = +x.low, t = +x.utcTimestampInMinutes * 60; if (!(lo > 0) || (t + sec) * 1000 > nowMs) return;
+              map[t] = { t: t, o: (lo + +(x.deltaOpen || 0)) / 1e5, h: (lo + +(x.deltaHigh || 0)) / 1e5, l: lo / 1e5, c: (lo + +(x.deltaClose || 0)) / 1e5 }; });
+            step(t1);
+          });
+        };
+        var trim = function () { var k = Object.keys(map).map(Number).sort(function (a, z) { return a - z; }); k.slice(0, Math.max(0, k.length - 600)).forEach(function (t) { delete map[t]; }); next(); };
+        step(from);
+      };
+      next();
+    }, function (err) { end(err || "could not reach cTrader"); });
+  }
   function hbLoad(force) {
+    hbCtLoad(force);
     if (HB.busy || !window.fetch || (!force && Date.now() - HB.at < 120000)) return;
     HB.busy = true; HB.at = Date.now();
     fetch(hbUrl() + "?t=" + Math.floor(Date.now() / 120000), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (j) { if (!j || !j.m || !j.at) throw new Error("not a board"); HB.data = j; HB.err = ""; }, function (e) { HB.err = e.message || "no connection"; })
-      .then(function () { HB.busy = false; if ($("view-home").classList.contains("on") && !document.querySelector("#homeBody input:focus")) paintHome(); });
+      .then(function (j) { if (!j || !j.m || !j.at) throw new Error("not a board"); HB.yahoo = j; HB.err = ""; }, function (e) { HB.err = e.message || "no connection"; })
+      .then(function () { HB.busy = false; var prev = HB.data; hbPick(); if (HB.data !== prev) hbDone(!prev); });
   }
+  /* the board keeps itself fresh while the Trade screen is open */
+  setInterval(function () { if (!document.hidden && $("view-home") && $("view-home").classList.contains("on")) hbLoad(); }, 6e4);
   function hbCell(mk, tf) { var B = HB.data; return B && B.m && B.m[mk] ? B.m[mk][tf] || null : null; }
   /** the EURUSD price for a euro account: the typed one, else the board's */
   function hmFx(C) { var v = hmNum(C.fx); if (v > 0) return v; var c = hbCell("EURUSD", "15") || hbCell("EURUSD", "60"); return c && c.px > 0 ? c.px : NaN; }
@@ -19600,7 +19662,7 @@ var PROG = (function () {
     var d = new Date(H.sug * 1000), fx = COSTS.isFx(H.mk);
     return '<div class="hmsug"><b>Filled in from the board</b>, from the bar of ' + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + '. ' +
       (H.ch === "limits" ? 'The top and bottom of the range.' : H.sit === "r" ? 'The range, an entry just beyond the last bar and a stop beyond the edge.' : 'Entry just beyond the last closed bar, stop beyond the last three bars.') +
-      ' Compare with cTrader and change a number if it differs. ' + (fx ? '' : '<span class="am">On ' + COSTS.name(H.mk) + ' the board\'s prices can sit a fixed gap away from your broker\'s. The <b>distances</b> stay right: use the stop and target distance, or type your own prices.</span>') + '</div>';
+      ' Compare with cTrader and change a number if it differs. ' + (fx || (HB.data && HB.data.ct) ? '' : '<span class="am">On ' + COSTS.name(H.mk) + ' the board\'s prices can sit a fixed gap away from your broker\'s. The <b>distances</b> stay right: use the stop and target distance, or type your own prices.</span>') + '</div>';
   }
   function hbMini(cv, c) {
     var r = window.devicePixelRatio || 1, W = cv.clientWidth || 300, Hh = cv.clientHeight || 150; cv.width = W * r; cv.height = Hh * r;
@@ -19614,7 +19676,7 @@ var PROG = (function () {
   }
   function hbHtml(H, C) {
     var B = HB.data, o = ['<div class="hmbox" id="hmBoard"><h5>Where is something to do? <button class="lgi' + (H.binfo ? " on" : "") + '" type="button" data-a="binfo" title="How to read the board">i</button></h5>'];
-    if (H.binfo) o.push('<div class="lginfo"><b>How to read it.</b> One row per market, one box per timeframe. <b class="up">\u25B2</b> trend up, <b class="dn">\u25BC</b> trend down, <b class="am">\u25AD</b> range, a dot is unclear. A bright border means something is happening <b>now</b>: a trend that is back at its EMA, or a range with price in its outer third. A faded, crossed box does not fit your account: the smallest size would already risk more than one and a half times what you allow. Tap a box to see its chart and to fill in the order card.<br><br>The board is a help for your eyes, not a signal. A job reads prices from Yahoo Finance every 5 minutes, so the board runs 5 to 15 minutes behind and its prices can differ a little from cTrader. It is fine for the 15-minute chart and up; there is no 5-minute column. Always check the chart in cTrader before you place anything.</div>');
+    if (H.binfo) o.push('<div class="lginfo"><b>How to read it.</b> One row per market, one box per timeframe. <b class="up">\u25B2</b> trend up, <b class="dn">\u25BC</b> trend down, <b class="am">\u25AD</b> range, a dot is unclear. A bright border means something is happening <b>now</b>: a trend that is back at its EMA, or a range with price in its outer third. A faded, crossed box does not fit your account: the smallest size would already risk more than one and a half times what you allow. Tap a box to see its chart and to fill in the order card.<br><br>The board is a help for your eyes, not a signal. With cTrader connected, the board reads your own broker\'s bars every time a 15-minute bar closes (and at least every 5 minutes), so its prices are cTrader\'s. Without it, a job reads Yahoo Finance every 5 minutes: then the board runs 5 to 15 minutes behind and gold, indices and oil sit a little away from cTrader\'s prices. It works on closed bars, from the 15-minute chart up; there is no 5-minute column. Always check the chart in cTrader before you place anything.</div>');
     if (!B) { o.push('<div class="hmneed">' + (HB.err ? 'The board could not be loaded (' + esc(HB.err) + '). You can still pick the market and the situation yourself below. <button type="button" class="hmlink" data-a="bload">Try again</button>' : 'Loading the board\u2026') + '</div></div>'); return o.join(""); }
     var age = Math.round((Date.now() / 1000 - B.at) / 60), now = [];
     o.push('<div class="hbgrid"><span></span>' + HB_TFS.map(function (t) { return '<span class="hbh">' + HB_TFN[t] + '</span>'; }).join(""));
@@ -19637,7 +19699,8 @@ var PROG = (function () {
     var sel = (H.bsel || "").split(":"), sc = sel.length === 2 ? hbCell(sel[0], sel[1]) : null;
     if (sc) o.push('<div class="hbwhy"><canvas id="hbMini"></canvas><div class="hmsm">' + hbWhy(sel[0], sel[1], sc, C) + '</div></div>');
     var d = new Date(B.at * 1000);
-    o.push('<div class="hmsm mu' + (age > 25 ? " am" : "") + '">Updated ' + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + (age > 25 ? " (" + (age >= 120 ? Math.round(age / 60) + " hours" : age + " minutes") + " ago: the board is behind)" : "") + ' \u00B7 prices from ' + esc(B.src || "a public feed") + ', not from your broker <button type="button" class="hmlink" data-a="bload">Refresh</button></div></div>');
+    var src = B.ct ? 'prices from your cTrader account (' + esc(((ctGet().last || {}).broker) || 'your broker') + '), closed bars only' : 'prices from ' + esc(B.src || 'a public feed') + ', not from your broker' + (hbCtOk() ? (HBC.busy ? ' (reading cTrader\u2026)' : HBC.err ? ' <span class="am">(cTrader could not be read: ' + esc(HBC.err) + ')</span>' : '') : ' (connect cTrader under Review my trades to use your broker\'s prices)');
+    o.push('<div class="hmsm mu' + (age > 25 ? " am" : "") + '">Updated ' + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + (age > 25 ? " (" + (age >= 120 ? Math.round(age / 60) + " hours" : age + " minutes") + " ago: the board is behind)" : "") + ' \u00B7 ' + src + ' <button type="button" class="hmlink" data-a="bload">Refresh</button></div></div>');
     return o.join("");
   }
   function hmLogged(ch) { return lglogGet().filter(function (x) { return x.took && x.ch === ch; }).length; }

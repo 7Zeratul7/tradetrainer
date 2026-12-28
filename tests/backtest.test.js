@@ -45,12 +45,13 @@ const mock = () => {
     const ctx = await br.newContext({ viewport: { width: W, height: 900 } });
     const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
     await pg.addInitScript(mock);
+    await pg.addInitScript(() => { window.TT_BOARD_CT = false; });   /* the board's own cTrader read (tests/board.test.js) would change the EURUSD price and the request counts mid-test */
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 'old', refresh: 'r1', host: 'live' })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.28.3', W + ': version 4.8.0');
+    ok(await pg.textContent('#verTag') === 'v4.29.0', W + ': version 4.8.0');
     if (W === 390) {
       /* the backtest's check is the board's check */
       const series = []; let p = 100; for (let i = 0; i < 400; i++) { const o = p; p *= 1 + 0.004 * Math.sin(i / 23) + 0.003 * (Math.sin(i * 7.3) ); series.push({ t: i * 900, o, h: Math.max(o, p) * 1.001, l: Math.min(o, p) * 0.999, c: p }); }
