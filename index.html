@@ -1220,7 +1220,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.25.0", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.25.1", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20802,7 +20802,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, slRecord: function (l, px) { return slRecord(l, px); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -21723,6 +21723,11 @@ var PROG = (function () {
         /* the stop is already somewhere else than the first stop: that move happened before the app saw it */
         if (p.sl0 != null && p.slNow != null && Math.abs(p.sl0 - p.slNow) > 1e-9) q.mv.push({ t: null, k: "sl", from: p.sl0, to: p.slNow, r: null }); }
       if (p.sl0 != null && q.sl0 !== p.sl0 && !q.mv.some(function (m) { return m.t == null; })) { q.sl0 = p.sl0; ch = true; }
+      /* the first stop came in later (the Trade tab saw the trade first, without the order history): the stop the app first saw
+         is already a move away from it, made before the app saw it */
+      if (p.sl0 != null && q.sl0 != null && !q.mv.some(function (m) { return m.t == null && m.k === "sl"; })) {
+        var seen = q.mv.filter(function (m) { return m.k === "sl"; }), s1 = seen.length ? seen[0].from : q.sl;
+        if (s1 != null && Math.abs(s1 - q.sl0) > 1e-9) { q.mv.unshift({ t: null, k: "sl", from: q.sl0, to: s1, r: null }); ch = true; } }
       var r = px && px[id] != null ? +px[id].toFixed(2) : null;
       [["sl", p.slNow], ["tp", p.tp]].forEach(function (k) { var old = q[k[0]], nw = k[1] == null ? null : k[1];
         if ((old == null) !== (nw == null) || (old != null && Math.abs(old - nw) > 1e-9)) { q.mv.push({ t: now, k: k[0], from: old, to: nw, r: r }); q[k[0]] = nw; ch = true; } });
