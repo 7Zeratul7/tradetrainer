@@ -5,11 +5,59 @@
   "headline": "You are +€240 after costs over 183 trades. From now on every rule gets tested on your own trades in the rule lab, and only rules that help you in both halves of your history count. The rest are just watched, and every review judges them all again.",
   "focus": "Proven so far: no flip after a loss (+9.7R over 27 trades, helped in both halves). Close to proven but not steady yet: no new trades 15:00–16:00, no Bitcoin, the 15-minute wait after a loss and a fixed 3R target. They helped overall, but not in your first weeks.",
   "notes": [
-    { "s": "up", "t": "Keep: US100 and gold", "d": "US100 +€120 (39 trades), gold +€95 (78). Skipping either would have cost you 15R in the lab.", "go": "Look at these first every session." },
-    { "s": "up", "t": "Active rule: no flip after a loss", "d": "27 trades went the other way on the same market within 15 minutes of a loss. Without them you would have +9.7R (+€138), and it helped in both halves.", "go": "After a stop-out, no trade the other way on that market for 15 minutes." },
-    { "s": "am", "t": "Watching: 15–16h, Bitcoin, the 15-min wait, 3R target", "d": "Each helped overall (+3.6R to +10.7R) but not in your first weeks, so none counts as a rule yet. The lab re-checks them with every review.", "go": "Follow them if you like, but the app only checks proven rules." },
-    { "s": "dn", "t": "Dropped: early stop moves", "d": "Break-even at +1R and the +1R lock at +1.5R cost you R in the replay of your real price paths. Neither is a rule any more.", "go": "Let your first stop and the target do the work. The lab keeps testing both." },
-    { "s": "dn", "t": "Dropped: daily trade limits", "d": "Max 3 or 5 trades a day and stopping after 2 or 3 losses would all have cut good trades: −15R to −23R.", "go": "No fixed daily count. Flips and revenge entries are what to watch for." },
-    { "s": "dn", "t": "Dropped: hold at least 1 hour", "d": "The trades you closed yourself within an hour (not by stop or target) made money overall. The losses there came from stops, not from closing early.", "go": "Closing early is fine when your read says so." }
+    {
+      "s": "up",
+      "t": "Keep: US100 and gold",
+      "d": "US100 +€120 (39 trades), gold +€95 (78). Skipping either would have cost you 15R in the lab.",
+      "go": "Look at these first every session."
+    },
+    {
+      "s": "up",
+      "t": "Active rule: no flip after a loss",
+      "d": "27 trades went the other way on the same market within 15 minutes of a loss. Without them you would have +9.7R (+€138), and it helped in both halves.",
+      "go": "After a stop-out, no trade the other way on that market for 15 minutes."
+    },
+    {
+      "s": "am",
+      "t": "Watching: 15–16h, Bitcoin, the 15-min wait, 3R target",
+      "d": "Each helped overall (+3.6R to +10.7R) but not in your first weeks, so none counts as a rule yet. The lab re-checks them with every review.",
+      "go": "Follow them if you like, but the app only checks proven rules."
+    },
+    {
+      "s": "am",
+      "t": "New: trail after +2R, close at 22:00",
+      "d": "On your 183 real price paths: once +2R, a stop 1R behind the best price would have added +2.3R over 30 trades; closing at 22:00 +1.6R over 30. Both helped early on but not lately, so they are watched.",
+      "go": "No change yet. The lab re-checks them with every review."
+    },
+    {
+      "s": "dn",
+      "t": "Dropped: early stop moves",
+      "d": "Break-even at +1R and the +1R lock at +1.5R cost you R in the replay of your real price paths. Neither is a rule any more.",
+      "go": "Let your first stop and the target do the work. The lab keeps testing both."
+    },
+    {
+      "s": "dn",
+      "t": "Tested and hurt: other management ideas",
+      "d": "Target at the last major swing −13.1R, time stop after 2h flat −13.4R (4h −5.0R), half off at +1R −6.1R (at +2R −0.7R), trail after +1R −4.8R. Your own exits beat all of them.",
+      "go": "Keep managing your way. The lab keeps testing these."
+    },
+    {
+      "s": "dn",
+      "t": "Tested from trading books and prop firms: none beat you",
+      "d": "Trend filters hurt most: only with the 12-hour move −25.8R, only on the trend side of the 1h 20 EMA −12.9R. Stop at least 1 hour-ATR −20.2R, one trade per market a day −19.5R, done for the day at +3R −10.8R, BE at +2R −5.5R. The chandelier trail looks +13.5R, but one gold trade gives +17R of it, so it is only watched.",
+      "go": "Your counter-trend and same-market re-entries make money. Keep them."
+    },
+    {
+      "s": "dn",
+      "t": "Dropped: daily trade limits",
+      "d": "Max 3 or 5 trades a day and stopping after 2 or 3 losses would all have cut good trades: −15R to −23R.",
+      "go": "No fixed daily count. Flips and revenge entries are what to watch for."
+    },
+    {
+      "s": "dn",
+      "t": "Dropped: hold at least 1 hour",
+      "d": "The trades you closed yourself within an hour (not by stop or target) made money overall. The losses there came from stops, not from closing early.",
+      "go": "Closing early is fine when your read says so."
+    }
   ]
 }
