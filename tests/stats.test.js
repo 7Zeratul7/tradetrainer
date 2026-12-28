@@ -7,7 +7,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
 const DAY = 86400, base = Math.floor(Date.UTC(2026, 11, 1, 9, 0) / 1000);   /* 1 Dec 2026 10:00 Dutch time */
 const T = []; let id = 1;
 const add = (mk, d, t0, hold, net, taken, mfe) => T.push({ id: String(id++), mk, sym: 1, d, t0, t1: t0 + hold, e: 1, x: 1, vol: 1, net, gross: net, cost: 0, sl: 0.9, tp: null, name: mk,
-  rp: { taken, mfe, mae: -1, a4: taken, a24: taken, stopped: taken <= -0.9, later: null, hold: hold / 3600, by: 'stop', tf: '15', covered: true } });
+  rp: { taken, mfe, lk: mfe >= 1.5 && taken < 1 ? 1 : taken, lkOn: mfe >= 1.5, be: mfe >= 1 && taken < 0 ? 0 : taken, beOn: mfe >= 1, mae: -1, a4: taken, a24: taken, stopped: taken <= -0.9, later: null, hold: hold / 3600, by: 'stop', tf: '15', covered: true } });
 for (let i = 0; i < 20; i++) {
   const t = base + i * DAY;
   add('XAUUSD', 1, t, 2 * 3600, i % 4 === 3 ? -5 : 10, i % 4 === 3 ? -1 : 2, 2.5);
@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.15.1', W + ': version 4.14.0');
+    ok(await pg.textContent('#verTag') === 'v4.16.0', W + ': version 4.14.0');
     ok(/Open my stats/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();
@@ -46,14 +46,20 @@ const srv = http.createServer((q, r) => {
     ok(!S.fb.some(f => /smaller|lower risk|less risk|reduce/i.test(f + '')), W + ': no advice to lower risk or size');
     const wk = await pg.evaluate(() => ['2026-11-30', '2026-12-28', '2027-01-04', '2026-01-01', '2020-12-31'].map(TT.st.week).join(','));
     ok(wk === '49,53,1,1,53', W + ': ISO week numbers (' + wk + ')');
+    const Z = await pg.evaluate(([T]) => TT.st.streaks(T.map(x => ({ ...x }))).map(z => z.R.short + ':' + z.cur + '/' + z.best + '/' + z.ok + '/' + z.last.length), [T]);
+    ok(Z.length === 5 && Z[3] === 'No BTCUSD:0/15/17/20' && Z[4] === '+1R lock:0/3/15/20', W + ': rule streaks counted ' + JSON.stringify(Z));
+    const sl = await pg.evaluate(([T]) => { const M = TT.st.slots(T.map(x => ({ ...x }))); return [M.Gold['09\u201312'].n, M.EURUSD['15\u201316 US open'].net]; }, [T]);
+    ok(sl[0] === 20 && sl[1] === -100, W + ': best-slot map cells ' + JSON.stringify(sl));
+    const fo = await pg.evaluate(([T, now]) => { localStorage.removeItem('tt_st'); const C = T.map(x => ({ ...x })); const G = TT.st.focus(C, now * 1000); const f = G.F[G.wk]; const sc = TT.st.score(C, G.wk, f.spec); return { wk: G.wk, spec: f.spec, n: sc.n, again: JSON.stringify(TT.st.focus(C.slice(0, 5), now * 1000).F[G.wk].spec) === JSON.stringify(f.spec) }; }, [T, now]);
+    ok(fo.wk === '2026-12-28' && fo.spec && fo.spec.k && fo.again, W + ': weekly focus picked once for the week and kept (' + JSON.stringify(fo) + ')');
     await pg.click('nav [data-view="mystats"]');
     ok(await pg.isVisible('#view-mystats') && /My stats/.test(await pg.textContent('#myStatsBody')), W + ': Stats tab in the top bar opens the stats page');
     await pg.waitForSelector('#stCoach h4', { timeout: 5000 }).catch(() => {});
     const txt = (await pg.textContent('#myStatsBody')).replace(/\s+/g, ' ');
     ok(/Claude's notes/.test(txt) && /Test headline from Claude/.test(txt) && /Focus now: Gold in the morning/.test(txt), W + ': Claude\'s notes loaded from coach.json');
     ok(/trades closed since these notes/.test(txt), W + ': says how many trades are newer than the notes');
-    ok(await pg.$$eval('#stOut .sttile', e => e.length) === 6 && await pg.$('#stOut svg.stcurve') && await pg.$$eval('#stOut .stday', e => e.length) > 5, W + ': tiles, money line and day bars drawn');
-    ok(/IF YOU CHANGE ONE THING/i.test(txt) && /Per market/.test(txt) && /Time of day/.test(txt) && /Day of the week/.test(txt) && /Holding time/.test(txt) && /Week 49 \u00b7 30 Nov/.test(txt), W + ': one-thing banner and breakdown tables');
+    ok(await pg.$$eval('#stOut .sttile', e => e.length) === 6 && await pg.$('#stOut svg.stcurve') && await pg.$$eval('#stOut .stday', e => e.length) > 5 && await pg.$$eval('#stOut .sttri', e => e.length) === 4 && await pg.$$eval('#stOut .stpkr', e => e.length) === 15, W + ': tiles, money line and day bars drawn');
+    ok(/Per market/.test(txt) && /Time of day/.test(txt) && /Day of the week/.test(txt) && /Holding time/.test(txt) && /Week 49 \u00b7 30 Nov/.test(txt) && /This week's focus/i.test(txt) && /Rule streaks/.test(txt) && /Lock \+1R at \+1\.5R/.test(txt) && /Break-even at \+1R/.test(txt) && /Best-slot map/.test(txt) && /Week on week/.test(txt) && /Peak kept, per trade/.test(txt), W + ': one-thing banner and breakdown tables');
     const sw = await pg.$eval('#myStatsBody', e => e.scrollWidth <= e.clientWidth + 1); ok(sw, W + ': no sideways scroll on the page');
     await pg.click('[data-sd="7"]');
     const t7 = (await pg.textContent('#stOut')).replace(/\s+/g, ' ');
