@@ -52,13 +52,18 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.15.1', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.16.0', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
     const txt = (await pg.textContent('#trOut')).replace(/\s+/g, ' ');
     ok(await pg.evaluate(() => window.__blocked === 1 && window.__req[2133] >= 2), W + ': rate limit (BLOCKED_PAYLOAD_TYPE) waited and asked again instead of stopping');
     ok(/2 closed trades/.test(txt), W + ': two closed trades found');
+    const lk = await pg.evaluate(() => JSON.parse(localStorage.tt_tr).last.T.map(x => [x.rp.lk === x.rp.taken, x.rp.lkOn, x.rp.be === x.rp.taken, typeof x.rp.beOn].join()));
+    ok(lk.every(v => v === 'true,false,true,boolean'), W + ': replay stores what the +1R lock and break-even would have done (neither trade reached them) ' + JSON.stringify(lk));
+    const sim = await pg.evaluate(() => { const b = []; const t0 = 1e9; const px = [1.1, 1.1016, 1.1032, 1.1018, 1.1015, 1.1040];   /* buy 1.1000, stop 1.0980: +1.6R, back to +0.75R, close +2R */
+      px.forEach((p, i) => b.push({ t: t0 + i * 300, o: p, h: p + 0.0001, l: p - 0.0001, c: p })); return TT.tr.replay({ d: 1, e: 1.1, sl: 1.098, x: 1.104, t0: t0, t1: t0 + 6 * 300, gross: 1 }, b, 10); });
+    ok(sim && sim.lkOn && sim.lk === 1 && sim.beOn && sim.be === 2, W + ': a trade that went +1.6R, dipped to +0.75R and closed +2R: the lock would have exited at +1R, break-even would have kept +2R (' + JSON.stringify(sim && [sim.lk, sim.be, sim.taken]) + ')');
     const late = await pg.evaluate(() => TT.tr.positions(
       [{ positionId: 300, symbolId: 1, executionTimestamp: 1e12, executionPrice: 2000, tradeSide: 1, dealStatus: 2, filledVolume: 100 },
        { positionId: 300, symbolId: 1, executionTimestamp: 1e12 + 6e5, executionPrice: 1980, tradeSide: 2, dealStatus: 2, filledVolume: 100, closePositionDetail: { entryPrice: 2000, grossProfit: -2000, swap: 0, commission: 0, closedVolume: 100, moneyDigits: 2 } }],
