@@ -736,6 +736,8 @@
   .hbc.hot{border-width:2px;border-color:currentColor;box-shadow:0 0 0 2px rgba(255,255,255,.08)}
   .hbc.nf,.hbc.cl{opacity:.38}.hbc.nf{text-decoration:line-through}
   .hbc.sel{outline:2px solid var(--paper);outline-offset:1px}.hbc.none{border-style:dashed}
+  .hbkey{display:flex;flex-direction:column;gap:4px;margin:8px 0 2px;font-size:11.5px;color:var(--muted);line-height:1.35}.hbkey span{display:flex;gap:8px;align-items:flex-start}
+  .hbk{flex:0 0 auto;width:18px;height:12px;margin-top:1px;border-radius:3px;background:var(--bg3);border:1px solid var(--line)}.hbk.hot{border:2px solid var(--up)}.hbk.sel{outline:2px solid var(--paper);outline-offset:0}.hbk.nf{opacity:.38;background:#12291d}
   .hmsug{border-left:3px solid var(--blue);background:#101a26;padding:8px 10px;border-radius:0 9px 9px 0;margin:6px 0 8px;font-size:12.5px;line-height:1.5;color:#cfd9e6}
   .hbwhy{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
   #hbMini{width:100%;height:150px;display:block;background:#0B0E13;border-radius:8px}
@@ -1231,7 +1233,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.28.2", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.28.3", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19626,6 +19628,10 @@ var PROG = (function () {
       });
     });
     o.push('</div>');
+    /* always-visible key: what the borders and faded boxes mean (the full explanation stays under the i) */
+    o.push('<div class="hbkey"><span><i class="hbk hot"></i>Bright border: something to do <b>now</b> (trend back at its EMA, or price in the outer third of a range). Same as the Now list below.</span>' +
+      '<span><i class="hbk sel"></i>White border: the box you tapped (its chart is shown below).</span>' +
+      '<span><i class="hbk nf"></i>Faded: does not fit your account, or the market is closed.</span></div>');
     if (now.length) o.push('<div class="hml">Now:</div><div class="hmchips">' + now.sort(function (a, b) { return +b[1] - +a[1]; }).slice(0, 8).map(function (q) { var c = q[2];
       return '<button type="button" class="hmchip ' + (c.s === "tu" || c.now === "lo" ? "up" : "dn") + ' on" data-bc="' + q[0][2] + ":" + q[1] + '">' + q[0][0] + " " + HB_TFN[q[1]] + ": " + (c.now === "pb" ? "pullback, " + (c.s === "tu" ? "buy" : "sell") : c.now === "lo" ? "range low, buy" : "range high, sell") + '</button>'; }).join("") + '</div>');
     var sel = (H.bsel || "").split(":"), sc = sel.length === 2 ? hbCell(sel[0], sel[1]) : null;
