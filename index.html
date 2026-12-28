@@ -20932,6 +20932,22 @@ var PROG = (function () {
     [2, 4].forEach(function (h) { var at = T.t0 + h * 3600, pk = -1e9; ex["ts" + h] = null; if (T.t1 <= at) return;
       for (k = i; k < n && b[k].t + 300 <= at; k++) pk = Math.max(pk, H(k));
       if (k < n && k > i && pk < 0.5 && b[k].t < T.t1) ex["ts" + h] = f(R(b[k - 1].c)); });
+    /* classic filters from the hour chart before entry: 1h bars built from the 5m bars */
+    var hb = []; for (k = i; k - 12 >= 0 && hb.length < 48; k -= 12) { var hh = -1e18, ll = 1e18; for (m = k - 12; m < k; m++) { hh = Math.max(hh, b[m].h); ll = Math.min(ll, b[m].l); } hb.unshift({ h: hh, l: ll, c: b[k - 1].c }); }
+    var dist = Math.abs(R(T.e + d) - R(T.e)) > 0 ? 1 / Math.abs(R(T.e + d) - R(T.e)) : 0;   /* price distance of 1R */
+    if (hb.length >= 12 && dist > 0) { var atr = 0, q14 = hb.slice(-14); q14.forEach(function (z) { atr += z.h - z.l; }); atr /= q14.length;
+      var ema = hb[0].c, a = 2 / 21; hb.forEach(function (z) { ema = z.c * a + ema * (1 - a); });
+      ex.atrR = f(atr / dist); ex.ema = (T.e - ema) * d > 0 ? 1 : -1; ex.ext = atr > 0 ? f(Math.abs(T.e - ema) / atr) : null;
+      ex.d12 = (T.e - hb[hb.length - 12].c) * d > 0 ? 1 : -1;
+      /* chandelier: a stop 3 hour-ATRs behind the best price, acting once it is above your first stop; held past your exit up to a day */
+      var cw = 3 * atr / dist, pk = -1e9, on = false, out = null, last = null;
+      for (k = i; k < n && b[k].t < T.t1 + 86400; k++) { if (!on && b[k].t >= T.t1) break;
+        if (on && L(k) <= pk - cw) { out = pk - cw; break; } pk = Math.max(pk, H(k)); if (pk - cw > -1) on = true; last = k; }
+      ex.ch = !on ? null : f(out != null ? out : R(b[last].c)); }
+    /* stop moves later than +1R: break-even once +2R, lock +1R once +2R */
+    [["b2", 2, 0], ["l2", 2, 1]].forEach(function (g) { var on = false, hit = false;
+      for (k = i; k < n && b[k].t < T.t1; k++) { if (on && L(k) <= g[2]) { hit = true; break; } if (H(k) >= g[1]) on = true; }
+      ex[g[0]] = !on ? null : hit ? g[2] : f(taken); });
     ex.c22 = null; var nl0 = stNl(T.t0);
     if (nl0.h >= 7 && nl0.h < 22) for (k = i + 1; k < n && b[k].t < T.t1; k++) { var q = stNl(b[k].t); if (q.day !== nl0.day || q.h >= 22) { ex.c22 = f(R(b[k - 1].c)); break; } }
     return ex;
@@ -21232,7 +21248,11 @@ var PROG = (function () {
       all.forEach(function (y) { if (y === x) return; if (y.t1 <= x.t0 && (!prev || y.t1 > prev.t1)) prev = y; if (y.t0 < x.t0 && y.t1 > x.t0) open++; });
       x._rev = !!(prev && prev.net < 0 && x.t0 - prev.t1 < 900); x._flip = x._rev && prev.mk === x.mk && prev.d !== x.d; x._open = open;
       x._dayN = perDay[x._nl.day] = (perDay[x._nl.day] || 0) + 1;
-      x._dayLoss = all.filter(function (y) { return y !== x && y.t1 <= x.t0 && y.net < 0 && stNl(y.t1).day === x._nl.day; }).length;
+      var same = all.filter(function (y) { return y !== x && y.t1 <= x.t0 && stNl(y.t1).day === x._nl.day; });
+      x._dayLoss = same.filter(function (y) { return y.net < 0; }).length;
+      x._dayR = same.reduce(function (t, y) { return t + (y.rp ? y.rp.taken : 0); }, 0);
+      x._mkDay = all.filter(function (y) { return y !== x && y.mk === x.mk && y.t0 < x.t0 && stNl(y.t0).day === x._nl.day; }).length;
+      x._stack = all.some(function (y) { return y !== x && y.mk === x.mk && y.t0 < x.t0 && y.t1 > x.t0; });
     });
   }
   function stEur(v, cur) { return (v >= 0 ? "+" : "\u2212") + (cur || "\u20AC") + Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 2); }
@@ -21409,6 +21429,19 @@ var PROG = (function () {
     if (r.k === "dstop") return { name: "Stop for the day after " + r.n + " losses", short: "Stop after " + r.n + " losses", test: function (x) { return (x._dayLoss || 0) < r.n; } };
     if (r.k === "tp") return { name: "Fixed target at +" + r.x + "R", short: r.x + "R target", test: function (x) { return x.rp && x.rp.mfe >= r.x ? x.rp.taken >= r.x - 0.1 : null; } };
     if (r.k === "be") return { name: "Break-even once a trade reaches +1R", short: "BE at +1R", test: function (x) { return x.rp && x.rp.mfe >= 1 ? x.rp.taken >= -0.05 : null; } };
+    if (r.k === "d12") return { name: "Only with the last 12 hours' move", short: "With 12h move", test: function (x) { return x.rp && x.rp.ex && x.rp.ex.d12 ? x.rp.ex.d12 > 0 : null; } };
+    if (r.k === "ema") return { name: "Only on the trend side of the hourly 20 EMA", short: "With 1h EMA", test: function (x) { return x.rp && x.rp.ex && x.rp.ex.ema ? x.rp.ex.ema > 0 : null; } };
+    if (r.k === "ext") return { name: "No entry over 2 hour-ATRs from the hourly 20 EMA", short: "Not stretched", test: function (x) { return x.rp && x.rp.ex && x.rp.ex.ext != null ? x.rp.ex.ext <= 2 : null; } };
+    if (r.k === "tight") return { name: "Stop at least 1 hour-ATR away", short: "Stop \u2265 1 ATR", test: function (x) { return x.rp && x.rp.by === "stop" && x.rp.ex && x.rp.ex.atrR ? 1 / x.rp.ex.atrR >= 1 : null; } };
+    if (r.k === "wide") return { name: "Stop at most 3 hour-ATRs away", short: "Stop \u2264 3 ATR", test: function (x) { return x.rp && x.rp.by === "stop" && x.rp.ex && x.rp.ex.atrR ? 1 / x.rp.ex.atrR <= 3 : null; } };
+    if (r.k === "wd") return { name: "No trades on " + ({ Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday" })[r.wd], short: "No " + r.wd, test: function (x) { return x._nl.wd !== r.wd; } };
+    if (r.k === "dayR") return { name: "Stop for the day when down " + r.n + "R", short: "Day stop \u2212" + r.n + "R", test: function (x) { return (x._dayR || 0) > -r.n; } };
+    if (r.k === "dayW") return { name: "Stop for the day when up " + r.n + "R", short: "Done at +" + r.n + "R", test: function (x) { return (x._dayR || 0) < r.n; } };
+    if (r.k === "mk1") return { name: "One trade per market per day", short: "1 per market", test: function (x) { return !x._mkDay; } };
+    if (r.k === "stack") return { name: "No second trade on a market that is already open", short: "No stacking", test: function (x) { return !x._stack; } };
+    if (r.k === "b2") return { name: "Break-even once a trade reaches +2R", short: "BE at +2R", test: function () { return null; } };
+    if (r.k === "l2") return { name: "Lock +1R once a trade reaches +2R", short: "Lock at +2R", test: function () { return null; } };
+    if (r.k === "ch") return { name: "Chandelier: stop 3 hour-ATRs behind the best price", short: "Chandelier", test: function () { return null; } };
     if (r.k === "half") return { name: "Half off at +" + r.x + "R, rest your way", short: "Half at " + r.x + "R", test: function () { return null; } };
     if (r.k === "trail") return { name: "Once +" + r.x + "R, stop 1R behind the best price", short: "Trail after " + r.x + "R", test: function () { return null; } };
     if (r.k === "sw") return { name: "Target at the last major swing", short: "Swing target", test: function () { return null; } };
@@ -21448,13 +21481,16 @@ var PROG = (function () {
   function labCands(T) {
     var C = [{ k: "wait" }, { k: "flip" }, { k: "wkd" }, { k: "crowd" }, { k: "busy" }, { k: "max3" }, { k: "dstop", n: 2 }, { k: "dstop", n: 3 }, { k: "quick" },
       { k: "tp", x: 2 }, { k: "tp", x: 3 }, { k: "tp", x: 5 }, { k: "lock" }, { k: "be" },
-      { k: "half", x: 1 }, { k: "half", x: 2 }, { k: "trail", x: 1 }, { k: "trail", x: 2 }, { k: "sw" }, { k: "tstop", h: 2 }, { k: "tstop", h: 4 }, { k: "c22" }];
+      { k: "half", x: 1 }, { k: "half", x: 2 }, { k: "trail", x: 1 }, { k: "trail", x: 2 }, { k: "sw" }, { k: "tstop", h: 2 }, { k: "tstop", h: 4 }, { k: "c22" },
+      { k: "tp", x: 1.5 }, { k: "tp", x: 4 }, { k: "b2" }, { k: "l2" }, { k: "ch" },
+      { k: "d12" }, { k: "ema" }, { k: "ext" }, { k: "tight" }, { k: "wide" }, { k: "dayR", n: 2 }, { k: "dayR", n: 3 }, { k: "dayW", n: 3 }, { k: "mk1" }, { k: "stack" }];
+    ["Mon", "Tue", "Wed", "Thu", "Fri"].forEach(function (w) { C.push({ k: "wd", wd: w }); });
     ST_HB.forEach(function (h) { C.push({ k: "hour", h0: h[0], h1: h[1] }); });
     var mk = {}; T.forEach(function (x) { if (x.mk) mk[x.mk] = (mk[x.mk] || 0) + 1; }); Object.keys(mk).forEach(function (m) { if (mk[m] >= 5) C.push({ k: "mk", mk: m }); });
     return C;
   }
-  function labId(sp) { return sp.k + (sp.mk ? ":" + sp.mk : "") + (sp.h0 != null ? ":" + sp.h0 + "-" + sp.h1 : "") + (sp.n ? ":" + sp.n : "") + (sp.x ? ":" + sp.x : "") + (sp.h ? ":" + sp.h : ""); }
-  var LAB_EX = { tp: 1, lock: 1, be: 1, half: 1, trail: 1, sw: 1, tstop: 1, c22: 1 };
+  function labId(sp) { return sp.k + (sp.mk ? ":" + sp.mk : "") + (sp.h0 != null ? ":" + sp.h0 + "-" + sp.h1 : "") + (sp.n ? ":" + sp.n : "") + (sp.x ? ":" + sp.x : "") + (sp.h ? ":" + sp.h : "") + (sp.wd ? ":" + sp.wd : ""); }
+  var LAB_EX = { tp: 1, lock: 1, be: 1, half: 1, trail: 1, sw: 1, tstop: 1, c22: 1, b2: 1, l2: 1, ch: 1 };
   function labIsExit(sp) { return !!LAB_EX[sp.k]; }
   /** a management rule's result on one trade in R, or null when it would not have changed the trade */
   function labAlt(x, sp) { var rp = x.rp; if (!rp) return null;
@@ -21474,7 +21510,8 @@ var PROG = (function () {
       else { var v = R.test(x); if (v !== false) return; aff.push({ t: x.t0, dR: x.rp ? -x.rp.taken : 0, dE: -x.net }); }
     });
     var sum = function (q, k) { return q.reduce(function (s, a) { return s + a[k]; }, 0); }, h = Math.floor(aff.length / 2), a1 = sum(aff.slice(0, h), "dR"), a2 = sum(aff.slice(h), "dR"), dR = sum(aff, "dR");
-    var on = aff.length >= LAB_MIN && dR > 0.5 && a1 > 0 && a2 > 0;
+    var top = aff.reduce(function (m, q) { return Math.max(m, q.dR); }, 0), solo = dR - top > 0.5;   /* not carried by one lucky trade */
+    var on = aff.length >= LAB_MIN && dR > 0.5 && a1 > 0 && a2 > 0 && solo;
     return { sp: sp, id: labId(sp), R: R, n: aff.length, dR: dR, dE: sum(aff, "dE"), h1: a1, h2: a2, on: on, s: on ? "up" : aff.length < LAB_MIN ? "mu" : dR > 0.5 ? "am" : "dn" };
   }
   /** every candidate, best first; cached per set of trades */
@@ -21501,7 +21538,7 @@ var PROG = (function () {
         '<span class="' + (r.h1 > 0 ? "up" : "dn") + '">' + (r.h1 >= 0 ? "+" : "\u2212") + Math.abs(r.h1).toFixed(1) + '</span> / <span class="' + (r.h2 > 0 ? "up" : "dn") + '">' + (r.h2 >= 0 ? "+" : "\u2212") + Math.abs(r.h2).toFixed(1) + '</span>']; };
     return '<div class="hmsm">' + (act.length ? '<b class="up">' + act.length + ' active rule' + (act.length === 1 ? "" : "s") + '</b>: these drive your streaks, the open-trade checks and the weekly focus.' : 'No rule has proven itself yet.') + ' ' + res.length + ' rules tested on ' + T.length + ' trades.</div>' +
       ltable(["Status", "Rule", "Trades", "Effect", "Money", "1st / 2nd half"], res.map(row)) +
-      '<div class="hmsm mu">Effect = what your result would have been with the rule, against what you did. Skip rules: the trades it would have stopped, turned around. Target and stop rules: replayed on each trade\'s price path. <b>Active</b> = ' + LAB_MIN + '+ trades affected, more than +0.5R, and it helped in both halves of your history. Every review tests all rules again: a rule that stops helping is dropped, one that starts helping becomes active. * Hold 1 hour cannot be replayed: counted by what the early closes made. Half off, trailing, swing target, time stop and 22:00 rules show after your next review run.</div>';
+      '<div class="hmsm mu">Effect = what your result would have been with the rule, against what you did. Skip rules: the trades it would have stopped, turned around. Target and stop rules: replayed on each trade\'s price path. <b>Active</b> = ' + LAB_MIN + '+ trades affected, more than +0.5R even without its single best trade, and it helped in both halves of your history. Every review tests all rules again: a rule that stops helping is dropped, one that starts helping becomes active. * Hold 1 hour cannot be replayed: counted by what the early closes made. Half off, trailing, swing target, time stop and 22:00 rules show after your next review run.</div>';
   }
   /* ---------------- This week's focus: one rule, picked at the start of the week from your biggest leak until then ---------------- */
   function stWeekKey(ms) { var d = new Date(ms), m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7)); return m.toISOString().slice(0, 10); }

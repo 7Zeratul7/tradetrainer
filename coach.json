@@ -43,6 +43,12 @@
     },
     {
       "s": "dn",
+      "t": "Tested from trading books and prop firms: none beat you",
+      "d": "Trend filters hurt most: only with the 12-hour move −25.8R, only on the trend side of the 1h 20 EMA −12.9R. Stop at least 1 hour-ATR −20.2R, one trade per market a day −19.5R, done for the day at +3R −10.8R, BE at +2R −5.5R. The chandelier trail looks +13.5R, but one gold trade gives +17R of it, so it is only watched.",
+      "go": "Your counter-trend and same-market re-entries make money. Keep them."
+    },
+    {
+      "s": "dn",
       "t": "Dropped: daily trade limits",
       "d": "Max 3 or 5 trades a day and stopping after 2 or 3 losses would all have cut good trades: −15R to −23R.",
       "go": "No fixed daily count. Flips and revenge entries are what to watch for."
