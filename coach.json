@@ -1,0 +1,15 @@
+{
+  "date": "28 Dec 2026",
+  "trades": 183,
+  "upto": 1798473381,
+  "headline": "You are +€240 after costs over 183 trades. Your entries are good: indices and gold make the money, and trades you hold for an hour or more made +€395. The money leaks out through Bitcoin, the 15:00–16:00 US open, and trades closed within the first hour.",
+  "focus": "Trade US100 and gold, 9:00–15:00, 16:00–18:00 and 18:00–21:00 (Dutch time). No Bitcoin, no new trade 15:00–16:00, and no new trade within 15 minutes of a loss.",
+  "notes": [
+    { "s": "up", "t": "Keep: US100 and gold", "d": "US100 +€120 (39 trades), gold +€95 (78). US500 and GER40 together +€104 from only 5 trades.", "go": "Look at these first every session." },
+    { "s": "up", "t": "Keep: the morning and the evening", "d": "09–12 made +€190 with 61% won. 18–22 made +€71, with gold your best evening market.", "go": "Be at the screen for these blocks." },
+    { "s": "dn", "t": "Stop: Bitcoin on weekends", "d": "22 Bitcoin trades lost €96, all of them on weekends and holidays. Since 19 Dec, all 12 lost. Without Bitcoin you would be at +€336.", "go": "No Bitcoin for your next 20 trades." },
+    { "s": "dn", "t": "Stop: closing within the hour", "d": "80 trades closed within an hour lost €155 together. Your good Bitcoin reads on 24 Dec were closed within a minute and would have made about €66.", "go": "Let the stop or the 3R target close the trade. No tap on close in the first hour." },
+    { "s": "dn", "t": "Stop: flipping after a loss", "d": "48 trades came within 15 minutes of a loss (−€128), and 27 of them went the other way on the same market.", "go": "After a stop-out, wait 15 minutes before any new trade." },
+    { "s": "am", "t": "Watch: giving back open profit", "d": "Since 14 Dec you kept 28% of your best open profit, down from 52% before.", "go": "Fixed 3R target. At +1.5R, move the stop to +1R." }
+  ]
+}

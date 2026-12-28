@@ -50,7 +50,7 @@ const mock = () => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 'old', refresh: 'r1', host: 'live' })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.13.1', W + ': version 4.8.0');
+    ok(await pg.textContent('#verTag') === 'v4.14.0', W + ': version 4.8.0');
     if (W === 390) {
       /* the backtest's check is the board's check */
       const series = []; let p = 100; for (let i = 0; i < 400; i++) { const o = p; p *= 1 + 0.004 * Math.sin(i / 23) + 0.003 * (Math.sin(i * 7.3) ); series.push({ t: i * 900, o, h: Math.max(o, p) * 1.001, l: Math.min(o, p) * 0.999, c: p }); }
@@ -65,8 +65,8 @@ const mock = () => {
       ok(fri === 1, 'Fri->Mon = 1 night (got ' + fri + ')');
     }
     /* account: balance comes from the connection read */
-    const bal = await pg.$('[data-acc="bal"]');
-    if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
+    /* the Trade screen repaints when the connection read lands, so look the field up again right before filling it */
+    if (await pg.$('[data-acc="bal"]')) { await pg.waitForTimeout(300); if (await pg.$('[data-acc="bal"]')) { await pg.fill('[data-acc="bal"]', '485'); await pg.fill('[data-acc="risk"]', '2'); } }
     await pg.click('[data-a="bx"]');
     await pg.waitForSelector('#bxGo');
     if (W === 390) { await pg.evaluate(() => { window.__expireOnce = true; }); }

@@ -744,6 +744,24 @@
   .hmct{margin-top:8px}.ctl{display:block;font-size:11.5px;color:var(--muted);margin-top:8px}.ctl .btin{margin-top:3px;font-size:16px;padding:9px 8px}
   .ctlog{margin-top:10px;font-size:13px;line-height:1.5}.ctlog.bad{color:var(--dn)}.ctres{margin-top:10px;font-size:14px;line-height:1.6}
   .bxh{margin:14px 0 4px;font-size:14px}
+  .sheet.wide{max-width:780px}
+  .sttiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin:12px 0}
+  .sttile{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+  .sttile span{font:700 10px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.sttile b{font-size:19px}.sttile i{font-style:normal;font-size:11.5px;color:var(--muted)}
+  .stone{border:1px solid var(--amber-dim);background:#241a08;border-radius:10px;padding:10px 12px;margin:10px 0;display:flex;flex-direction:column;gap:3px}
+  .stone span{font:700 10px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}.stone b{font-size:15px;color:#efe2c8}.stone i{font-style:normal;font-size:12.5px;color:var(--muted)}
+  .stcurve{display:block;width:100%;height:auto;margin-top:10px;background:var(--bg2);border:1px solid var(--line);border-radius:10px}
+  .stleg{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin:4px 0 8px}.stleg i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px;border-radius:2px}
+  .stdays{display:flex;gap:2px;align-items:stretch;overflow-x:auto;padding-bottom:2px}.stday{flex:1 1 0;min-width:8px;display:flex;flex-direction:column;align-items:center}
+  .stdu,.stdd{height:46px;width:100%;display:flex;justify-content:center}.stdu{align-items:flex-end;border-bottom:1px solid var(--line)}.stdd{align-items:flex-start}
+  .stday b{display:block;width:70%;max-width:14px}.stdu b{border-radius:3px 3px 0 0}.stdd b{border-radius:0 0 3px 3px}.stday b.up{background:var(--up)}.stday b.dn{background:var(--dn)}.stday span{font-size:9px;color:var(--muted);margin-top:2px;white-space:nowrap}
+  .stbar{width:70px;height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}.stbar b{display:block;height:100%;border-radius:4px}.stbar b.up{background:var(--up)}.stbar b.dn{background:var(--dn)}
+  .stfb{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:6px}
+  .stfi{border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:8px;background:var(--bg2);padding:8px 10px;font-size:12.5px;line-height:1.45}
+  .stfi.up{border-left-color:var(--up)}.stfi.dn{border-left-color:var(--dn)}.stfi.am{border-left-color:var(--amber)}.stfi b{font-size:13.5px}.stfi div{color:#c9ccd3}
+  .stfi .stgo{margin-top:4px;color:var(--paper);font-weight:600}.stfi .stgo:before{content:"\2192  ";color:var(--amber)}
+  .stcoach{border:1px solid var(--blue);border-radius:10px;background:#111a26;padding:10px 12px;margin-top:12px;font-size:13px;line-height:1.5}
+  .stcoach h4{font-size:14px;margin-bottom:4px;color:var(--blue)}.stcoach h4 .mu{font-weight:400;font-size:12px}.stfocus{margin:6px 0;padding:6px 8px;background:#0c131c;border-radius:6px}
   .cttw{overflow-x:auto}.cttab{width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px}.cttab th,.cttab td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}.cttab th{color:var(--muted);font-weight:500}
   .ctraw{margin-top:8px;font-size:12.5px}.ctraw summary{cursor:pointer;color:var(--amber)}.ctraw pre{white-space:pre-wrap;word-break:break-all;font-size:11px;max-height:220px;overflow:auto}
 </style>
@@ -1162,7 +1180,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.13.1", build: "2026-12-28", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.14.0", build: "2026-12-28", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -7373,7 +7391,7 @@ var PROG = (function () {
     var t = $("toast"); t.textContent = msg; t.classList.add("on");
     clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove("on"); }, 2100);
   }
-  function modal(html) { $("sheet").innerHTML = html; $("modal").classList.add("on"); }
+  function modal(html) { $("sheet").classList.remove("wide"); $("sheet").innerHTML = html; $("modal").classList.add("on"); }
   function closeModal() { $("modal").classList.remove("on"); }
   $("modal").addEventListener("click", function (e) { if (e.target === $("modal")) closeModal(); });
 
@@ -8774,9 +8792,9 @@ var PROG = (function () {
     }).join(" ");
     var zy = (ht - ((0 - mn) / rg) * ht).toFixed(1);
     return '<svg viewBox="0 0 ' + w + ' ' + ht + '" preserveAspectRatio="none" style="width:100%;height:74px;display:block;background:var(--bg2);border:1px solid var(--line);border-radius:9px">' +
-      '<line x1="0" y1="' + zy + '" x2="' + w + '" y2="' + zy + '" stroke="#2A303C" stroke-width="1" vector-effect="non-scaling-stroke"/>' +
+      '<line x1="0" y1="' + zy + '" x2="' + w + '" y2="' + zy + '" stroke="#2A303C" stroke-width="1"/>' +
       '<polyline points="' + pts + '" fill="none" stroke="' + (vals[vals.length - 1] >= 0 ? "#3FBF7F" : "#E5634D") +
-      '" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+      '" stroke-width="2"/></svg>';
   }
   function paintStats() {
     paintHeader();
@@ -20059,7 +20077,7 @@ var PROG = (function () {
         (trend && grp === "t" ? '<div class="hmsm mu">Not at a pullback yet? Set a price alert in cTrader at the EMA\'s price and put the phone down. Look again when it rings.</div>' : '') +
         '<div class="hmbtns"><button class="btn primary" data-a="took">Taken</button><button class="btn" data-a="skip">Skipped</button><button class="btn ghost" data-a="clear">Clear prices</button></div></div>');
     }
-    o.push(bxBoxHtml()); o.push(trBoxHtml());
+    o.push(stBoxHtml()); o.push(bxBoxHtml()); o.push(trBoxHtml());
     o.push('<div class="hmbox" id="hmLog">' + (hmOpenHtml() || '<h5>Your log</h5><div class="mu hmsm">Nothing logged yet. Press Taken on an order card; when the trade is over, press how it ended. The app then counts what each situation earns you.</div>') + '</div>');
     o.push('</div></div>');
     el.innerHTML = o.join("");
@@ -20104,6 +20122,7 @@ var PROG = (function () {
       else if (D.a === "ct") { ctShow(ctGet().last ? "run" : ""); return; }
       else if (D.a === "bx") { bxShow(); return; }
       else if (D.a === "tr") { trShow(); return; }
+      else if (D.a === "st") { stShow(); return; }
       else if (D.a === "accok") { H.accOpen = false; H.accSeen = true; }
       else if (D.a === "clear") { H.entry = H.stop = H.top = H.bot = ""; H.sug = 0; }
       else if (D.a === "took" || D.a === "skip") {
@@ -20740,7 +20759,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { calc: function (T, d, n) { return stCalc(T, d, n); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -21050,11 +21069,12 @@ var PROG = (function () {
     modal('<h2>Trade review</h2><p>Your own closed trades from cTrader, replayed on the price history: what each trade offered, what you took, what price did after you closed, and whether a stop-out went on to the target. It only reads.</p>' +
       (conn ? '' : '<div class="hmwarn">This device is not connected to cTrader yet, and the trades come from your account. <button type="button" class="hmlink" id="trCt">Connect cTrader (read only)</button></div>' + ctHelpHtml(true)) +
       '<div class="hml">How far back</div><div class="hmchips">' + TR_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-td="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
-      '<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn primary" id="trGo"' + (conn ? '' : ' disabled') + '>Review my trades</button><button class="btn ghost" id="trExp"' + (S.last && S.last.T && S.last.T.length ? '' : ' disabled') + '>Export the review</button><button class="btn ghost" id="trClose">Close</button></div>' +
+      '<div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn primary" id="trGo"' + (conn ? '' : ' disabled') + '>Review my trades</button><button class="btn ghost" id="trExp"' + (S.last && S.last.T && S.last.T.length ? '' : ' disabled') + '>Export the review</button><button class="btn ghost" id="trSt">My stats</button><button class="btn ghost" id="trClose">Close</button></div>' +
       trClaudeHtml() + '<div id="trLog" class="ctlog"></div><div id="trOut">' + trResHtml(S.last) + '</div>');
     trClaudeWire();
     if ($("trCt")) $("trCt").onclick = function () { ctShow(""); };
     $("trClose").onclick = function () { TR.stop = true; closeModal(); paintHome(); };
+    $("trSt").onclick = function () { stShow(); };
     $("trExp").onclick = function () { var log = $("trLog"); log.classList.remove("bad"); trExport(function (m) { if ($("trLog") === log) log.innerHTML = esc(m); }); };
     [].forEach.call($("sheet").querySelectorAll("[data-td]"), function (b) { b.onclick = function () { if (TR.busy) return; var T = trGet(); T.days = +b.dataset.td; trPut(T); trShow(); }; });
     $("trGo").onclick = function () {
@@ -21071,6 +21091,194 @@ var PROG = (function () {
     return '<div class="hmbox" id="hmTr"><h5>Trade review</h5><div class="hmsm">' + (A ? 'Last review ' + ctWhen(L.at) + ': ' + R.length + ' trades, you took ' + bxRtxt(A.avg) + ' a trade of the +' + A.avgMfe.toFixed(1) + 'R on offer. ' : 'How do your own trades go? Replay them on the price history: early exits, stops in the noise, what you leave on the table. ') +
       (L && L.T && L.T.length ? (function () { var F = trFtmo(L.T); return '<span class="' + (F.ready ? "up" : "am") + '">FTMO ready: ' + F.met + ' of ' + F.all + '.</span> '; })() : '') +
       '<button type="button" class="hmlink" data-a="tr">' + (A ? 'See or review again' : 'Review my trades') + '</button></div></div>';
+  }
+  /* ---------------- My stats: your own numbers, broken down, with feedback ----------------
+     Built from the last trade review (tt_tr, so it follows Sync to every device). Everything here is counted
+     live from your trades; "Claude's notes" come from coach.json in the app, rewritten after each review Claude reads. */
+  var ST_KEY = "tt_st", ST_BACK = [[0, "All"], [30, "30 days"], [14, "14 days"], [7, "7 days"]];
+  var ST_HB = [[0, 7, "Night 00\u201307"], [7, 9, "07\u201309"], [9, 12, "09\u201312"], [12, 15, "12\u201315"], [15, 16, "15\u201316 US open"], [16, 18, "16\u201318"], [18, 22, "18\u201322"], [22, 24, "22\u201324"]];
+  var ST_WD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], ST_COACH = { d: null, busy: false, tried: 0 }, ST_FMT = null;
+  function stGet() { try { return JSON.parse(localStorage.getItem(ST_KEY)) || {}; } catch (e) { return {}; } }
+  function stPut(S) { try { localStorage.setItem(ST_KEY, JSON.stringify(S)); } catch (e) {} }
+  /** hour, weekday and date on Dutch time */
+  function stNl(s) {
+    try {
+      if (!ST_FMT) ST_FMT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Amsterdam", hourCycle: "h23", hour: "2-digit", weekday: "short", year: "numeric", month: "2-digit", day: "2-digit" });
+      var o = {}; ST_FMT.formatToParts(new Date(s * 1000)).forEach(function (p) { o[p.type] = p.value; });
+      return { h: (+o.hour) % 24, wd: o.weekday, day: o.year + "-" + o.month + "-" + o.day };
+    } catch (e) { var d = new Date(s * 1000); return { h: d.getHours(), wd: ST_WD[(d.getDay() + 6) % 7], day: d.toISOString().slice(0, 10) }; }
+  }
+  function stAgg(L) {
+    var a = { n: L.length, net: 0, w: 0, gw: 0, gl: 0, R: 0, nR: 0, mfe: 0, kept: 0, nk: 0 };
+    L.forEach(function (x) { a.net += x.net; if (x.net > 0) { a.w++; a.gw += x.net; } else a.gl -= x.net;
+      if (x.rp) { a.R += x.rp.taken; a.nR++; if (x.rp.mfe >= 1) { a.nk++; a.mfe += x.rp.mfe; a.kept += Math.max(x.rp.taken, 0); } } });
+    a.wr = a.n ? a.w / a.n : 0; a.avg = a.n ? a.net / a.n : 0; a.avgR = a.nR ? a.R / a.nR : null; a.pf = a.gl > 0 ? a.gw / a.gl : null; a.keep = a.mfe > 0 ? a.kept / a.mfe : null;
+    return a;
+  }
+  function stGroup(T, key, order) {
+    var g = {}; T.forEach(function (x) { var k = key(x); if (k != null) (g[k] = g[k] || []).push(x); });
+    return (order || Object.keys(g)).filter(function (k) { return g[k]; }).map(function (k) { return { k: k, L: g[k], a: stAgg(g[k]) }; });
+  }
+  function stHb(h) { for (var i = 0; i < ST_HB.length; i++) if (h >= ST_HB[i][0] && h < ST_HB[i][1]) return ST_HB[i][2]; return null; }
+  function stMk(x) { return x.mk ? COSTS.name(x.mk) : (x.name || "Other"); }
+  /** every number on the stats screen, for the trades closed in the last `days` days (0 = all). Pure: also used by the tests. */
+  function stCalc(T, days, now) {
+    now = now || Date.now();
+    var all = (T || []).slice().sort(function (a, z) { return a.t0 - z.t0; }), L = days ? all.filter(function (x) { return x.t1 * 1000 >= now - days * 864e5; }) : all;
+    L.forEach(function (x) { if (!x._nl) x._nl = stNl(x.t0); });
+    var A = stAgg(L), eq = [], c = 0, top = 0, dd = 0, peakAt = null;
+    L.slice().sort(function (a, z) { return a.t1 - z.t1; }).forEach(function (x) { c += x.net; eq.push([x.t1, c]); if (c > top) { top = c; peakAt = x.t1; } dd = Math.max(dd, top - c); });
+    var byDay = stGroup(L, function (x) { return stNl(x.t1).day; }); byDay.sort(function (a, z) { return a.k < z.k ? -1 : 1; });
+    var S = { L: L, A: A, eq: eq, peak: top, peakAt: peakAt, dd: dd, now: c, ddNow: top - c, days: byDay,
+      mk: stGroup(L, stMk).sort(function (a, z) { return z.a.net - a.a.net; }),
+      hb: stGroup(L, function (x) { return stHb(x._nl.h); }, ST_HB.map(function (h) { return h[2]; })),
+      wd: stGroup(L, function (x) { return x._nl.wd; }, ST_WD),
+      side: stGroup(L, function (x) { return x.d > 0 ? "Buy" : "Sell"; }, ["Buy", "Sell"]),
+      hold: stGroup(L, function (x) { var h = (x.t1 - x.t0) / 3600; return h < 0.25 ? "under 15 min" : h < 1 ? "15 min to 1 hour" : h < 4 ? "1 to 4 hours" : h < 24 ? "4 to 24 hours" : "over a day"; }, ["under 15 min", "15 min to 1 hour", "1 to 4 hours", "4 to 24 hours", "over a day"]),
+      wk: stGroup(L, function (x) { var d = new Date(x.t1 * 1000), m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7)); return m.toISOString().slice(0, 10); }).sort(function (a, z) { return a.k < z.k ? -1 : 1; }) };
+    /* habits: a new trade within 15 minutes of a losing close (and flips: the other way on the same market), trades opened while two or more were open */
+    var rev = [], flip = [], crowd = [], maxOpen = 0;
+    L.forEach(function (x) {
+      var prev = null, open = 0;
+      all.forEach(function (y) { if (y === x) return; if (y.t1 <= x.t0 && (!prev || y.t1 > prev.t1)) prev = y; if (y.t0 < x.t0 && y.t1 > x.t0) open++; });
+      if (prev && prev.net < 0 && x.t0 - prev.t1 < 900) { rev.push(x); if (prev.mk === x.mk && prev.d !== x.d) flip.push(x); }
+      if (open >= 2) crowd.push(x); maxOpen = Math.max(maxOpen, open + 1);
+    });
+    S.rev = stAgg(rev); S.flip = flip.length; S.crowd = stAgg(crowd); S.maxOpen = maxOpen;
+    var R = L.filter(function (x) { return x.rp; }), win = R.filter(function (x) { return x.rp.taken > 0.2; });
+    S.early = win.filter(function (x) { return x.rp.a4 != null && x.rp.a4 - x.rp.taken >= 1; }).length; S.nWin = win.length;
+    S.gave = R.filter(function (x) { return x.rp.mfe >= 1 && x.rp.taken <= 0; }).length; S.hit1 = R.filter(function (x) { return x.rp.mfe >= 1; }).length;
+    var stp = R.filter(function (x) { return x.rp.stopped; }); S.nStop = stp.length; S.noise = stp.filter(function (x) { return x.rp.later; }).length;
+    var busy = byDay.filter(function (d) { return d.a.n >= 6; }), calm = byDay.filter(function (d) { return d.a.n < 6; });
+    S.busy = { n: busy.length, avg: busy.length ? busy.reduce(function (s, d) { return s + d.a.net; }, 0) / busy.length : 0 }; S.calm = { n: calm.length, avg: calm.length ? calm.reduce(function (s, d) { return s + d.a.net; }, 0) / calm.length : 0 };
+    var wkd = L.filter(function (x) { return x._nl.wd === "Sat" || x._nl.wd === "Sun"; }); S.wkd = stAgg(wkd);
+    var cut = now / 1000 - 7 * 86400, rec = all.filter(function (x) { return x.t1 >= cut; }), old = all.filter(function (x) { return x.t1 < cut; }); S.rec = stAgg(rec); S.old = stAgg(old);
+    S.fb = stFeedback(S, days);
+    return S;
+  }
+  function stEur(v, cur) { return (v >= 0 ? "+" : "\u2212") + (cur || "\u20AC") + Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 2); }
+  function stPct(v) { return Math.round(v * 100) + "%"; }
+  /** feedback from your own numbers: s = up (keep doing), am (worth a look), dn (costs you money). imp = euros at stake, to pick the one thing to change */
+  function stFeedback(S, days) {
+    var F = [], e = function (v) { return stEur(v); };
+    if (S.A.n < 10) return [{ s: "mu", t: "Not enough trades yet", d: S.A.n + " trades in this period. From about 20 trades the patterns start to mean something.", imp: 0 }];
+    var edge = S.mk.filter(function (g) { return g.a.n >= 8 && g.a.net > 0; }).slice(0, 2);
+    if (edge.length) F.push({ s: "up", t: "Your edge: " + edge.map(function (g) { return g.k; }).join(" and "), d: edge.map(function (g) { return g.k + " " + e(g.a.net) + " over " + g.a.n + " trades, " + stPct(g.a.wr) + " won"; }).join("; ") + ".", go: "Make " + (edge.length > 1 ? "these" : "this") + " your main market" + (edge.length > 1 ? "s" : "") + ": look here first every session.", imp: 0 });
+    S.mk.filter(function (g) { return g.a.n >= 5 && g.a.net <= -15; }).slice().sort(function (a, z) { return a.a.net - z.a.net; }).slice(0, 2).forEach(function (g) {
+      F.push({ s: "dn", t: "Leak: " + g.k, d: g.k + " lost " + e(g.a.net).slice(1) + " over " + g.a.n + " trades (" + g.a.w + " won)." + (S.A.net - g.a.net > S.A.net ? " Without it you would be at " + e(S.A.net - g.a.net) + "." : ""), go: "Leave " + g.k + " alone for your next 20 trades. Come back to it when your main markets are steady.", imp: -g.a.net });
+    });
+    var hb = S.hb.filter(function (g) { return g.a.n >= 8; }).slice().sort(function (a, z) { return z.a.net - a.a.net; });
+    if (hb.length && hb[0].a.net > 0) F.push({ s: "up", t: "Best time: " + hb[0].k, d: hb[0].a.n + " trades made " + e(hb[0].a.net) + " with " + stPct(hb[0].a.wr) + " won (Dutch time, by when you opened).", go: "Be at the screen for this block.", imp: 0 });
+    S.hb.filter(function (g) { return g.a.n >= 5 && g.a.net <= -15; }).slice().sort(function (a, z) { return a.a.net - z.a.net; }).slice(0, 2).forEach(function (g) {
+      F.push({ s: "dn", t: "Costly time: " + g.k, d: g.a.n + " trades opened here lost " + e(g.a.net).slice(1) + ", " + stPct(g.a.wr) + " won.", go: "No new trades " + g.k.replace(/^.*?(\d\d)\u2013(\d\d).*$/, "$1:00\u2013$2:00") + " (Dutch time). Set a phone alarm at the start as a reminder.", imp: -g.a.net });
+    });
+    if (S.wkd.n >= 3 && S.wkd.net < 0) F.push({ s: "dn", t: "Weekend trading", d: S.wkd.n + " weekend trades lost " + e(S.wkd.net).slice(1) + ".", go: "Weekends off: thin markets, wide spreads, and your results show it.", imp: -S.wkd.net });
+    if (S.rev.n >= 2) F.push({ s: S.rev.net < 0 ? "dn" : "am", t: "Trading straight after a loss", d: S.rev.n + " trades opened within 15 minutes of a loss: together " + e(S.rev.net) + "." + (S.flip ? " " + S.flip + " of them were a flip: the other way on the same market." : ""), go: "After a loss, stand up for 15 minutes. Then look again with a fresh chart.", imp: Math.max(0, -S.rev.net) });
+    var quick = stAgg(S.L.filter(function (x) { return x.t1 - x.t0 < 3600; }));
+    if (quick.n >= 8 && quick.net <= -15) F.push({ s: "dn", t: "Quick closes cost you", d: quick.n + " trades closed within an hour: together " + e(quick.net) + ". Trades held longer made " + e(S.A.net - quick.net) + ".", go: "Give a trade at least an hour unless the stop is hit: no early tap on the close button.", imp: -quick.net });
+    if (S.crowd.n >= 3 && S.crowd.net < 0) F.push({ s: "dn", t: "Several trades open at once", d: "Up to " + S.maxOpen + " positions at the same time. " + S.crowd.n + " trades opened while 2 or more were already open: " + e(S.crowd.net) + ".", go: "One or two trades at a time, so each one gets your full attention.", imp: Math.max(0, -S.crowd.net) });
+    if (S.busy.n >= 2 && S.calm.n >= 2 && S.busy.avg < S.calm.avg) F.push({ s: "am", t: "Busy days earn less", d: "Days with 6 or more trades: " + e(S.busy.avg) + " a day (" + S.busy.n + " days). Days with fewer: " + e(S.calm.avg) + " a day (" + S.calm.n + " days).", go: "After your 5th trade of the day, only take an A+ setup.", imp: Math.max(0, (S.calm.avg - S.busy.avg) * S.busy.n / 2) });
+    if (S.A.keep != null && S.A.nk >= 5) F.push({ s: S.A.keep >= 0.5 ? "up" : "am", t: "Profit kept from the best point", d: "Of trades that reached +1R, you kept " + stPct(S.A.keep) + " of their best open profit." + (S.gave ? " " + S.gave + " of " + S.hit1 + " still ended at break-even or a loss." : ""), go: S.A.keep >= 0.5 ? "Your management holds on to profit. Keep it." : "Target 3R, and at +1.5R move the stop to +1R so a good trade stays a winner.", imp: S.A.keep >= 0.5 ? 0 : (S.A.mfe * 0.5 - S.A.kept) * Math.abs(S.A.avg || 1) / 3 });
+    if (S.nWin >= 5 && S.early / S.nWin >= 0.35) F.push({ s: "am", t: "Winners closed early", d: "After " + S.early + " of your " + S.nWin + " winners, price went at least 1R further within 4 hours.", go: "Let the target or your trailing stop close the trade, not a quick tap.", imp: 0 });
+    if (S.nStop >= 5 && S.noise / S.nStop >= 0.3) F.push({ s: "am", t: "Stops in the noise", d: S.noise + " of " + S.nStop + " stop-outs then went +1R or more your way within a day. The idea was right, the stop was too close.", go: "Put the stop beyond the last major swing, not just beyond the entry bar.", imp: 0 });
+    var sd = S.side; if (sd.length === 2 && sd[0].a.n >= 10 && sd[1].a.n >= 10 && (sd[0].a.net > 0) !== (sd[1].a.net > 0)) { var good = sd[0].a.net > 0 ? sd[0] : sd[1], bad = good === sd[0] ? sd[1] : sd[0];
+      F.push({ s: "am", t: good.k + "s work, " + bad.k.toLowerCase() + "s don't", d: good.k + "s " + e(good.a.net) + " (" + good.a.n + "), " + bad.k.toLowerCase() + "s " + e(bad.a.net) + " (" + bad.a.n + ").", go: "Take " + bad.k.toLowerCase() + "s only when the higher timeframe is clearly " + (bad.k === "Buy" ? "up" : "down") + ".", imp: -bad.a.net / 2 }); }
+    if (!days && S.rec.n >= 3 && S.old.n >= 10) F.push({ s: S.rec.avg >= S.old.avg ? "up" : "dn", t: "Last 7 days", d: S.rec.n + " trades, " + e(S.rec.net) + " (" + e(S.rec.avg) + " a trade) against " + e(S.old.avg) + " a trade before.", go: S.rec.avg >= S.old.avg ? "Going the right way." : "Check the costly items above against this week's trades.", imp: 0 });
+    return F;
+  }
+  /** the money line: your balance change trade by trade, the best point marked */
+  function stCurve(S) {
+    var P = S.eq; if (P.length < 2) return "";
+    var W = 640, H = 150, pd = 6, v = P.map(function (p) { return p[1]; }).concat([0]), lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), sp = hi - lo || 1;
+    var X = function (i) { return pd + i * (W - 2 * pd) / (P.length - 1); }, Y = function (y) { return pd + (hi - y) * (H - 2 * pd) / sp; };
+    var pts = P.map(function (p, i) { return X(i).toFixed(1) + "," + Y(p[1]).toFixed(1); }).join(" "), z = Y(0).toFixed(1), pk = 0;
+    P.forEach(function (p, i) { if (p[1] >= P[pk][1]) pk = i; });
+    var dots = P.map(function (p, i) { return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p[1]).toFixed(1) + '" r="7" fill="transparent"><title>' + ctWhen(p[0] * 1000) + ": " + stEur(p[1]) + '</title></circle>'; }).join("");
+    return '<svg class="stcurve" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Your result trade by trade">' +
+      '<defs><clipPath id="stUp"><rect x="0" y="0" width="' + W + '" height="' + z + '"/></clipPath><clipPath id="stDn"><rect x="0" y="' + z + '" width="' + W + '" height="' + (H - z) + '"/></clipPath></defs>' +
+      '<polygon points="' + X(0).toFixed(1) + ',' + z + ' ' + pts + ' ' + X(P.length - 1).toFixed(1) + ',' + z + '" fill="var(--up)" opacity=".16" clip-path="url(#stUp)"/>' +
+      '<polygon points="' + X(0).toFixed(1) + ',' + z + ' ' + pts + ' ' + X(P.length - 1).toFixed(1) + ',' + z + '" fill="var(--dn)" opacity=".2" clip-path="url(#stDn)"/>' +
+      '<line x1="0" x2="' + W + '" y1="' + z + '" y2="' + z + '" stroke="var(--line)" stroke-dasharray="3 4"/>' +
+      '<polyline points="' + pts + '" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linejoin="round"/>' +
+      '<circle cx="' + X(pk).toFixed(1) + '" cy="' + Y(P[pk][1]).toFixed(1) + '" r="4" fill="var(--up)" stroke="var(--bg2)" stroke-width="2"/>' + dots + '</svg>' +
+      '<div class="stleg"><span><i style="background:var(--amber)"></i>Result after costs, trade by trade</span><span><i style="background:var(--up);border-radius:50%"></i>Best point ' + stEur(S.peak) + (S.peakAt ? ' (' + ctWhen(S.peakAt * 1000).replace(/ \d\d:\d\d$/, "") + ')' : '') + '</span></div>';
+  }
+  /** one bar per day, green up, red down (last 30 trading days of the period) */
+  function stDays(S) {
+    var D = S.days.slice(-30); if (D.length < 2) return "";
+    var mx = Math.max.apply(null, D.map(function (d) { return Math.abs(d.a.net); })) || 1;
+    var every = Math.ceil(D.length / 10);
+    return '<div class="stdays">' + D.map(function (d, i) { var h = Math.max(2, Math.round(Math.abs(d.a.net) / mx * 46)), up = d.a.net >= 0, dt = d.k.slice(8) + "/" + d.k.slice(5, 7);
+      return '<div class="stday" title="' + dt + ': ' + stEur(d.a.net) + ', ' + d.a.n + ' trade' + (d.a.n === 1 ? "" : "s") + '"><div class="stdu">' + (up ? '<b style="height:' + h + 'px" class="up"></b>' : '') + '</div><div class="stdd">' + (up ? '' : '<b style="height:' + h + 'px" class="dn"></b>') + '</div><span>' + ((D.length - 1 - i) % every ? "" : dt) + '</span></div>'; }).join("") + '</div>';
+  }
+  /** a breakdown table with a bar for the money */
+  function stTable(name, G) {
+    if (!G.length) return "";
+    var mx = Math.max.apply(null, G.map(function (g) { return Math.abs(g.a.net); })) || 1;
+    return ltable([name, "Trades", "Won", "Money", "", "Avg R"], G.map(function (g) { var a = g.a, w = Math.round(Math.abs(a.net) / mx * 100);
+      return [esc(g.k), a.n, stPct(a.wr), '<b class="' + (a.net >= 0 ? "up" : "dn") + '">' + stEur(a.net) + '</b>', '<div class="stbar"><b class="' + (a.net >= 0 ? "up" : "dn") + '" style="width:' + w + '%"></b></div>', a.avgR == null ? '<span class="mu">\u2013</span>' : bxRtxt(a.avgR)]; }));
+  }
+  function stFbHtml(F) {
+    return '<div class="stfb">' + F.map(function (f) { return '<div class="stfi ' + f.s + '"><b>' + esc(f.t) + '</b><div>' + esc(f.d) + '</div>' + (f.go ? '<div class="stgo">' + esc(f.go) + '</div>' : '') + '</div>'; }).join("") + '</div>';
+  }
+  /** Claude's notes (coach.json): what Claude saw in the last review it read */
+  function stCoachHtml(T) {
+    var C = ST_COACH.d;
+    if (!C) return '<div class="stcoach mu" id="stCoach">' + (ST_COACH.busy ? "Loading Claude's notes\u2026" : "Claude's notes are not available right now (offline?). Your numbers below are counted on this device.") + '</div>';
+    var since = (T || []).filter(function (x) { return x.t1 > (C.upto || 0); }).length;
+    return '<div class="stcoach" id="stCoach"><h4>Claude\'s notes <span class="mu">' + esc(C.date || "") + (C.trades ? ', ' + C.trades + ' trades' : '') + '</span></h4>' +
+      (C.headline ? '<p>' + esc(C.headline) + '</p>' : '') +
+      (C.focus ? '<div class="stfocus"><b>Focus now:</b> ' + esc(C.focus) + '</div>' : '') +
+      (C.notes && C.notes.length ? stFbHtml(C.notes) : '') +
+      (since ? '<div class="hmsm mu">' + since + ' trade' + (since === 1 ? "" : "s") + ' closed since these notes. The numbers below include them; Claude updates the notes after reading your next review.</div>' : '') + '</div>';
+  }
+  function stLoadCoach(cb) {
+    if (ST_COACH.d || ST_COACH.busy || Date.now() - ST_COACH.tried < 60000) return;
+    ST_COACH.busy = true; ST_COACH.tried = Date.now();
+    fetch("coach.json?t=" + Math.floor(Date.now() / 300000), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { ST_COACH.d = j && (j.headline || j.notes) ? j : null; }, function () {})
+      .then(function () { ST_COACH.busy = false; cb(); });
+  }
+  function stHtml(res, days) {
+    if (!res || !res.T || !res.T.length) return '<div class="hmwarn">No trades yet. Run <b>Review my trades</b> first: your stats are counted from it. <button type="button" class="hmlink" id="stTr">Review my trades</button></div>';
+    var S = stCalc(res.T, days), A = S.A, o = [], tile = function (k, v, c, sub) { return '<div class="sttile"><span>' + k + '</span><b class="' + (c || "") + '">' + v + '</b>' + (sub ? '<i>' + sub + '</i>' : '') + '</div>'; };
+    if (!A.n) return '<div class="hmsm mu">No trades closed in this period.</div>';
+    o.push('<div class="sttiles">' + tile("Result", stEur(A.net), A.net >= 0 ? "up" : "dn", "after costs") + tile("Trades", A.n, "", S.days.length + " days") + tile("Won", stPct(A.wr), A.wr >= 0.5 ? "up" : "am", A.w + " of " + A.n) +
+      tile("A trade", stEur(A.avg), A.avg >= 0 ? "up" : "dn", A.avgR != null ? (A.avgR >= 0 ? "+" : "\u2212") + Math.abs(A.avgR).toFixed(2) + "R" : "") + tile("Profit factor", A.pf == null ? "\u2013" : A.pf.toFixed(2), A.pf >= 1.3 ? "up" : A.pf >= 1 ? "am" : "dn", "won \u00f7 lost") +
+      tile("From the top", S.ddNow > 0.005 ? stEur(-S.ddNow) : "at the top", S.ddNow > 0.005 ? "dn" : "up", "deepest " + stEur(-S.dd)) + '</div>');
+    var bad = S.fb.filter(function (f) { return f.s === "dn"; }).sort(function (a, z) { return z.imp - a.imp; })[0];
+    if (bad) o.push('<div class="stone"><span>If you change one thing</span><b>' + esc(bad.go) + '</b><i>' + esc(bad.t) + ': ' + esc(bad.d) + '</i></div>');
+    o.push(stCurve(S)); o.push(stDays(S));
+    o.push('<h4 class="bxh">What your numbers say</h4>' + stFbHtml(S.fb));
+    o.push('<h4 class="bxh">Per market</h4>' + stTable("Market", S.mk));
+    o.push('<h4 class="bxh">Time of day <span class="mu">(Dutch time, when you opened)</span></h4>' + stTable("Opened", S.hb));
+    o.push('<h4 class="bxh">Day of the week</h4>' + stTable("Day", S.wd));
+    o.push('<h4 class="bxh">Buy or sell</h4>' + stTable("Side", S.side));
+    o.push('<h4 class="bxh">Holding time</h4>' + stTable("Held", S.hold));
+    if (S.wk.length > 1) o.push('<h4 class="bxh">Per week</h4>' + stTable("Week of", S.wk.map(function (g) { return { k: +g.k.slice(8) + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+g.k.slice(5, 7) - 1], a: g.a }; })));
+    o.push('<div class="hmsm mu">From your last review (' + ctWhen(res.at) + '). Money is after commission and swap; "won" = closed in profit. Avg R uses your stop (or your usual risk when no stop was found). Small groups (under 10 trades) can be luck.</div>');
+    return o.join("");
+  }
+  function stShow() {
+    var S = stGet(), days = ST_BACK.some(function (b) { return b[0] === S.days; }) ? S.days : 0, res = trGet().last;
+    modal('<h2>My stats</h2><p>Your real trades from cTrader, broken down, with feedback from your own numbers. Run <b>Review my trades</b> to bring them up to date.</p>' +
+      '<div class="hmchips">' + ST_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-sd="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
+      '<div class="row" style="margin-top:10px;flex-wrap:wrap;gap:8px"><button class="btn ghost" id="stRev">Review my trades</button><button class="btn ghost" id="stClose">Close</button></div>' +
+      stCoachHtml(res && res.T) + '<div id="stOut">' + stHtml(res, days) + '</div>');
+    $("sheet").classList.add("wide");
+    $("stClose").onclick = function () { closeModal(); paintHome(); };
+    $("stRev").onclick = function () { trShow(); };
+    if ($("stTr")) $("stTr").onclick = function () { trShow(); };
+    [].forEach.call($("sheet").querySelectorAll("[data-sd]"), function (b) { b.onclick = function () { var T = stGet(); T.days = +b.dataset.sd; stPut(T); stShow(); }; });
+    stLoadCoach(function () { var c = $("stCoach"); if (c) c.outerHTML = stCoachHtml(res && res.T); });
+  }
+  /** the Trade screen's line about your stats */
+  function stBoxHtml() {
+    var L = trGet().last, T = L && L.T ? L.T : [];
+    if (!T.length) return '<div class="hmbox" id="hmSt"><h5>My stats</h5><div class="hmsm">Your result per market, hour and day, with feedback on what to change. Counted from your trade review. <button type="button" class="hmlink" data-a="st">Open my stats</button></div></div>';
+    var S = stCalc(T, 0), A = S.A, bad = S.fb.filter(function (f) { return f.s === "dn"; }).sort(function (a, z) { return z.imp - a.imp; })[0];
+    return '<div class="hmbox" id="hmSt"><h5>My stats</h5><div class="hmsm"><b class="' + (A.net >= 0 ? "up" : "dn") + '">' + stEur(A.net) + '</b> over ' + A.n + ' trades, ' + stPct(A.wr) + ' won. ' +
+      (bad ? '<span class="am">Change one thing: ' + esc(bad.go) + '</span> ' : '') + '<button type="button" class="hmlink" data-a="st">See my stats</button></div></div>';
   }
   /* ---------------- boot ---------------- */
   $("verTag").textContent = "v" + APP.version;

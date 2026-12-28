@@ -1,0 +1,64 @@
+/* My stats: run with  node tests/stats.test.js  (needs Playwright). Made-up trades in the saved review; the page is served over http so coach.json loads. */
+const { chromium } = require('playwright');
+const http = require('http'), fs = require('fs'), path = require('path');
+const REPO = path.resolve(__dirname, '..');
+let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
+/* 40 trades over 20 days: gold wins at 10:00 NL, BTC loses on Saturdays, EURUSD at 15:00 NL loses, and a flip 5 minutes after each EURUSD loss */
+const DAY = 86400, base = Math.floor(Date.UTC(2026, 11, 1, 9, 0) / 1000);   /* 1 Dec 2026 10:00 Dutch time */
+const T = []; let id = 1;
+const add = (mk, d, t0, hold, net, taken, mfe) => T.push({ id: String(id++), mk, sym: 1, d, t0, t1: t0 + hold, e: 1, x: 1, vol: 1, net, gross: net, cost: 0, sl: 0.9, tp: null, name: mk,
+  rp: { taken, mfe, mae: -1, a4: taken, a24: taken, stopped: taken <= -0.9, later: null, hold: hold / 3600, by: 'stop', tf: '15', covered: true } });
+for (let i = 0; i < 20; i++) {
+  const t = base + i * DAY;
+  add('XAUUSD', 1, t, 2 * 3600, i % 4 === 3 ? -5 : 10, i % 4 === 3 ? -1 : 2, 2.5);
+  if (i % 2 === 0) { add('EURUSD', 1, t + 5 * 3600, 1800, -6, -1, 0.2); add('EURUSD', -1, t + 5 * 3600 + 1800 + 300, 1200, -4, -0.7, 0.3); }
+}
+for (let i = 0; i < 4; i++) add('BTCUSD', 1, base + (4 + i * 7) * DAY + 3600, 600, -8, -1, 0.1);   /* Saturdays 5, 12, 19, 26 Dec */
+const now = base + 27 * DAY;
+const COACH = { date: '26 Dec 2026', trades: 30, upto: base + 10 * DAY, headline: 'Test headline from Claude.', focus: 'Gold in the morning.', notes: [{ s: 'dn', t: 'Stop: test leak', d: 'detail', go: 'do this' }] };
+const srv = http.createServer((q, r) => {
+  const u = decodeURIComponent(q.url.split('?')[0]);
+  if (u === '/coach.json') { r.writeHead(200, { 'Content-Type': 'application/json' }); return r.end(JSON.stringify(COACH)); }
+  const f = path.join(REPO, u === '/' ? 'index.html' : u);
+  if (!f.startsWith(REPO) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'Content-Type': f.endsWith('.html') ? 'text/html' : 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+}).listen(0);
+(async () => {
+  const port = srv.address().port, br = await chromium.launch();
+  for (const W of [390, 1280]) {
+    const pg = await br.newPage({ viewport: { width: W, height: 900 } }); const errs = []; pg.on('pageerror', e => errs.push(e.message));
+    await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
+    await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
+    await pg.goto('http://localhost:' + port + '/index.html');
+    ok(await pg.textContent('#verTag') === 'v4.14.0', W + ': version 4.14.0');
+    ok(/Open my stats/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
+    await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
+    await pg.reload();
+    const box = (await pg.textContent('#hmSt')).replace(/\s+/g, ' ');
+    ok(/[+−]€\d/.test(box) && /44 trades/.test(box) && /Change one thing/.test(box), W + ': Trade screen box shows result, count and the one thing (' + box.slice(0, 120) + ')');
+    const S = await pg.evaluate(([T, now]) => { const s = TT.st.calc(T, 0, now * 1000); return { n: s.A.n, net: s.A.net, mk: s.mk.map(g => [g.k, g.a.n, g.a.net]), hb: s.hb.map(g => [g.k, g.a.n]), rev: s.rev.n, flip: s.flip, wkd: s.wkd.n, fb: s.fb.map(f => f.s + ':' + f.t), q: s.fb.find(f => /Costly time/.test(f.t)) }; }, [T, now]);
+    ok(S.n === 44 && Math.abs(S.net - (15 * 10 - 5 * 5 - 10 * 6 - 10 * 4 - 4 * 8)) < 1e-6, W + ': totals add up (' + S.n + ', ' + S.net + ')');
+    ok(S.mk[0][0] === 'Gold' && S.mk[S.mk.length - 1][0] === 'EURUSD', W + ': markets sorted best to worst ' + JSON.stringify(S.mk));
+    ok(S.hb.some(h => h[0] === '09\u201312' && h[1] === 24) && S.hb.some(h => /15\u201316/.test(h[0]) && h[1] === 20), W + ': hour blocks on Dutch time ' + JSON.stringify(S.hb));
+    ok(S.rev === 10 && S.flip === 10, W + ': ten flips straight after a loss found (' + S.rev + ', ' + S.flip + ')');
+    ok(S.wkd > 4 && S.fb.includes('dn:Weekend trading') && S.fb.includes('dn:Leak: EURUSD') && S.fb.some(f => /^up:Your edge: Gold/.test(f)), W + ': feedback names edge, leak and weekend ' + JSON.stringify(S.fb));
+    ok(S.q && /No new trades 15:00\u201316:00/.test(S.q.go), W + ': costly hour says which hours: ' + (S.q && S.q.go));
+    ok(!S.fb.some(f => /smaller|lower risk|less risk|reduce/i.test(f + '')), W + ': no advice to lower risk or size');
+    await pg.click('[data-a="st"]');
+    await pg.waitForSelector('#stCoach h4', { timeout: 5000 }).catch(() => {});
+    const txt = (await pg.textContent('#sheet')).replace(/\s+/g, ' ');
+    ok(/Claude's notes/.test(txt) && /Test headline from Claude/.test(txt) && /Focus now: Gold in the morning/.test(txt), W + ': Claude\'s notes loaded from coach.json');
+    ok(/trades closed since these notes/.test(txt), W + ': says how many trades are newer than the notes');
+    ok(await pg.$$eval('#stOut .sttile', e => e.length) === 6 && await pg.$('#stOut svg.stcurve') && await pg.$$eval('#stOut .stday', e => e.length) > 5, W + ': tiles, money line and day bars drawn');
+    ok(/IF YOU CHANGE ONE THING/i.test(txt) && /Per market/.test(txt) && /Time of day/.test(txt) && /Day of the week/.test(txt) && /Holding time/.test(txt), W + ': one-thing banner and breakdown tables');
+    const sw = await pg.$eval('#sheet', e => e.scrollWidth <= e.clientWidth + 1); ok(sw, W + ': no sideways scroll in the sheet');
+    await pg.click('[data-sd="7"]');
+    const t7 = (await pg.textContent('#stOut')).replace(/\s+/g, ' ');
+    ok(/No trades closed in this period|TRADES/i.test(t7) && await pg.evaluate(() => JSON.parse(localStorage.tt_st).days === 7), W + ': period chip switches and is saved');
+    await pg.click('#stClose');
+    ok(errs.length === 0, W + ': no page errors ' + errs.join(' | '));
+    await pg.close();
+  }
+  await br.close(); srv.close();
+  console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})();
