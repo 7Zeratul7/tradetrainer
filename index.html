@@ -1022,9 +1022,9 @@ var SYNC = (function () {
     if (cfg.rgist) return Promise.resolve(cfg.rgist);
     return api("GET", "/gists?per_page=100").then(function (list) {
       var g = (list || []).filter(function (x) { return x.description === RDESC; })[0];
-      if (g) return g.id;
-      return api("POST", "/gists", { description: RDESC, public: false, files: { "README.md": { content: "Made by the Trade Trainer app. It holds your latest trade review so Claude can read it. The app rewrites it after each review." } } }).then(function (n) { return n.id; });
-    }).then(function (id) { cfg.rgist = id; saveCfg(); return id; });
+      if (g) return g;
+      return api("POST", "/gists", { description: RDESC, public: false, files: { "README.md": { content: "Made by the Trade Trainer app. It holds your latest trade review so Claude can read it. The app rewrites it after each review." } } });
+    }).then(function (g) { cfg.rgist = g.id; cfg.rowner = (g.owner && g.owner.login) || ""; saveCfg(); return g.id; });
   }
   /** main: the review without price paths; paths: {position id: bars}. Resolves to the gist id, or null when nothing changed */
   function review(main, paths, force) {
@@ -1155,7 +1155,7 @@ var SYNC = (function () {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 
-  return { on: on, sync: sync, connect: connect, disconnect: disconnect, open: openSheet, state: function () { return { state: state, err: cfg.err, at: cfg.at, gist: cfg.gist }; }, review: review, rstate: function () { return { gist: cfg.rgist || null, at: cfg.rat || 0, err: cfg.rerr || "" }; }, _keys: localKeys, _synced: synced };
+  return { on: on, sync: sync, connect: connect, disconnect: disconnect, open: openSheet, state: function () { return { state: state, err: cfg.err, at: cfg.at, gist: cfg.gist }; }, review: review, rstate: function () { return { gist: cfg.rgist || null, owner: cfg.rowner || "", at: cfg.rat || 0, err: cfg.rerr || "" }; }, _keys: localKeys, _synced: synced };
 })();
 </script>
 
@@ -21033,7 +21033,7 @@ var PROG = (function () {
   /** the line under the review's buttons: where Claude reads it */
   function trClaudeHtml() {
     if (!trSyncOn()) return '<div class="hmsm mu" id="trCl">Connect Sync (the \u2601 button at the top) and each review also goes to a private gist on your GitHub that Claude can read. Then you don\'t need to export.</div>';
-    var R = SYNC.rstate(), url = R.gist ? "https://gist.github.com/" + R.gist : "";
+    var R = SYNC.rstate(), url = R.gist ? "https://gist.github.com/" + (R.owner ? encodeURIComponent(R.owner) + "/" : "") + R.gist : "";
     if (!R.gist) return '<div class="hmsm mu" id="trCl">' + (R.err ? '<span class="dn">Could not send the review to GitHub: ' + esc(R.err) + '</span> ' : '') + 'After the next review it goes to a private gist that Claude can read.</div>';
     return '<div class="hmsm" id="trCl"><b>For Claude:</b> each review goes to <a class="am" href="' + esc(url) + '" target="_blank" rel="noopener">this private gist</a>' + (R.at ? ' (last sent ' + ctWhen(R.at) + ')' : '') + '. Send Claude the link once; after that it reads your trades from there. ' +
       '<button type="button" class="hmlink" id="trClCopy" data-u="' + esc(url) + '">Copy link</button>' + (R.err ? '<br><span class="dn">Last send failed: ' + esc(R.err) + '</span>' : '') + '</div>';

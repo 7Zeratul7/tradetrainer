@@ -51,8 +51,8 @@ function github(pg, G) {
     G.calls.push(m + ' ' + u.pathname);
     const send = (o, st) => r.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(o) });
     if (!/^Bearer ghp_/.test(q.headers()['authorization'] || '')) return send({ message: 'Bad credentials' }, 401);
-    if (m === 'GET' && u.pathname === '/gists') return send(Object.keys(G.gists).map(id => ({ id, description: G.gists[id].description })));
-    if (m === 'POST' && u.pathname === '/gists') { const id = 'g' + (++G.n); G.gists[id] = { description: body.description, files: {} }; Object.keys(body.files).forEach(k => G.gists[id].files[k] = body.files[k].content); return send({ id }, 201); }
+    if (m === 'GET' && u.pathname === '/gists') return send(Object.keys(G.gists).map(id => ({ id, description: G.gists[id].description, owner: { login: 'markbus7' } })));
+    if (m === 'POST' && u.pathname === '/gists') { const id = 'g' + (++G.n); G.gists[id] = { description: body.description, files: {} }; Object.keys(body.files).forEach(k => G.gists[id].files[k] = body.files[k].content); return send({ id, owner: { login: 'markbus7' } }, 201); }
     const id = u.pathname.split('/')[2], g = G.gists[id];
     if (!g) return send({ message: 'Not Found' }, 404);
     if (m === 'GET') { const files = {}; Object.keys(g.files).forEach(k => files[k] = { filename: k, content: g.files[k], truncated: false }); return send({ id, files }); }
@@ -94,7 +94,7 @@ function github(pg, G) {
     ok(M.trades.every(x => P[x.id] && P[x.id].length > 100), W + ': price paths of both trades are in the gist');
     const all = JSON.stringify(G.gists[rid] || {}) + JSON.stringify(G.gists.sync1.files);
     ok(!all.includes('ghp_') && !/"(secret|refresh)"/.test(all) && !G.gists.sync1.files['tt_ctr.json'], W + ': no GitHub token or cTrader keys in either gist');
-    ok(new RegExp('gist.github.com/' + rid).test(await pg.innerHTML('#trCl')) && await pg.$('#trClCopy'), W + ': the review shows the gist link with "Copy link"');
+    ok(new RegExp('gist.github.com/markbus7/' + rid).test(await pg.innerHTML('#trCl')) && await pg.$('#trClCopy'), W + ': the review shows the gist link with "Copy link"');
     /* same review again: nothing new goes up */
     const before = G.calls.filter(c => c.startsWith('PATCH /gists/' + rid)).length;
     ok((await pg.evaluate(() => new Promise(res => TT.tr.send(false, (e, id) => res(e || id))))) === null, W + ': an unchanged review is not sent again');
