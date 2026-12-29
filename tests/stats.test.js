@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.33.1', W + ': version 4.14.0');
+    ok(await pg.textContent('#verTag') === 'v4.34.0', W + ': version 4.14.0');
     ok(/Open the dashboard/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();
@@ -59,8 +59,12 @@ const srv = http.createServer((q, r) => {
     { const tg = await pg.evaluate((T) => { const M = TT.st.tgt(T.map(x => ({ ...x }))); return Object.keys(M).map(m => [m, M[m].n, M[m].src]); }, T);
       ok(tg.length >= 3 && tg.every(q => ['market', 'own', 'all'].includes(q[2])) && tg.filter(q => q[1] < 15).every(q => q[2] === 'all'), W + ': every market gets one target verdict, under 15 trades it uses the overall plan (' + JSON.stringify(tg) + ')'); }
     { const cr = await pg.evaluate((T) => { const C = T.map(x => ({ ...x })), t0 = T[T.length - 1].t1 + 3600, bars = []; for (let i = 0; i < 400; i++) { const t = t0 - 300 * 300 + i * 300, c = 1 + Math.sin(i / 9) * 0.01; bars.push({ t, o: c, h: c + 0.002, l: c - 0.002, c }); }
-        const o = TT.st.openOne({ id: 'z1', mk: 'XAUUSD', sym: 1, d: 1, e: 1, sl: 0.99, slNow: 0.99, tp: null, t0 }, bars); return TT.st.openRules(o, C).map(c => c.t + ' ' + c.d).join(' | '); }, T);
-      ok(/Gold: /.test(cr), W + ': an open gold trade names the gold line of "Target per market" (' + cr.slice(0, 200) + ')'); }
+        const o = TT.st.openOne({ id: 'z1', mk: 'XAUUSD', sym: 1, d: 1, e: 1, sl: 0.99, slNow: 0.99, tp: null, t0 }, bars); const R = TT.st.openRules(o, C), o2 = TT.st.openOne({ id: 'z2', mk: 'XAUUSD', sym: 1, d: 1, e: 1, sl: 0.99, slNow: 0.99, tp: 1.02, t0 }, bars);
+        return { cr: R.map(c => c.s + ':' + c.t + ' / ' + c.d).join(' | '), s: R.map(c => c.s), kept: TT.st.openRules(o2, C).filter(c => c.tg).map(c => c.s + ':' + c.t).join('|'), html: TT.st.openHtml(C) }; }, T);
+      ok(/am:Set your TP at 1\.02 \(\+2R\) \/ You have no TP\. Why: /.test(cr.cr) && /Gold trades/.test(cr.cr), W + ': no TP on gold: one action with the exact price first, the evidence after it (' + cr.cr.slice(0, 300) + ')');
+      ok(cr.s.every(s => ['up', 'am', 'mu'].includes(s)), W + ': card colours are only kept / do this / nothing to do (' + cr.s.join(',') + ')');
+      ok(cr.kept === 'up:Kept: nothing to do', W + ': TP already at +2R says kept, nothing to do (' + cr.kept + ')');
+      ok(!/Move your stop|Set a stop/.test(cr.cr) || /Nothing to do yet/.test(cr.cr), W + ': rules not due yet say "Nothing to do yet" first'); }
     { const fl = await pg.evaluate((T) => { const C = T.map(x => ({ ...x })); TT.st.streaks(C); const sc = TT.st.score(C, '2026-11-30', { k: 'flip' }); return { n: sc.n, L: sc.L.length, bad: sc.L.filter(q => !q.v).map(q => q.x._prev && q.x._prev.mk) }; }, T);
       ok(fl.n > 0 && fl.L === fl.n && fl.bad.length > 0 && fl.bad.every(m => m === 'EURUSD'), W + ': focus score lists each trade of the week, broken flips with the losing trade before (' + JSON.stringify(fl) + ')'); }
     await pg.click('nav [data-view="mystats"]');

@@ -729,6 +729,7 @@
   .hmneed{border:1px dashed var(--line);border-radius:10px;padding:12px;font-size:13.5px;line-height:1.5;color:var(--muted)}
   .hmwarn.am{border-left-color:var(--amber);background:#241a08;color:#efe2c8}
   .hmcks{margin-top:10px}.hmck{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.45;padding:3px 0}.hmck i{flex:0 0 9px;height:9px;border-radius:50%;margin-top:4px;background:var(--muted)}.hmck.up i{background:var(--up)}.hmck.am i{background:var(--amber)}.hmck.dn i{background:var(--dn)}
+  .stacts .hmck{padding:5px 0;border-bottom:1px solid var(--line)}.stacts .hmck:last-of-type{border-bottom:0}.stacts .hmck.am b{color:var(--amber)}.stacts .hmck.mu b{color:var(--muted);font-weight:600}.stwhy{display:block;font-size:11px;line-height:1.4;color:var(--muted);margin-top:1px}.stkey{display:flex;gap:12px;flex-wrap:wrap;font-size:10.5px;margin-top:4px}.stkey .up{color:var(--up)}.stkey .am{color:var(--amber)}.stkey .mu{color:var(--muted)}.stosc.am{color:var(--amber)}
   .hmwarn{border-left:3px solid var(--dn);background:#231311;padding:9px 11px;border-radius:0 9px 9px 0;margin:8px 0;font-size:13px;line-height:1.5;color:#ecd9d4}
   .hmsm{font-size:12.5px;line-height:1.5;margin-top:8px}.hmp{font-size:14px;line-height:1.6;margin-bottom:8px}
   .hmbtns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.hmbtns .btn{padding:12px 16px;font-size:14px}.hmbtns .primary{flex:1}
@@ -1252,7 +1253,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.33.1", build: "2026-12-29", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.34.0", build: "2026-12-29", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -22298,30 +22299,43 @@ var PROG = (function () {
     var x = { id: o.id, ex: ex, t0: o.t0, mk: o.mk, _nl: nl, _rev: !!rev, _open: openN - 1, _dayN: CTL.s ? CTL.s.today : 0 };
     /* your active rules (from the rule lab) */
     var act = labActive(T || []), TQ = labTargetFor(T, o.mk), swTop = TQ.r && LAB_SW[TQ.r.sp.k] ? TQ.r : null, mkN = esc(COSTS.name(o.mk) || o.mk || "");
-    act.forEach(function (r) { var k = r.sp.k;
-      if (k === "quick") C.push(mins >= 60 ? { s: "up", t: "Held over 1 hour", d: "Open " + Math.floor(mins / 60) + "h " + (mins % 60) + "m." } : { s: "am", t: "Hold at least 1 hour", d: "Open " + mins + " min: no tap on close before " + stNlTime(o.t0 + 3600) + "." });
+    /* every line: t = the one thing to do (or "Kept: nothing to do"), d = why, in small grey text.
+       Colours mean one thing: up (green) = kept, am (orange) = do this now, mu (grey) = nothing to do now / does not apply */
+    var KEPT = "Kept: nothing to do", rs = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "R"; }, sgn = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "R"; };
+    var nowNl = stNlTime(Date.now() / 1000), nowH = +nowNl.slice(0, 2);
+    act.forEach(function (r) { var k = r.sp.k, nm = r.R.name;
+      if (k === "quick") C.push(mins >= 60 ? { s: "up", t: KEPT, d: nm + ": open " + Math.floor(mins / 60) + "h " + (mins % 60) + "m." } : { s: "am", t: "Don't close this trade before " + stNlTime(o.t0 + 3600), d: nm + " (unless your stop or TP closes it). Open " + mins + " min." });
       else if (k === "tp") return;
-      else if (k === "be") { if (o.r == null) return; C.push(o.mfe >= 1 ? (o.stopR != null && o.stopR >= -0.05 ? { s: "up", t: r.R.name, d: "Stop at " + (o.stopR >= 0 ? "+" : "\u2212") + Math.abs(o.stopR).toFixed(1) + "R." } : { s: "dn", t: "Stop to break-even now", d: "It reached +" + o.mfe.toFixed(1) + "R. Move the stop to " + f(o.e) + "." }) : { s: "mu", t: r.R.name, d: "At " + f(o.e + o.d * o.dist) + " (+1R) move the stop to " + f(o.e) + "." }); }
+      else if (k === "be") { if (o.r == null) return; C.push(o.mfe >= 1 ? (o.stopR != null && o.stopR >= -0.05 ? { s: "up", t: KEPT, d: nm + ": your stop is at " + rs(o.stopR) + "." } : { s: "am", t: "Move your stop to " + f(o.e) + " (break-even) now", d: nm + ". It reached +" + o.mfe.toFixed(1) + "R." }) : { s: "mu", t: "Nothing to do yet. At " + f(o.e + o.d * o.dist) + " (+1R) move your stop to " + f(o.e), d: nm + "." }); }
       else if (k === "half" || k === "trail") { if (o.r == null) return; var X = r.sp.x, px = f(o.e + o.d * X * o.dist);
-        C.push(o.mfe >= X ? { s: "am", t: r.R.name, d: k === "half" ? "It reached +" + o.mfe.toFixed(1) + "R: take half off if you have not." : "It reached +" + o.mfe.toFixed(1) + "R: stop at " + f(o.e + o.d * (o.mfe - 1) * o.dist) + " (" + (o.mfe - 1 >= 0 ? "+" : "\u2212") + Math.abs(o.mfe - 1).toFixed(1) + "R)." } : { s: "mu", t: r.R.name, d: "Due at " + px + " (+" + X + "R)." }); }
-      else if (k === "tstop") { if (o.r == null) return; var due = mins >= r.sp.h * 60; C.push(due && o.mfe < 0.5 ? { s: "dn", t: r.R.name, d: "Open " + Math.floor(mins / 60) + "h and never +0.5R: close it." } : { s: due ? "up" : "mu", t: r.R.name, d: due ? "It got past +0.5R." : "Check at " + stNlTime(o.t0 + r.sp.h * 3600) + "." }); }
-      else if (k === "c22") C.push({ s: "mu", t: r.R.name, d: "Close by 22:00 tonight." });
+        C.push(o.mfe >= X ? (k === "half" ? { s: "am", t: "Take half off now (skip if you already did)", d: nm + ". It reached +" + o.mfe.toFixed(1) + "R." } : { s: "am", t: "Move your stop to " + f(o.e + o.d * (o.mfe - 1) * o.dist) + " (" + rs(o.mfe - 1) + ")", d: nm + ": 1R behind the best price so far (+" + o.mfe.toFixed(1) + "R)." }) : { s: "mu", t: "Nothing to do yet. At " + px + " (+" + X + "R) " + (k === "half" ? "take half off" : "start trailing your stop 1R behind"), d: nm + "." }); }
+      else if (k === "tstop") { if (o.r == null) return; var due = mins >= r.sp.h * 60; C.push(due && o.mfe < 0.5 ? { s: "am", t: "Close this trade now", d: nm + ": open " + Math.floor(mins / 60) + "h and it never reached +0.5R." } : due ? { s: "up", t: KEPT, d: nm + ": it got past +0.5R." } : { s: "mu", t: "Nothing to do yet. At " + stNlTime(o.t0 + r.sp.h * 3600) + " close it if it never reached " + f(o.e + o.d * 0.5 * o.dist) + " (+0.5R)", d: nm + "." }); }
+      else if (k === "c22") C.push(nowH >= 21 && nowH < 22 ? { s: "am", t: "Close this trade by 22:00 unless you can keep watching it", d: nm + "." } : { s: "mu", t: "Nothing to do now. Close it by 22:00 tonight unless you can keep watching it", d: nm + "." });
       else if (LAB_SW[k]) return;
-      else if (k === "lock") { if (o.r == null) return; C.push(o.mfe >= 1.5 ? (o.stopR != null && o.stopR >= 0.99 ? { s: "up", t: "+1R locked", d: "Stop at " + (o.stopR >= 0 ? "+" : "") + o.stopR.toFixed(1) + "R." } : { s: "dn", t: "Lock +1R now", d: "It reached +" + o.mfe.toFixed(1) + "R. Move the stop to " + f(o.lockPx) + " (+1R)." }) : { s: "mu", t: "+1R lock not due yet", d: "At " + f(o.at15) + " (+1.5R) move the stop to " + f(o.lockPx) + " (+1R)." }); }
-      else { var v = r.R.test(x); C.push(v == null ? { s: "mu", t: r.R.name, d: "Does not apply to this trade." } : { s: v ? "up" : "dn", t: r.R.name, d: v ? "Kept." : "Broken: " + (r.dR >= 0 ? "+" : "\u2212") + Math.abs(r.dR).toFixed(1) + "R in your replay without such trades." }); }
+      else if (k === "lock") { if (o.r == null) return; C.push(o.mfe >= 1.5 ? (o.stopR != null && o.stopR >= 0.99 ? { s: "up", t: KEPT, d: nm + ": your stop is at " + rs(o.stopR) + "." } : { s: "am", t: "Move your stop to " + f(o.lockPx) + " (+1R) now", d: nm + ". It reached +" + o.mfe.toFixed(1) + "R." }) : { s: "mu", t: "Nothing to do yet. At " + f(o.at15) + " (+1.5R) move your stop to " + f(o.lockPx) + " (+1R)", d: nm + "." }); }
+      else { var v = r.R.test(x); C.push(v == null ? { s: "mu", t: "Does not apply to this trade", d: nm + "." } : v ? { s: "up", t: KEPT, d: nm + "." } : { s: "am", t: "Nothing to change now. Skip trades like this next time", d: nm + ": broken at entry. Your replay without such trades: " + sgn(r.dR) + "." }); }
     });
-    if (o.r == null) C.push({ s: "dn", t: "No stop found", d: "Set a stop in cTrader so the trade has a 1R." });
-    if (!act.length) C.push({ s: "mu", t: "No active rules yet", d: "None of the tested rules has proven itself on your trades. See the rule lab." });
+    if (o.r == null) C.push({ s: "am", t: "Set a stop in cTrader now", d: "No stop found, so the trade has no 1R and no rule can be checked." });
+    if (!act.length) C.push({ s: "mu", t: "No active rules yet: nothing to check", d: "None of the tested rules has proven itself on your trades. See the rule lab." });
     /* only active rules: the week's focus, the best-slot map and unproven target plans stay off this list */
-    var ML = labTgtText(TQ.mk ? TQ : null) || (TQ.r ? "Overall plan: " + TQ.r.R.name : "");
+    var why = labTgtWhy(TQ), tpTxt = function () { return o.tp != null ? "Your TP is at " + f(o.tp) + " (+" + o.tpR.toFixed(1) + "R). " : "You have no TP. "; };
     if (o.r != null && swTop) { var Q = stSwTarget(o, swTop.sp);
-      if (!Q) C.push({ s: "mu", t: swTop.R.name, d: stSwingNone(o) + " " + ML + "." });
-      else C.push(o.tpR != null && Math.abs(o.tpR - Q.r) <= 0.15 ? { s: "up", tg: 1, t: "Target: " + Q.name, d: f(Q.px) + " (+" + Q.r.toFixed(1) + "R). " + ML + "." } : { s: "am", tg: 1, t: "Target " + f(Q.px) + ": " + Q.name, d: "+" + Q.r.toFixed(1) + "R" + (o.tpR != null ? "; yours is at +" + o.tpR.toFixed(1) + "R" : "; you have no TP") + "." + (Q.half ? " Half there, the rest at " + f(Q.half) + "." : "") + " " + ML + "." }); }
-    if (o.r != null && TQ.src === "own") C.push(o.tpR == null ? { s: "up", tg: 1, t: "No fixed target: exit your way", d: ML + "." } : { s: "am", tg: 1, t: "No fixed target on " + mkN, d: "Your TP is at +" + o.tpR.toFixed(1) + "R. " + ML + "." });
+      if (!Q) C.push({ s: "mu", t: "No swing target on this trade: exit your way", d: stSwingNone(o) + " " + why });
+      else if (o.tpR != null && Math.abs(o.tpR - Q.r) <= 0.15) C.push({ s: "up", tg: 1, t: KEPT, d: "Your TP is at the target, " + Q.name + ": " + f(Q.px) + " (+" + Q.r.toFixed(1) + "R). " + why });
+      else C.push({ s: "am", tg: 1, t: Q.half ? (o.tp != null ? "Move your TP: " : "Set your TP: ") + "take half off at " + f(Q.px) + " (+" + Q.r.toFixed(1) + "R), the rest at " + f(Q.half) : (o.tp != null ? "Move your TP to " : "Set your TP at ") + f(Q.px) + " (+" + Q.r.toFixed(1) + "R)", d: "That is " + Q.name + ". " + tpTxt() + why }); }
+    if (o.r != null && TQ.src === "own") C.push(o.tpR == null ? { s: "up", tg: 1, t: KEPT + ": no TP, close by hand when the chart turns", d: why } : { s: "am", tg: 1, t: "Remove your TP and close by hand when the chart turns. If you step away, a far TP is OK as a safety net", d: tpTxt() + why });
     var tpR = TQ.r && TQ.r.sp.k === "tp" ? TQ.r : null;
-    if (o.r != null) { if (tpR) { var X = tpR.sp.x; C.push(o.tpR != null && Math.abs(o.tpR - X) <= 0.3 ? { s: "up", tg: 1, t: "Target +" + X + "R", d: ML + "." } : { s: "am", tg: 1, t: "Target +" + X + "R at " + f(o.e + o.d * X * o.dist), d: (o.tpR != null ? "Yours is at +" + o.tpR.toFixed(1) + "R. " : "You have no TP. ") + ML + "." }); }
- }
+    if (o.r != null && tpR) { var X = tpR.sp.x, tpx = f(o.e + o.d * X * o.dist);
+      C.push(o.tpR != null && Math.abs(o.tpR - X) <= 0.3 ? { s: "up", tg: 1, t: KEPT, d: "Your TP is at +" + X + "R (" + tpx + "). " + why } : { s: "am", tg: 1, t: (o.tp != null ? "Move your TP to " : "Set your TP at ") + tpx + " (+" + X + "R)", d: tpTxt() + why }); }
     return C;
+  }
+  /** why a market has the target plan it has, as short evidence for the open-trade cards */
+  function labTgtWhy(q) {
+    if (!q || !q.r && q.src !== "own") return "";
+    var nm = COSTS.name(q.mk) || q.mk || "", sg = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "R"; }, lc = function (s) { return s.charAt(0).toLowerCase() + s.slice(1); };
+    if (q.src === "own") return "Why: on your " + q.n + " " + nm + " trades a fixed target (" + lc(q.vs.R.name) + ") did " + sg(q.vs.dR) + " against your own exits, worse in both halves.";
+    if (q.src === "market") return "Why: on your " + nm + " trades this plan did " + sg(q.r.dR) + " (" + stEur(q.r.dE) + ") better than your own exits (" + q.r.n + " of " + q.n + " trades, both halves).";
+    return "Why: " + lc(q.r.R.name) + " is your overall plan; " + (q.n < LAB_MIN ? "only " + q.n + " " + nm + " trade" + (q.n === 1 ? "" : "s") + " so far, " + LAB_MIN + " needed for its own test." : "no plan is proven on " + nm + " alone.");
   }
   function stOpenHtml(T) {
     var conn = !!(ctGet().token && ctGet().id);
@@ -22331,16 +22345,16 @@ var PROG = (function () {
     if (!S.P.length) return head + '<div class="hmsm">No open trades right now.</div>';
     head += '<div class="hmsm mu stmvhint" style="margin-bottom:6px">The app writes down every stop and target move it sees while it is open (Trade or Dashboard tab). A move made while the app was closed shows up with the time it was next seen.</div>';
     return head + '<div class="stopen">' + S.P.map(function (o) {
-      var C = stOpenRules(o, T, S.P.length), lockOn = labActive(T || []).some(function (r) { return r.sp.k === "lock"; }), bad = C.filter(function (c) { return c.s === "dn" || (c.tg && c.s === "am"); }).length, good = C.filter(function (c) { return c.s === "up"; }).length, nl = stNl(o.t0);
+      var C = stOpenRules(o, T, S.P.length).map(function (c, i) { c._i = i; return c; }).sort(function (a, z) { var w = { am: 0, mu: 1, up: 2 }; return (w[a.s] == null ? 1 : w[a.s]) - (w[z.s] == null ? 1 : w[z.s]) || a._i - z._i; }), lockOn = labActive(T || []).some(function (r) { return r.sp.k === "lock"; }), bad = C.filter(function (c) { return c.s === "am"; }).length, good = C.filter(function (c) { return c.s === "up"; }).length, nl = stNl(o.t0);
       var bar = ""; if (o.r != null) { var lo = Math.min(-1, o.mae), hi = Math.max(3, o.mfe), X = function (v) { return ((v - lo) / (hi - lo) * 100).toFixed(1) + "%"; };
         bar = '<div class="stobar"><i class="z" style="left:' + X(0) + '"></i>' + (lockOn ? '<i class="l" style="left:' + X(1.5) + '" title="+1.5R"></i>' : '') + '<i class="t" style="left:' + X(3) + '" title="+3R"></i>' +
           (o.stopR != null ? '<i class="s" style="left:' + X(Math.max(lo, o.stopR)) + '" title="stop"></i>' : '') + '<b class="pk" style="left:' + X(o.mfe) + '" title="best"></b><b class="now ' + (o.r >= 0 ? "up" : "dn") + '" style="left:' + X(o.r) + '" title="now"></b></div>' +
           '<div class="stoleg"><span style="left:0">' + lo.toFixed(1) + 'R</span><span style="left:' + X(0) + '">0</span>' + (lockOn ? '<span style="left:' + X(1.5) + '">+1.5R lock</span>' : '') + '<span style="left:' + X(3) + '">+3R</span>' + (hi > 3.2 ? '<span style="left:100%">+' + hi.toFixed(1) + 'R</span>' : '') + '</div>'; }
       return '<div class="stoc"><div class="stoh"><b class="' + (o.d > 0 ? "up" : "dn") + '">' + (o.d > 0 ? "Buy" : "Sell") + '</b> <b>' + esc(o.mk ? COSTS.name(o.mk) : "market " + o.sym) + '</b> <span class="mu">opened ' + stNlTime(o.t0) + ' \u00b7 ' + nl.day.slice(8) + '/' + nl.day.slice(5, 7) + '</span>' +
-        '<span class="stosc ' + (bad ? "dn" : "up") + '">' + good + ' of ' + (good + bad) + ' rules kept</span></div>' + ttfHtml(o) +
+        '<span class="stosc ' + (bad ? "am" : "up") + '">' + (bad ? bad + ' to do \u00b7 ' : good ? 'Nothing to do \u00b7 ' : '') + good + ' of ' + (good + bad) + ' rules kept</span></div>' + ttfHtml(o) +
         (o.r != null ? '<div class="stonums"><div><span>Now</span><b class="' + (o.r >= 0 ? "up" : "dn") + '">' + (o.r >= 0 ? "+" : "\u2212") + Math.abs(o.r).toFixed(2) + 'R</b></div><div><span>Best so far</span><b>+' + o.mfe.toFixed(2) + 'R</b></div><div><span>Stop</span><b>' + (o.stopR == null ? "none" : (o.stopR >= 0 ? "+" : "\u2212") + Math.abs(o.stopR).toFixed(2) + "R") + '</b></div><div><span>Kept of best</span><b>' + (o.mfe >= 0.5 ? stPct(Math.max(0, o.r) / o.mfe) : "\u2013") + '</b></div></div>' + bar : '') +
         stOpenChart(o, stSwPlan(T, o.mk), labTgtText(labTargetFor(T, o.mk).mk ? labTargetFor(T, o.mk) : null)) +
-        '<div class="hmcks">' + C.map(function (c) { return '<div class="hmck ' + c.s + '"><i></i><span><b>' + esc(c.t) + '</b>' + (c.d ? ' <span class="mu">' + esc(c.d) + '</span>' : '') + '</span></div>'; }).join("") + '</div>' + slCardHtml(o.id) + '</div>';
+        '<div class="hmcks stacts">' + C.map(function (c) { return '<div class="hmck ' + c.s + '"><i></i><span><b>' + esc(c.t) + '</b>' + (c.d ? '<small class="stwhy">' + esc(c.d) + '</small>' : '') + '</span></div>'; }).join("") + '<div class="stkey"><span class="up">\u25cf kept</span><span class="am">\u25cf do this now</span><span class="mu">\u25cf nothing to do now</span></div></div>' + slCardHtml(o.id) + '</div>';
     }).join("") + '</div>';
   }
   function slCardHtml(id) {
