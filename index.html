@@ -739,7 +739,10 @@
   .hbgrid.side{grid-template-columns:minmax(58px,auto) repeat(4,minmax(0,1fr)) minmax(64px,auto)}
   .hbc.dim,.hbh.dim{opacity:.28}.hbh.me{color:var(--paper)}.hbh.gd{color:var(--blue)}.hbh i{display:block;font:600 9px Archivo,sans-serif;letter-spacing:.04em;text-transform:none;opacity:.85}
   .hbsd{font-size:11.5px;font-weight:700;line-height:1.2;text-align:left}.hbsd.up{color:var(--up)}.hbsd.dn{color:var(--dn)}.hbsd.mu{color:var(--muted);font-weight:400}
-  .hbetf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 6px}.hbetf>span{font-size:12.5px;color:var(--muted);margin-right:2px}
+  .hbel{font:700 10.5px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin:2px 0 5px}.hbel .mu{text-transform:none;letter-spacing:0;font-weight:400}
+  .hbgrid.hbetf{outline:1.5px solid var(--blue);outline-offset:4px;border-radius:8px;margin:6px 0 14px;background:#0f1824;box-shadow:0 0 0 4px #0f1824}
+  .hbeb{height:34px;border-radius:8px;border:1px dashed #3a5a80;background:transparent;color:#cfd9e6;font:700 12.5px Archivo,sans-serif}
+  .hbeb.on{background:var(--blue);border:1px solid var(--blue);color:#0B0E13}
   .hbetfn{border-left:3px solid var(--blue);background:#101a26;padding:8px 10px;border-radius:0 9px 9px 0;margin:4px 0 10px;font-size:12.5px;line-height:1.5;color:#cfd9e6}
   .hbkey{display:flex;flex-direction:column;gap:4px;margin:8px 0 2px;font-size:11.5px;color:var(--muted);line-height:1.35}.hbkey span{display:flex;gap:8px;align-items:flex-start}
   .hbk{flex:0 0 auto;width:18px;height:12px;margin-top:1px;border-radius:3px;background:var(--bg3);border:1px solid var(--line)}.hbk.hot{border:2px solid var(--up)}.hbk.sel{outline:2px solid var(--paper);outline-offset:0}.hbk.nf{opacity:.38;background:#12291d}
@@ -19702,7 +19705,7 @@ var PROG = (function () {
     return '<span class="hbsd ' + (s > 0 ? "up" : "dn") + '">' + (s > 0 ? "\u25B2 " : "\u25BC ") + t + '</span>';
   }
   function hbEtfNote(etf) {
-    if (!etf) return '<div class="hmsm mu">Pick the chart you enter on, and the board shows only what mattered for it in the test of your own trades.</div>';
+    if (!etf) return '<div class="hmsm mu">Tap the chart you enter on in the blue row above the board, and it shows only what mattered for it in the test of your own trades.</div>';
     var n = { "5": "5m", "15": "15m", "60": "1h", "240": "4h" }[etf], o;
     if (etf === "5" || etf === "15") o = '<b>Your ' + n + ' entries:</b> the last column is the side the <b>1-hour box</b> allows. Trades against the 1-hour box lost on your 5m and 15m trades (\u221210.2R on 21 trades in the test of 29 Dec); with it or with an unclear 1-hour box you did fine. The 4-hour and daily boxes did not help, so they are faded.' + hbLabNote("bd1:lo") + (etf === "5" ? ' The board starts at 15m: read your 5m chart yourself.' : '');
     else if (etf === "60" && hbGuide(etf)) o = '<b>Your 1h entries:</b> the last column is the side the <b>4-hour box</b> allows. Your rule lab now finds that skipping 1h trades against the 4-hour box helps.' + hbLabNote("bd4:60") + ' Following it strictly (only with it) does not:' + (hbLabNote("bw4:60") || ' it lost 4.8R on 14 trades in the test of 29 Dec.');
@@ -19725,7 +19728,11 @@ var PROG = (function () {
     if (!B) { o.push('<div class="hmneed">' + (HB.err ? 'The board could not be loaded (' + esc(HB.err) + '). You can still pick the market and the situation yourself below. <button type="button" class="hmlink" data-a="bload">Try again</button>' : 'Loading the board\u2026') + '</div></div>'); return o.join(""); }
     var age = Math.round((Date.now() / 1000 - B.at) / 60), now = [], etf = hbEtf(), gd = hbGuide(etf), side = !!gd;
     var role = function (tf) { return !etf ? "" : tf === etf ? " me" : tf === gd ? " gd" : " dim"; };
-    o.push('<div class="hbetf"><span>I enter on</span>' + HB_ETF.map(function (e) { return '<button type="button" class="hmchip' + (etf === e[0] ? " on" : "") + '" data-etf="' + e[0] + '">' + e[1] + '</button>'; }).join("") + '</div>' + hbEtfNote(etf));
+    /* the entry-chart row: its own framed row right above the columns, one button under each chart you can enter on
+       (5m has no column on the board, so it sits under the market names) */
+    var eb = function (v, t) { return '<button type="button" class="hbeb' + (etf === v ? " on" : "") + '" data-etf="' + v + '" aria-pressed="' + (etf === v) + '">' + t + '</button>'; };
+    o.push('<div class="hbel">I enter on <span class="mu">(tap the chart you trade)</span></div>');
+    o.push('<div class="hbgrid hbetf' + (side ? " side" : "") + '">' + eb("5", "5m") + HB_TFS.map(function (t) { return t === "1440" ? '<span></span>' : eb(t, HB_TFN[t]); }).join("") + (side ? '<span></span>' : '') + '</div>');
     o.push('<div class="hbgrid' + (side ? " side" : "") + '"><span></span>' + HB_TFS.map(function (t) { return '<span class="hbh' + role(t) + '">' + HB_TFN[t] + (etf && t === etf ? '<i>yours</i>' : etf && t === gd ? '<i>guide</i>' : '') + '</span>'; }).join("") + (side ? '<span class="hbh gd">Your side</span>' : ''));
     LG_MK.forEach(function (m) {
       o.push('<span class="hbm">' + m[0] + '</span>');
@@ -19737,7 +19744,7 @@ var PROG = (function () {
       });
       if (side) o.push(hbSideHtml(hbCell(m[2], gd)));
     });
-    o.push('</div>');
+    o.push('</div>' + hbEtfNote(etf));
     /* always-visible key: what the borders and faded boxes mean (the full explanation stays under the i) */
     o.push('<div class="hbkey"><span><i class="hbk hot"></i>Bright border: something to do <b>now</b> (trend back at its EMA, or price in the outer third of a range). Same as the Now list below.</span>' +
       '<span><i class="hbk sel"></i>White border: the box you tapped (its chart is shown below).</span>' +
