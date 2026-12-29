@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.34.0', W + ': version 4.14.0');
+    ok(await pg.textContent('#verTag') === 'v4.34.1', W + ': version 4.14.0');
     ok(/Open the dashboard/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();

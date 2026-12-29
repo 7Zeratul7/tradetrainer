@@ -1,63 +1,57 @@
 {
   "date": "29 Dec 2026",
-  "trades": 185,
-  "upto": 1798540546,
-  "headline": "You are +€198 after costs over 185 trades. Targets now differ per market: on gold a target at the swing pays most, on EURUSD your own exits beat every target.",
-  "focus": "Set the target per market, as the Dashboard shows under 'Target per market': gold at the last major swing at least 1R away (+3R when there is none), US100 at the swing at least 1R away, BTC at +3R, EURUSD no fixed target (exit your way). And no flip after a loss.",
+  "trades": 187,
+  "upto": 1798559998,
+  "headline": "You are +€181 after costs over 187 trades. This week's 3 trades all ended at about −1R (−€32). Best target plan now: the last major swing at least 1R away; with no such swing, manage the trade your own way.",
+  "focus": "Set your TP at the last major swing that is at least 1R away (a high for a buy, a low for a sell, from the day before entry, that held an hour each side). On the chart that adds +23.6R (+€395) over the 123 trades that had one, in both halves. No swing ≥1R: no rule beats your own exit yet. Swings closer than 1R cost you: skip them.",
   "notes": [
     {
       "s": "am",
-      "t": "New: gold sell 28 Dec 15:51, then gold buy 29 Dec 00:40",
-      "d": "The sell closed at 00:40 for −€18.74 and the buy opened in that same minute: a flip after a loss. It lost −€14.24 (closed 11:35). The USDJPY buy (28 Dec 15:52) lost −€10.50.",
-      "go": "After a loss, 15 minutes before any trade the other way on that market."
+      "t": "This week: 3 trades, all stopped at −1R (−€32.04)",
+      "d": "Gold buy 29 Dec 00:40–11:35 reached +1.33R before the stop (−€14.24). Its swing was 0.97R away, just under the 1R line, so the swing rule gave no target. ES buy 12:36–16:11 never got past +0.39R (−€9.98); you moved its TP closer. EURUSD buy 15:15–16:59 got to +0.24R (−€7.82); you moved its TP further, to +4.7R.",
+      "go": "Two of three were opened 12:00–16:00 and went nowhere. The 15–16h skip is now +6.8R in the lab, still not steady (−1.2R in the first half)."
     },
     {
       "s": "up",
-      "t": "Target per market (new)",
-      "d": "Each market with 15+ trades now gets its own test of every target plan. Gold: swing at least 1R away, else +3R, +29.8R (+€292, all 80 trades, both halves). US100: swing at least 1R away +4.5R (28 of 39). BTC: fixed +3R +10.2R (22 trades). EURUSD: every target did worse than your own exits (swing ≥1R −10.1R, worse in both halves). Markets with fewer than 15 trades use the overall plan.",
-      "go": "Set the TP the Dashboard shows for that market. On EURUSD, manage the exit yourself."
+      "t": "Active rule: target at the swing at least 1R away",
+      "d": "+23.6R (+€395) over 123 trades, +19.3R and +4.3R in the two halves. The version with +3R when there is no swing fell to +20.5R this week (3R targets lost on the new trades), more than 2R behind, so the lab now picks the swing-only plan. Swings 0.5–1R away still cost you.",
+      "go": "TP at that swing when you enter. No swing at least 1R away: no proven target, use your own read. The big chart draws the swing as the bold amber line."
     },
     {
       "s": "up",
       "t": "Active rule: no flip after a loss",
-      "d": "28 trades went the other way on the same market within 15 minutes of a loss. Without them you would have +10.6R (+€152), and it helped in both halves.",
+      "d": "28 trades went the other way on the same market within 15 minutes of a loss. Without them +10.6R (+€152), good in both halves.",
       "go": "After a stop-out, no trade the other way on that market for 15 minutes."
     },
     {
       "s": "up",
       "t": "Active rule: 5m/15m entries not against the 1-hour board",
-      "d": "+10.2R (+€60) over the 21 trades it would have skipped, both halves.",
-      "go": "On 5m/15m, skip an entry against the 1-hour board box."
+      "d": "New this week. 21 entries on the 5m/15m chart went against the 1-hour trend on the board; skipping them gives +10.2R (+€60), +2.9R and +7.2R in the two halves.",
+      "go": "On a 5m or 15m entry, check the 1h box on the board first: don't trade against it."
+    },
+    {
+      "s": "up",
+      "t": "Keep: US100 and gold",
+      "d": "US100 +€120 (39 trades), gold +€62 (80). Skipping either would have cost you 14–16R in the lab.",
+      "go": "Look at these first every session."
     },
     {
       "s": "am",
-      "t": "Watching: one fixed R target for all markets",
-      "d": "Over all trades: 2R +2R, 3R +8.9R, 4R −19.8R, 5R −33.2R. 3R helps overall but not in the first half of your history, so it is not a rule. Also 15–16h (+5.7R), Bitcoin (+4.8R) and the 15-min wait (+4.3R): good overall, not in both halves.",
+      "t": "Watching: 3R target and trailing",
+      "d": "On the chart past your exit: 3R target +8.8R, trail after +2R +3.8R, after +1R +3.7R. Also 15–16h (+6.8R), Bitcoin (+4.8R) and the 15-min wait (+4.3R): good overall, not in both halves.",
       "go": "Not rules yet. The lab re-checks them every review."
     },
     {
       "s": "dn",
       "t": "Hurts on the chart: break-even and far targets",
-      "d": "Break-even at +1R −27.2R, at +2R −38.9R, chandelier −34.8R, 5R target −33.2R, 4R −19.8R. Your trades often dip back before they run.",
+      "d": "Break-even at +1R −27.2R, at +2R −38.9R, chandelier −34.8R, 5R target −33.3R, 4R −19.9R. Locking +1R at +1.5R −3.9R.",
       "go": "No break-even moves, no far fixed targets."
     },
     {
       "s": "dn",
-      "t": "Tested from trading books and prop firms: none beat you",
-      "d": "Trend filters hurt most: only with the 12-hour move −28.1R, only on the trend side of the 1h 20 EMA −9.6R. Stop at least 1 hour-ATR −20.2R, one trade per market a day −20.0R, done for the day at +3R −11.2R.",
+      "t": "Tested from trading books: none beat you",
+      "d": "Only with the 12-hour move −27.1R, only on the trend side of the 1h 20 EMA −9.6R, stop at least 1 hour-ATR −20.2R, one trade per market a day −20.0R, done for the day at +3R −11.2R.",
       "go": "Your counter-trend and same-market re-entries make money. Keep them."
-    },
-    {
-      "s": "dn",
-      "t": "Dropped: daily trade limits",
-      "d": "Max 3 or 5 trades a day and stopping after 2 or 3 losses would all have cut good trades: −16R to −23R.",
-      "go": "No fixed daily count. Flips and revenge entries are what to watch for."
-    },
-    {
-      "s": "dn",
-      "t": "Dropped: hold at least 1 hour",
-      "d": "The trades you closed yourself within an hour (not by stop or target) made money overall: the rule costs −7.3R.",
-      "go": "Closing early is fine when your read says so."
     }
   ]
 }
