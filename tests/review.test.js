@@ -53,7 +53,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.29.0', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.29.1', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -160,8 +160,12 @@ const mock = (T0) => {
     ok(!auto[0] && auto[1], W + ': a position that disappears (closed) schedules a review by itself ' + JSON.stringify(auto));
     await pg.click('#stOpen .stobig');
     await pg.waitForFunction(() => { const B = TT.big.S(); return document.querySelector('#bigCh canvas') && Object.keys(B.bars).length > 10 && B.lines.length >= 5; }, null, { timeout: 30000 });
-    const bg = await pg.evaluate(() => { const B = TT.big.S(); return [Object.keys(B.bars).length, B.lines.map(l => l.options().title).join(','), document.getElementById('bigNow').textContent]; });
-    ok(/Entry/.test(bg[1]) && /First SL/.test(bg[1]) && /SL/.test(bg[1]) && /TP/.test(bg[1]) && /\+1R/.test(bg[1]) && /live/.test(bg[2]), W + ': big chart opens full screen with candles from cTrader, entry, stops, target and R lines, live price ' + JSON.stringify(bg));
+    const bg = await pg.evaluate(() => { const B = TT.big.S(); return [Object.keys(B.bars).length, B.lines.map(l => l.options().title).join(','), document.getElementById('bigUp').textContent]; });
+    ok(/Entry/.test(bg[1]) && /First SL/.test(bg[1]) && /SL/.test(bg[1]) && /TP/.test(bg[1]) && /\+1R/.test(bg[1]) && /Prices updated \d\d:\d\d:\d\d/.test(bg[2]), W + ': big chart opens full screen with candles from cTrader, entry, stops, target and R lines, and when the prices were last updated ' + JSON.stringify(bg));
+    { const r0 = await pg.evaluate(() => window.__req[2137] || 0); await pg.click('#bigRf');
+      await pg.waitForFunction(() => { const b = document.getElementById('bigRf'); return b && !b.disabled && /Refresh$/.test(b.textContent); }, null, { timeout: 30000 });
+      const rf = await pg.evaluate((r0) => [(window.__req[2137] || 0) > r0, Object.keys(TT.big.S().bars).length > 10, /stop and target read \d\d:\d\d:\d\d/.test(document.getElementById('bigUp').textContent)], r0);
+      ok(rf.every(Boolean), W + ': Refresh on the big chart reads the prices, stop and target again ' + JSON.stringify(rf)); }
     await pg.click('#bigCh [data-tf="60"]'); await pg.waitForFunction(() => TT.big.S().tf === '60' && Object.keys(TT.big.S().bars).length > 10, null, { timeout: 30000 });
     ok(/Swing target \+\d+\.\dR at 1\.10670/.test(await pg.textContent('#bigNote')), W + ': the big chart says where the swing target is');
     await pg.keyboard.press('Escape'); ok(await pg.evaluate(() => !document.getElementById('bigCh') && !TT.big.S().api), W + ': timeframe switch works, Escape closes it and the cTrader link');
