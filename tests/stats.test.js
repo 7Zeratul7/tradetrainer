@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.32.1', W + ': version 4.14.0');
+    ok(await pg.textContent('#verTag') === 'v4.33.0', W + ': version 4.14.0');
     ok(/Open the dashboard/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();
@@ -67,8 +67,13 @@ const srv = http.createServer((q, r) => {
     ok(await pg.isVisible('#view-mystats') && /Dashboard/.test(await pg.textContent('#myStatsBody')), W + ': Stats tab in the top bar opens the stats page');
     await pg.waitForSelector('#stCoach h4', { timeout: 5000 }).catch(() => {});
     const txt = (await pg.textContent('#myStatsBody')).replace(/\s+/g, ' ');
-    { const rb = (await pg.textContent('#stOut .strules')).replace(/\s+/g, ' '); const n = await pg.evaluate(([T]) => TT.st.lab(T.map(x => ({ ...x }))).filter(r => r.on && !(r.sp.k === 'tp' || /^sw/.test(r.sp.k))).length, [T]);
-      ok(/Rules to follow now/.test(rb) && (await pg.$$eval('#stOut .strules ol li', e => e.length)) === n && n > 0, W + ': "Rules to follow now" lists exactly the active rules (' + n + '): ' + rb.slice(0, 160)); }
+    ok(await pg.$('#stOut .strules') === null && await pg.$('#stOut .sttotrade [data-totrade="hmRules"]') !== null, W + ': Dashboard links to the rules on the Trade tab instead of copying them');
+    await pg.click('nav [data-view="home"]');
+    { const rb = (await pg.textContent('#hmRules .strules')).replace(/\s+/g, ' '); const n = await pg.evaluate(([T]) => TT.st.lab(T.map(x => ({ ...x }))).filter(r => r.on && !(r.sp.k === 'tp' || /^sw/.test(r.sp.k))).length, [T]);
+      ok(/Rules to follow now/.test(rb) && (await pg.$$eval('#hmRules .strules ol li', e => e.length)) === n && n > 0, W + ': Trade tab: "Rules to follow now" lists exactly the active rules (' + n + '): ' + rb.slice(0, 160)); }
+    { const jb = await pg.$$eval('.hmjump button', b => b.map(x => x.textContent.trim())); const vis = await pg.isVisible('.hmjump');
+      ok(jb.join(',') === 'Open trades,Board,Order,Rules' && vis === (W < 900), W + ': jump bar (phone/iPad only): ' + jb.join(',')); }
+    await pg.click('nav [data-view="mystats"]');
     ok(/Claude's notes/.test(txt) && /Test headline from Claude/.test(txt) && /Focus now: Gold in the morning/.test(txt), W + ': Claude\'s notes loaded from coach.json');
     ok(/trades closed since these notes/.test(txt), W + ': says how many trades are newer than the notes');
     ok(await pg.$$eval('#stOut .sttile', e => e.length) === 6 && await pg.$('#stOut svg.stcurve') && await pg.$$eval('#stOut .stday', e => e.length) > 5 && await pg.$$eval('#stOut .sttri', e => e.length) === 4 && await pg.$$eval('#stOut .stpkr', e => e.length) === 15, W + ': tiles, money line and day bars drawn');

@@ -677,6 +677,13 @@
   .hm{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:1180px;margin:0 auto}
   @media(min-width:900px){.hm{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start}}
   .hmcol{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .hmjump{grid-column:1/-1}.hmlive .stmvhint{display:none}
+  @media(min-width:900px){.hm{grid-template-rows:auto 1fr}.hm>.hmlive{grid-column:2;grid-row:1}.hm>.hmcolL{grid-column:1;grid-row:1/span 2}.hm>.hmcolR{grid-column:2;grid-row:2}.hmlive .stopen{grid-template-columns:minmax(0,1fr)}}.hmlive h5 em{font-style:normal;font-weight:400;letter-spacing:0;text-transform:none;font-size:12px}.hmlive .stopen{grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))}
+  .hmjump{position:sticky;top:0;z-index:5;display:flex;gap:6px;padding:6px 0;background:var(--bg);overflow-x:auto}.hmjump button{flex:1 0 auto;border:1px solid var(--line);background:var(--bg2);color:var(--paper);border-radius:18px;padding:8px 12px;font:600 13px Archivo,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .hmjump b{background:var(--up);color:#06140c;border-radius:10px;padding:0 6px;font-size:11px}
+  @media(min-width:900px){.hmjump{display:none}}
+  #hmRules .strules{margin-top:0}.hmbox,#hmRules{scroll-margin-top:52px}
+  .sttotrade{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:10px;background:var(--bg2);display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}.sttotrade span{flex:1 1 240px}
   .hmbox{border:1px solid var(--line);border-radius:12px;background:var(--bg2);padding:12px}
   .hmbox h5{font:700 11px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:9px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .hmbox h5 span{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--amber);color:#14100a;align-items:center;justify-content:center;font-size:11px}
@@ -1245,7 +1252,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.32.1", build: "2026-12-29", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.33.0", build: "2026-12-29", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20221,7 +20228,8 @@ var PROG = (function () {
     hmFigDrop(); ctLive();
     var H = hmState(), C = hmAcc(), o = [], grp = hmGroupOf(H.ch), trend = H.sit === "tu" || H.sit === "td";
     var chip = function (attr, val, txt, on, cls) { return '<button type="button" class="hmchip' + (on ? " on" : "") + (cls ? " " + cls : "") + '" data-' + attr + '="' + val + '">' + txt + '</button>'; };
-    o.push('<div class="hm"><div class="hmcol">');
+    var TL = trGet().last, TT0 = TL && TL.T ? TL.T : [];
+    o.push('<div class="hm">' + hmJumpHtml(TT0) + hmLiveHtml(TT0) + '<div class="hmcol hmcolL">');
     o.push(H.accOpen || !H.accSeen || !(C.bal > 0) ? hmAccHtml(C) : hmDayHtml());
     o.push(hmNewsHtml()); lnewsLoad(hmNewsRefresh);
     o.push(hmHoursHtml());
@@ -20236,14 +20244,14 @@ var PROG = (function () {
       '<details class="hmdet"' + (grp === "v" ? " open" : "") + '><summary>The trend is ending: a ' + (H.sit === "tu" ? "sell" : "buy") + ' (advanced, needs 2R)</summary><div class="hmchips">' + HM_ENT.v.map(function (k) { return chip("ch", k, HM_NAME[k], H.ch === k); }).join("") + '</div></details>');
     if (H.sit === "r") o.push('<div class="hml">Where is price in the range?</div><div class="hmchips">' + chip("side", 1, "Bottom third: buy", !(H.side < 0), "up") + chip("side", -1, "Top third: sell", H.side < 0, "dn") + '</div>' +
       '<div class="hml">How do you get in?</div><div class="hmchips">' + HM_ENT.r.map(function (k) { return chip("ch", k, HM_NAME[k], H.ch === k); }).join("") + '</div>');
-    o.push('</div></div><div class="hmcol">');
+    o.push('</div></div><div class="hmcol hmcolR">');
     /* the card */
     if (H.sit === "x") o.push('<div class="hmbox hmcard"><h5><span>3</span> No trade here</h5><p class="hmp">There is nothing to trade on this chart, and that is a decision, not a missed chance. Pick the next market or timeframe above: with eight markets and five timeframes, one of them is nearly always in a clear trend or at the edge of a range.</p>' +
       '<p class="hmp mu">Want to come back to this one? Set a price alert in cTrader just beyond the top and the bottom of the mess. When one rings, the chart has left it and you look again.</p></div>');
     else if (!H.sit || !H.ch) o.push('<div class="hmbox hmcard"><h5><span>3</span> The order</h5><div class="hmneed">' + (!H.sit ? 'Press what the chart is doing. The order card appears here.' : 'Now press how you get in. The order card appears here.') + '</div></div>');
     else {
       var r = lguideEntry(H.ch), E = LGE[H.ch], d = hmDir(H), w = function (s) { return lguideWords(s, d); }, adv = r[1] === "a", n = hmLogged(H.ch), isScale = H.ch === "limits";
-      o.push('<div class="hmbox hmcard"><h5><span>3</span> The order: <b class="' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "BUY" : "SELL") + '</b> ' + COSTS.name(H.mk) + ', ' + LG_TF[H.tf].n + ' <button class="lgi' + (H.pic ? " on" : "") + '" type="button" data-a="pic" title="Show an example chart">i</button></h5>' +
+      o.push('<div class="hmbox hmcard" id="hmCard"><h5><span>3</span> The order: <b class="' + (d > 0 ? "up" : "dn") + '">' + (d > 0 ? "BUY" : "SELL") + '</b> ' + COSTS.name(H.mk) + ', ' + LG_TF[H.tf].n + ' <button class="lgi' + (H.pic ? " on" : "") + '" type="button" data-a="pic" title="Show an example chart">i</button></h5>' +
         '<div class="hmrule"><b>' + HM_NAME[H.ch] + '.</b> ' + w(E[0]) + '</div>' +
         '<div class="hmrule"><b>Order:</b> ' + w(E[1]) + ' <b>Stop:</b> ' + w(E[2]) + ' <b>Target:</b> ' + w(E[3]) + '</div>' +
         '<div id="hmPic"' + (H.pic ? "" : " hidden") + '></div>' +
@@ -20257,11 +20265,28 @@ var PROG = (function () {
         (trend && grp === "t" ? '<div class="hmsm mu">Not at a pullback yet? Set a price alert in cTrader at the EMA\'s price and put the phone down. Look again when it rings.</div>' : '') +
         '<div class="hmbtns"><button class="btn primary" data-a="took">Taken</button><button class="btn" data-a="skip">Skipped</button><button class="btn ghost" data-a="clear">Clear prices</button></div></div>');
     }
+    o.push(hmRulesHtml(TT0));
     o.push(stBoxHtml()); o.push(bxBoxHtml()); o.push(trBoxHtml());
     o.push('<div class="hmbox" id="hmLog">' + (hmOpenHtml() || '<h5>Your log</h5><div class="mu hmsm">Nothing logged yet. Press Taken on an order card; when the trade is over, press how it ended. The app then counts what each situation earns you.</div>') + '</div>');
     o.push('</div></div>');
     el.innerHTML = o.join("");
-    hmWire(el);
+    hmWire(el); stOpenPaint(); stOpenTimer();
+  }
+  /* ---------------- Live trading, all on the Trade tab: open trades first, the rules right under the order card ----------------
+     On a phone the page is long, so a bar of jump buttons stays at the top: one tap to your open trades, the board, the order or the rules. */
+  function hmJumpHtml(T) {
+    var n = STO.s ? STO.s.P.length : null, J = [["hmLive", "Open trades" + '<b id="hmJumpN"' + (n ? '' : ' hidden') + '>' + (n || "") + '</b>'], ["hmBoard", "Board"], ["hmCard", "Order"]];
+    if (T.length) J.push(["hmRules", "Rules"]);
+    return '<div class="hmjump">' + J.map(function (j) { return '<button type="button" data-jump="' + j[0] + '">' + j[1] + '</button>'; }).join("") + '</div>';
+  }
+  function hmLiveHtml(T) {
+    return '<div class="hmbox hmlive" id="hmLive"><h5>Open trades <em>live from cTrader, checked against your rules</em></h5><div id="stOpen">' + stOpenHtml(T) + '</div></div>';
+  }
+  function hmRulesHtml(T) { var h = stRulesHtml(T); return h ? '<div id="hmRules">' + h + '</div>' : ''; }
+  /** one reader for the open trades while the Trade or the Dashboard tab is open (the Dashboard keeps reading so a closed trade still starts its review) */
+  function stOpenTimer() {
+    if (!STO.timer) STO.timer = setInterval(function () { if (!$("view-home").classList.contains("on") && !$("view-mystats").classList.contains("on")) { clearInterval(STO.timer); STO.timer = 0; return; } stOpenRead(false, stOpenPaint); }, 3e4);
+    stOpenRead(false, stOpenPaint);
   }
   function hmThirds(el, H) {
     var box = el.querySelector("#hmThirds"); if (!box) return;
@@ -20283,6 +20308,7 @@ var PROG = (function () {
       var b = ev.target.closest ? ev.target.closest("button") : null; if (!b || !el.contains(b)) return;
       var D = b.dataset, L, i, x;
       if (D.copy != null) { hmCopy(D.copy); return; }
+      if (D.jump) { var tg = $(D.jump); if (tg) tg.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
       if (D.bc) { var q = D.bc.split(":"), bc = hbCell(q[0], q[1]); if (!bc) return;
         if (H.mk !== q[0]) H.entry = H.stop = H.top = H.bot = "";
         H.mk = q[0]; H.tf = q[1]; H.bsel = D.bc; var wasG = hmGroupOf(H.ch); H.sit = bc.s;
@@ -21648,10 +21674,10 @@ var PROG = (function () {
     /* your numbers first, then Claude's notes, then the charts and tables */
     var out = $("stOut"), at = out.querySelector(".stfocusw") || out.querySelector(".stone") || out.querySelector(".sttiles");
     if (at) at.insertAdjacentHTML("afterend", stCoachHtml(res && res.T)); else out.insertAdjacentHTML("beforebegin", stCoachHtml(res && res.T));
-    var tl0 = out.querySelector(".sttiles"); if (tl0) tl0.insertAdjacentHTML("afterend", stRulesHtml(res && res.T ? res.T : []));
-    var tl = out.querySelector(".strules") || out.querySelector(".sttiles"), ob = '<h4 class="bxh">Open trades <span class="mu">(live, checked against your rules)</span></h4><div id="stOpen">' + stOpenHtml(res && res.T ? res.T : []) + '</div>';
-    if (tl) tl.insertAdjacentHTML("afterend", ob); else out.insertAdjacentHTML("afterbegin", ob);
-    stOpenWire(res && res.T ? res.T : []); stCurveWire();
+    var tl = out.querySelector(".sttiles");
+    if (tl) tl.insertAdjacentHTML("afterend", stToTradeHtml()); else out.insertAdjacentHTML("afterbegin", stToTradeHtml());
+    stOpenTimer(); stCurveWire();
+    [].forEach.call(el.querySelectorAll("[data-totrade]"), function (b) { b.onclick = function () { setView("home"); var t = $(b.dataset.totrade); if (t) t.scrollIntoView({ block: "start" }); }; });
     if ($("stCt")) $("stCt").onclick = function () { ctShow(""); };
     [].forEach.call(el.querySelectorAll("[data-rd]"), function (b) { b.onclick = function () { if (TR.busy) return; var T = trGet(); T.days = +b.dataset.rd; trPut(T); paintMyStats(); }; });
     var go = $("stRev"), now1 = $("stNow"), log = $("stLog");
@@ -21677,6 +21703,12 @@ var PROG = (function () {
     if (typeof trAuto === "function") trAuto();
   }
   function stShow() { closeModal(); setView("mystats"); }
+  /** the Dashboard looks back; what you use while trading lives on the Trade tab */
+  function stToTradeHtml() {
+    var n = STO.s ? STO.s.P.length : null;
+    return '<div class="sttotrade"><span>' + (n == null ? 'Your open trades' : n ? '<b>' + n + ' open trade' + (n === 1 ? '' : 's') + '</b>' : 'No open trades') + ', the board, the order card and the <b>rules to follow now</b> are on the Trade tab.</span>' +
+      '<button type="button" class="btn" data-totrade="hmLive">Open trades</button><button type="button" class="btn ghost" data-totrade="hmRules">Rules</button></div>';
+  }
   /** the Trade screen's line about your stats */
   function stBoxHtml() {
     var L = trGet().last, T = L && L.T ? L.T : [];
@@ -22267,7 +22299,7 @@ var PROG = (function () {
     var S = STO.s, head = '<div class="sthint">' + (STO.busy ? 'Reading your open trades\u2026' : S ? 'Read ' + ctWhen(S.t) + ', price from the last 5-minute bar. Updates every 2 minutes while this tab is open.' : STO.err ? '<span class="dn">' + esc(STO.err) + '</span>' : '') + ' <button type="button" class="hmlink" id="stORef">Refresh</button></div>';
     if (!S) return head;
     if (!S.P.length) return head + '<div class="hmsm">No open trades right now.</div>';
-    head += '<div class="hmsm mu" style="margin-bottom:6px">The app writes down every stop and target move it sees while it is open (Trade or Dashboard tab). A move made while the app was closed shows up with the time it was next seen.</div>';
+    head += '<div class="hmsm mu stmvhint" style="margin-bottom:6px">The app writes down every stop and target move it sees while it is open (Trade or Dashboard tab). A move made while the app was closed shows up with the time it was next seen.</div>';
     return head + '<div class="stopen">' + S.P.map(function (o) {
       var C = stOpenRules(o, T, S.P.length), lockOn = labActive(T || []).some(function (r) { return r.sp.k === "lock"; }), bad = C.filter(function (c) { return c.s === "dn" || (c.tg && c.s === "am"); }).length, good = C.filter(function (c) { return c.s === "up"; }).length, nl = stNl(o.t0);
       var bar = ""; if (o.r != null) { var lo = Math.min(-1, o.mae), hi = Math.max(3, o.mfe), X = function (v) { return ((v - lo) / (hi - lo) * 100).toFixed(1) + "%"; };
@@ -22294,13 +22326,7 @@ var PROG = (function () {
     var rows = Object.keys(K).map(function (k) { var a = stAgg(K[k]); return [esc(k), a.n, stPct(a.wr), '<b class="' + (a.net >= 0 ? "up" : "dn") + '">' + stEur(a.net) + '</b>', a.avgR == null ? "\u2013" : bxRtxt(a.avgR)]; });
     return '<div class="hmsm">' + W.length + ' closed trade' + (W.length === 1 ? "" : "s") + ' with logged moves.</div>' + ltable(["Move", "Trades", "Won", "Money", "Avg R"], rows) + '<div class="hmsm mu">A trade counts once per kind of move. "Stop to entry+ before +1R": the stop went to entry or better while price was under +1R.</div>';
   }
-  function stOpenWire(T) {
-    var b = $("stORef"); if (b) b.onclick = function () { stOpenRead(true, stOpenPaint); stOpenPaint(); };
-    clearInterval(STO.timer);
-    STO.timer = setInterval(function () { if (!$("view-mystats").classList.contains("on")) return clearInterval(STO.timer); stOpenRead(false, stOpenPaint); }, 3e4);
-    stOpenRead(false, stOpenPaint);
-  }
-  function stOpenPaint() { var el = $("stOpen"); if (!el) return; var L = trGet().last; el.innerHTML = stOpenHtml(L && L.T ? L.T : []); var b = $("stORef"); if (b) b.onclick = function () { stOpenRead(true, stOpenPaint); stOpenPaint(); };
+  function stOpenPaint() { var jn = $("hmJumpN"), n0 = STO.s ? STO.s.P.length : 0; if (jn) { jn.textContent = n0 || ""; jn.hidden = !n0; } var el = $("stOpen"); if (!el) return; var L = trGet().last; el.innerHTML = stOpenHtml(L && L.T ? L.T : []); var b = $("stORef"); if (b) b.onclick = function () { stOpenRead(true, stOpenPaint); stOpenPaint(); };
     if (!el._big) { el._big = 1; el.addEventListener("click", function (e) { var f = e.target.closest && e.target.closest("[data-ttf]"); if (f) { var v = f.getAttribute("data-ttf"), c = v.lastIndexOf(":"); ttfSet(v.slice(0, c), v.slice(c + 1)); stOpenPaint(); return; } var t = e.target.closest && e.target.closest("[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); });
       el.addEventListener("keydown", function (e) { if (e.key !== "Enter") return; var t = e.target.closest && e.target.closest(".stoch[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); }); } }
   /* ---------------- Big chart of an open trade: full screen, zoom and pan, 5m to daily, live from cTrader ----------------
