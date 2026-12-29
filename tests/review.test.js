@@ -75,6 +75,9 @@ const mock = (T0) => {
     const solo = await pg.evaluate(() => { const mk = (big, small) => Array.from({ length: 20 }, (_, i) => ({ id: 'L' + i, mk: 'EURUSD', d: 1, t0: 1.79e9 + i * 86400, t1: 1.79e9 + i * 86400 + 3600, net: 1, rp: { taken: 0, mfe: 0.5, by: 'stop', ex: { ch: i === 0 ? big : small } } }));
       const st = T => TT.st.lab(T).filter(r => r.sp.k === 'ch')[0]; const a = st(mk(20, 0.02)), b = st(mk(20, 0.2)); return [a.s, b.s]; });
     ok(solo[0] !== 'up' && solo[1] === 'up', W + ': rule lab: a rule carried by one lucky trade is not active, the same rule with steady small gains is ' + JSON.stringify(solo));
+    const vr = await pg.evaluate(() => { const T = Array.from({ length: 20 }, (_, i) => ({ id: 'V' + i, mk: 'EURUSD', d: 1, t0: 1.79e9 + i * 86400, t1: 1.79e9 + i * 86400 + 3600, net: 1, rp: { taken: 0, mfe: 0.5, by: 'stop', ex: { tp2: 0.3, tp3: 0.5, ch: 0.2 } } }));
+      const R = TT.st.lab(T).filter(r => ['tp:2', 'tp:3', 'ch'].includes(r.id)); return R.map(r => r.id + ':' + r.s + (r.vs ? '>' + r.vs.id : '')); });
+    ok(JSON.stringify(vr) === JSON.stringify(['tp:3:up', 'tp:2:alt>tp:3', 'ch:alt>tp:3']), W + ': rule lab: of several proven exit plans only the best is active, the others are variants of it ' + JSON.stringify(vr));
     const late = await pg.evaluate(() => TT.tr.positions(
       [{ positionId: 300, symbolId: 1, executionTimestamp: 1e12, executionPrice: 2000, tradeSide: 1, dealStatus: 2, filledVolume: 100 },
        { positionId: 300, symbolId: 1, executionTimestamp: 1e12 + 6e5, executionPrice: 1980, tradeSide: 2, dealStatus: 2, filledVolume: 100, closePositionDetail: { entryPrice: 2000, grossProfit: -2000, swap: 0, commission: 0, closedVolume: 100, moneyDigits: 2 } }],

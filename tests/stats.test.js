@@ -47,9 +47,9 @@ const srv = http.createServer((q, r) => {
     const wk = await pg.evaluate(() => ['2026-11-30', '2026-12-28', '2027-01-04', '2026-01-01', '2020-12-31'].map(TT.st.week).join(','));
     ok(wk === '49,53,1,1,53', W + ': ISO week numbers (' + wk + ')');
     const Z = await pg.evaluate(([T]) => TT.st.streaks(T.map(x => ({ ...x }))).map(z => z.R.short + ':' + z.cur + '/' + z.best + '/' + z.ok + '/' + z.last.length), [T]);
-    ok(Z.length === 3 && Z.includes('Skip 15–16h:2/3/12/20') && Z.includes('+1R lock:0/3/15/20') && !Z.some(z => /BTC/.test(z)), W + ': streaks only for rules the lab proved (BTC has too few trades) ' + JSON.stringify(Z));
+    ok(Z.length === 2 && Z.includes('Skip 15–16h:2/3/12/20') && !Z.some(z => /lock|BTC/.test(z)), W + ': streaks only for rules the lab proved (BTC has too few trades; the +1R lock is only a variant of the better 2R target) ' + JSON.stringify(Z));
     const lab = await pg.evaluate(([T]) => TT.st.lab(T.map(x => ({ ...x }))).map(r => r.id + ':' + r.s), [T]);
-    ok(!lab.some(l => /BTC/.test(l)) && lab.includes('quick:mu') && lab.includes('hour:15-16:up') && lab.includes('mk:XAUUSD:dn') && lab.includes('lock:up'), W + ': rule lab verdicts ' + JSON.stringify(lab));
+    ok(!lab.some(l => /BTC/.test(l)) && lab.includes('quick:mu') && lab.includes('hour:15-16:up') && lab.includes('mk:XAUUSD:dn') && lab.includes('tp:2:up') && lab.includes('lock:alt') && lab.filter(l => /:up$/.test(l) && /^(tp|lock|be|sw|half|trail|ch|b2|l2|c22|tstop)/.test(l)).length === 1, W + ': rule lab verdicts (one active exit plan, the rest variants) ' + JSON.stringify(lab));
     const Zh = await pg.evaluate(([T]) => TT.st.streaks(T.map(x => ({ ...x, rp: x.rp ? { ...x.rp, lk: x.rp.lkOn ? x.rp.taken - 0.5 : x.rp.taken } : x.rp }))).map(z => z.R.short), [T]);
     ok(Zh.length === 2 && !Zh.includes('+1R lock'), W + ': a lock rule that hurts in the replay is not one of the rules ' + JSON.stringify(Zh));
     const sl = await pg.evaluate(([T]) => { const M = TT.st.slots(T.map(x => ({ ...x }))); return [M.Gold['09\u201312'].n, M.EURUSD['15\u201316 US open'].net]; }, [T]);

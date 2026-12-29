@@ -771,7 +771,7 @@
   .stpkb{height:12px}.stpkt{height:100%;background:var(--bg3);border:1px solid var(--line);border-radius:4px;overflow:hidden}.stpkt b{display:block;height:100%}.stpkt b.up{background:var(--up)}.stpkt b.am{background:var(--amber)}.stpkt b.dn{background:var(--dn)}
   @media(max-width:620px){.stpkr{grid-template-columns:1fr 92px}.stpkb{grid-column:1/-1;grid-row:2}}
   .stmv{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12px}.stmv ul{margin:4px 0 0 16px}.stmv li{margin:2px 0}
-  .labst{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--bg3);color:var(--muted)}.labst.up{background:#12301f;color:var(--up)}.labst.dn{background:#331814;color:var(--dn)}.labst.am{background:#241a08;color:var(--amber)}
+  .labst{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--bg3);color:var(--muted)}.labst.up{background:#12301f;color:var(--up)}.labst.dn{background:#331814;color:var(--dn)}.labst.am{background:#241a08;color:var(--amber)}.labst.alt{background:#12301f;color:var(--up);opacity:.6}
   .sthint{font-size:12px;color:var(--muted);margin-bottom:6px}
   .stopen{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}
   .stoc{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
@@ -21718,8 +21718,14 @@ var PROG = (function () {
     var key = T.length + ":" + T.reduce(function (h, x) { return h + x.t0 % 9973 + x.net * 7 + (x.rp ? x.rp.taken * 3 + (x.rp.lk || 0) * 5 + (x.rp.be || 0) * 11 + x.rp.mfe + (x.rp.ex ? JSON.stringify(x.rp.ex).length * 13 + (x.rp.ex.t2 || 0) * 17 + (x.rp.ex.sw || 0) * 19 : 0) : 0); }, 0).toFixed(4);
     if (LAB_C.key === key && LAB_C.res) return LAB_C.res;
     stPrep(T); var res = labCands(T).map(function (sp) { return labTest(T, sp); }).filter(function (r) { return r.R; }).sort(function (a, z) { return (z.on - a.on) || (z.dR - a.dR); });
+    /* exit plans (targets, stops, trails) are alternatives for the same decision: only the best proven one is active,
+       the other proven ones are shown as variants of it, right under it, so the list has no doubles */
+    var best = null; res.forEach(function (r) { if (!r.on || !labIsExit(r.sp)) return; if (!best) { best = r; return; } r.on = false; r.s = "alt"; r.vs = best; });
+    var rk = function (r) { return r.on ? 0 : r.s === "alt" ? 1 : 2; };
+    res.sort(function (a, z) { return (rk(a) - rk(z)) || (z.dR - a.dR); });
     LAB_C = { key: key, res: res }; return res;
   }
+  function labStName(r) { return r.on ? "Active" : r.s === "alt" ? "Variant" : r.s === "mu" ? "Watching" : r.s === "am" ? "Not steady" : "Hurts"; }
   function labActive(T) { return labRun(T).filter(function (r) { return r.on; }); }
   /** remember the verdicts per review, to show what became active or was dropped since the last one */
   function labChanges(T, at) {
@@ -21731,10 +21737,10 @@ var PROG = (function () {
     var res = labRun(T); if (!res.length) return "";
     var prev = labChanges(T, at), act = res.filter(function (r) { return r.on; });
     var row = function (r) { var was = prev[r.id], ch = was == null ? "" : was && !r.on ? ' <span class="dn">dropped</span>' : !was && r.on ? ' <span class="up">new</span>' : "";
-      return ['<span class="labst ' + r.s + '">' + (r.on ? "Active" : r.s === "mu" ? "Watching" : r.s === "am" ? "Not steady" : "Hurts") + '</span>' + ch, esc(r.R.name) + (r.sp.k === "quick" ? ' <span class="mu" title="Not replayable: counted by what the early closes made">*</span>' : ''),
+      return ['<span class="labst ' + r.s + '"' + (r.vs ? ' title="Also proven, but you can only use one exit plan: ' + esc(r.vs.R.name) + ' is better"' : '') + '>' + labStName(r) + '</span>' + ch, esc(r.R.name) + (r.sp.k === "quick" ? ' <span class="mu" title="Not replayable: counted by what the early closes made">*</span>' : ''),
         r.n + (r.n < LAB_MIN ? ' <span class="mu">of ' + LAB_MIN + '</span>' : ''), '<b class="' + (r.dR >= 0 ? "up" : "dn") + '">' + (r.dR >= 0 ? "+" : "\u2212") + Math.abs(r.dR).toFixed(1) + 'R</b>', stEur(r.dE),
         '<span class="' + (r.h1 > 0 ? "up" : "dn") + '">' + (r.h1 >= 0 ? "+" : "\u2212") + Math.abs(r.h1).toFixed(1) + '</span> / <span class="' + (r.h2 > 0 ? "up" : "dn") + '">' + (r.h2 >= 0 ? "+" : "\u2212") + Math.abs(r.h2).toFixed(1) + '</span>']; };
-    return '<div class="hmsm">' + (act.length ? '<b class="up">' + act.length + ' active rule' + (act.length === 1 ? "" : "s") + '</b>: these drive your streaks, the open-trade checks and the weekly focus.' : 'No rule has proven itself yet.') + ' ' + res.length + ' rules tested on ' + T.length + ' trades.</div>' +
+    return '<div class="hmsm">' + (act.length ? '<b class="up">' + act.length + ' active rule' + (act.length === 1 ? "" : "s") + '</b>: these drive your streaks, the open-trade checks and the weekly focus.' : 'No rule has proven itself yet.') + ' ' + res.length + ' rules tested on ' + T.length + ' trades.' + (function () { var v = res.filter(function (r) { return r.s === "alt"; }).length; return v ? ' <b>Variant</b> = another way to place the target or stop that also helps, but less than the active one: you can only use one, so only the best counts (' + v + ' variant' + (v === 1 ? '' : 's') + ').' : ''; })() + '</div>' +
       ltable(["Status", "Rule", "Trades", "Effect", "Money", "1st / 2nd half"], res.map(row)) +
       '<div class="hmsm mu">Effect = what your result would have been with the rule, against what you did. Skip rules: the trades it would have stopped, turned around. Target, stop and trailing rules: replayed on the chart from your entry with your first stop, past your exit, until the rule\'s target or stop is hit (at most a day after your exit), so every trade counts. <b>Active</b> = ' + LAB_MIN + '+ trades affected, more than +0.5R even without its single best trade, and it helped in both halves of your history. Every review tests all rules again: a rule that stops helping is dropped, one that starts helping becomes active. * Hold 1 hour cannot be replayed: counted by what the early closes made. Half off, trailing, swing target, time stop and 22:00 rules show after your next review run.</div>';
   }
@@ -21873,7 +21879,7 @@ var PROG = (function () {
     return '<div class="hmsm">You took <b class="' + (tk >= 0 ? "up" : "dn") + '">' + sg(tk) + '</b> over ' + L.length + ' trades. Before your first stop was hit (and up to a day after your exit), the chart offered up to <b>' + sg(bs) + '</b>. ' +
       c[0] + ' trades (' + pc(c[0]) + ') went +1R or more, ' + c[1] + ' (' + pc(c[1]) + ') +2R, ' + c[2] + ' (' + pc(c[2]) + ') +3R.</div>' +
       (plans.length ? '<div class="hmsm" style="margin-top:6px"><b>Best exit plans on the chart</b> (same entries and first stops, run past your exit):</div>' +
-        ltable(["Plan", "Total", "Against you", "Status"], plans.map(function (r) { return [esc(r.R.name), sg(tk + r.dR), '<b class="' + (r.dR >= 0 ? "up" : "dn") + '">' + sg(r.dR) + '</b>', '<span class="labst ' + r.s + '">' + (r.on ? "Active" : r.s === "mu" ? "Watching" : r.s === "am" ? "Not steady" : "Hurts") + '</span>']; })) : '') +
+        ltable(["Plan", "Total", "Against you", "Status"], plans.map(function (r) { return [esc(r.R.name), sg(tk + r.dR), '<b class="' + (r.dR >= 0 ? "up" : "dn") + '">' + sg(r.dR) + '</b>', '<span class="labst ' + r.s + '">' + labStName(r) + '</span>']; })) : '') +
       ltable(["Trade", "You took", "Chart offered", "Best plan", "What price did"], show.map(function (x) { var e = x.rp.ex, v = function (q) { return q == null ? '<span class="mu">\u2013</span>' : '<span class="' + (Math.abs(q) < 0.05 ? "mu" : q > 0 ? "up" : "dn") + '">' + sg(q) + '</span>'; }, B = stBestPlan(x);
         return [esc(ctWhen(x.t0 * 1000)) + ' ' + esc(x.mk ? COSTS.name(x.mk) : x.name || "") + ' <span class="' + (x.d > 0 ? "up" : "dn") + '">' + (x.d > 0 ? "buy" : "sell") + '</span>', v(x.rp.taken), v(e.best),
           B.you ? '<span class="up">Your exit</span>' : esc(B.name) + ' ' + v(B.r), '<span class="hmsm">' + esc(stOfferTxt(x)) + '</span>']; })) +
