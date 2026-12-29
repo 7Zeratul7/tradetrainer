@@ -1,15 +1,15 @@
 {
-  "date": "28 Dec 2026",
-  "trades": 183,
-  "upto": 1798492780,
-  "headline": "You are +€231 after costs over 183 trades (one new since this afternoon: USDJPY −€10.50). Best target plan is unchanged: the last major swing at least 1R away, and +3R when there is none.",
-  "focus": "Set your TP at the last major swing that is at least 1R away (a high for a buy, a low for a sell, from the day before entry, that held an hour each side). No such swing: TP at +3R. On the chart that adds +23.7R (+€457) over all 183 trades, in both halves. Swings closer than 1R cost you: skip them.",
+  "date": "29 Dec 2026",
+  "trades": 184,
+  "upto": 1798501210,
+  "headline": "You are +€213 after costs over 184 trades. Best target plan: the last major swing at least 1R away, and +3R when there is none.",
+  "focus": "Set your TP at the last major swing that is at least 1R away (a high for a buy, a low for a sell, from the day before entry, that held an hour each side). No such swing: TP at +3R. On the chart that adds +22.5R (+€430) over all 184 trades, in both halves. Swings closer than 1R cost you: skip them.",
   "notes": [
     {
       "s": "am",
-      "t": "New: USDJPY buy, 28 Dec 15:52–22:19",
-      "d": "Entered in the 15–16h hour. You tightened the stop from 162.023 to 162.485 (−0.35R) and closed after 6.5 hours. Best was only +0.23R, so no rule would have changed much (3R plan +0.16R). Price says about +0.1R, but cTrader booked −€10.50: probably several fills at different prices. Check that trade's deals in cTrader.",
-      "go": "A flat trade. The 15–16h hour stays on the watch list (+5.2R in the lab, not steady yet)."
+      "t": "New: gold sell, 28 Dec 15:51 – 29 Dec 00:40",
+      "d": "−€18.74 (−0.55R), closed after almost 9 hours. Like the USDJPY buy just before it, it was opened in the 15–16h hour.",
+      "go": "Two flat-to-losing trades from 15–16h in a row. That hour stays on the watch list (+5.7R in the lab, not steady yet)."
     },
     {
       "s": "up",
@@ -20,8 +20,8 @@
     {
       "s": "up",
       "t": "Active rule: swing at least 1R away, else 3R",
-      "d": "Split by distance: swings 0.5–1R away −14.2R (44 trades), 1–2R +2.1R, 2–3R +12.7R, 3R+ +16.3R. Swing ≥1R alone +22.2R; with +3R when there is none +23.7R (+€457), +5.5R and +18.2R in the two halves.",
-      "go": "TP at that swing when you enter. The big chart draws it as the bold amber 'Swing target' line; a grey dotted swing is too close: ignore it."
+      "d": "+22.5R (+€430) over all 184 trades, +5.5R and +17.0R in the two halves. The swing alone (keeping your own exit when there is no swing ≥1R) is about as good, +23.9R over 121 trades, so the lab lists it as a Variant: you can only use one target plan, and the one with a target on every trade wins a near tie. Swings 0.5–1R away cost you −14.2R.",
+      "go": "TP at that swing when you enter, +3R when there is none. The big chart draws it as the bold amber 'Swing target' line; a grey dotted swing is too close: ignore it."
     },
     {
       "s": "up",
@@ -32,7 +32,7 @@
     {
       "s": "am",
       "t": "Watching: 3R target and trailing after +1R/+2R",
-      "d": "Run on the chart past your exit: 3R target +11.5R, trail after +2R +5.1R, after +1R +3.8R. Lock +1R at +1.5R has turned to −1.1R (+5.1R then −6.3R in the two halves). Also 15–16h (+5.2R), Bitcoin (+4.8R) and the 15-min wait (+3.6R): good overall, not in both halves.",
+      "d": "Run on the chart past your exit: 3R target +11.2R, trail after +2R +4.9R, after +1R +3.6R. Also 15–16h (+5.7R), Bitcoin (+4.8R) and the 15-min wait (+3.6R): good overall, not in both halves.",
       "go": "Not rules yet. The lab re-checks them every review."
     },
     {
