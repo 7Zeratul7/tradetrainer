@@ -38,7 +38,7 @@ const CT = { id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now
     await pg.route('**/board.json*', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(yahoo) }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('file://' + REPO + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.30.0', (fail ? 'fail' : 'ok') + ': version 4.29.0');
+    ok(await pg.textContent('#verTag') === 'v4.31.0', (fail ? 'fail' : 'ok') + ': version 4.29.0');
     if (!fail) {
       await pg.waitForFunction(() => /cTrader account/.test((document.querySelector('#hmBoard') || {}).textContent || ''), null, { timeout: 20000 });
       const foot = (await pg.textContent('#hmBoard')).replace(/\s+/g, ' ');

@@ -735,7 +735,12 @@
   .hbc.tu{background:#12291d;color:var(--up);border-color:#20452f}.hbc.td{background:#2c1512;color:var(--dn);border-color:#4a2019}.hbc.r{background:#241a08;color:var(--amber);border-color:var(--amber-dim)}
   .hbc.hot{border-width:2px;border-color:currentColor;box-shadow:0 0 0 2px rgba(255,255,255,.08)}
   .hbc.nf,.hbc.cl{opacity:.38}.hbc.nf{text-decoration:line-through}
-  .hbc.sel{outline:2px solid var(--paper);outline-offset:1px}.hbc.none{border-style:dashed}
+ .hbc.sel{outline:2px solid var(--paper);outline-offset:1px}.hbc.none{border-style:dashed}
+  .hbgrid.side{grid-template-columns:minmax(58px,auto) repeat(4,minmax(0,1fr)) minmax(64px,auto)}
+  .hbc.dim,.hbh.dim{opacity:.28}.hbh.me{color:var(--paper)}.hbh.gd{color:var(--blue)}.hbh i{display:block;font:600 9px Archivo,sans-serif;letter-spacing:.04em;text-transform:none;opacity:.85}
+  .hbsd{font-size:11.5px;font-weight:700;line-height:1.2;text-align:left}.hbsd.up{color:var(--up)}.hbsd.dn{color:var(--dn)}.hbsd.mu{color:var(--muted);font-weight:400}
+  .hbetf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 6px}.hbetf>span{font-size:12.5px;color:var(--muted);margin-right:2px}
+  .hbetfn{border-left:3px solid var(--blue);background:#101a26;padding:8px 10px;border-radius:0 9px 9px 0;margin:4px 0 10px;font-size:12.5px;line-height:1.5;color:#cfd9e6}
   .hbkey{display:flex;flex-direction:column;gap:4px;margin:8px 0 2px;font-size:11.5px;color:var(--muted);line-height:1.35}.hbkey span{display:flex;gap:8px;align-items:flex-start}
   .hbk{flex:0 0 auto;width:18px;height:12px;margin-top:1px;border-radius:3px;background:var(--bg3);border:1px solid var(--line)}.hbk.hot{border:2px solid var(--up)}.hbk.sel{outline:2px solid var(--paper);outline-offset:0}.hbk.nf{opacity:.38;background:#12291d}
   .hmsug{border-left:3px solid var(--blue);background:#101a26;padding:8px 10px;border-radius:0 9px 9px 0;margin:6px 0 8px;font-size:12.5px;line-height:1.5;color:#cfd9e6}
@@ -1235,7 +1240,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.30.0", build: "2026-12-29", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.31.0", build: "2026-12-29", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -19676,20 +19681,61 @@ var PROG = (function () {
     x.strokeStyle = "#F2A93B"; x.lineWidth = 1.5; x.beginPath(); c.e.forEach(function (v, i) { if (i) x.lineTo(i * w + w / 2, Y(v)); else x.moveTo(i * w + w / 2, Y(v)); }); x.stroke();
     if (c.s === "r") { x.strokeStyle = "#5B9BD5"; x.lineWidth = 1; x.setLineDash([5, 4]); [c.top, c.bot].forEach(function (v) { x.beginPath(); x.moveTo(W / 3, Y(v)); x.lineTo(W, Y(v)); x.stroke(); }); x.setLineDash([]); }
   }
+  /* the chart you enter on (tt_etf): the board then shows what mattered for that chart in the test of your own trades */
+  var HB_ETF = [["5", "5m"], ["15", "15m"], ["60", "1h"], ["240", "4h"]];
+  function hbEtf() { try { var v = localStorage.getItem("tt_etf"); return HB_ETF.some(function (e) { return e[0] === v; }) ? v : ""; } catch (e) { return ""; } }
+  /** the box that guides an entry chart: the 1-hour box for 5m and 15m entries; none for 1h and 4h (nothing helped there) */
+  function hbGuide(etf) { if (etf === "5" || etf === "15") return "60"; if (etf === "60") { var r = hbLabRule("bd4:60"); return r && r.on ? "240" : ""; } return ""; }
+  var HB_GID = { "60": "bd1:lo", "240": "bd4:60" };
+  /** the rule lab's current verdict on a board rule, as a short sentence, or "" before a review has it */
+  function hbLabNote(id) {
+    var L = trGet().last, T = L && L.T ? L.T : null; if (!T || !T.some(function (x) { return x.rp && x.rp.ex && x.rp.ex.b1 !== undefined; })) return "";
+    var r = null; try { r = labRun(T).filter(function (q) { return q.id === id; })[0]; } catch (e) { r = null; } if (!r || !r.n) return "";
+    return ' Rule lab now: <b class="' + (r.on ? "up" : r.s === "dn" ? "dn" : "am") + '">' + labStName(r) + '</b>, ' + (r.dR >= 0 ? "+" : "\u2212") + Math.abs(r.dR).toFixed(1) + 'R on ' + r.n + ' trades.';
+  }
+  function hbLabRule(id) { var L = trGet().last, T = L && L.T ? L.T : null; if (!T) return null; try { return labRun(T).filter(function (q) { return q.id === id; })[0] || null; } catch (e) { return null; } }
+  function hbSideHtml(c) {
+    if (!c) return '<span class="hbsd mu">\u2013</span>';
+    var s = hbSide(c);
+    if (!s) return '<span class="hbsd mu">both ways</span>';
+    var t = c.s === "r" ? (s > 0 ? "no sells" : "no buys") : (s > 0 ? "buys only" : "sells only");
+    return '<span class="hbsd ' + (s > 0 ? "up" : "dn") + '">' + (s > 0 ? "\u25B2 " : "\u25BC ") + t + '</span>';
+  }
+  function hbEtfNote(etf) {
+    if (!etf) return '<div class="hmsm mu">Pick the chart you enter on, and the board shows only what mattered for it in the test of your own trades.</div>';
+    var n = { "5": "5m", "15": "15m", "60": "1h", "240": "4h" }[etf], o;
+    if (etf === "5" || etf === "15") o = '<b>Your ' + n + ' entries:</b> the last column is the side the <b>1-hour box</b> allows. Trades against the 1-hour box lost on your 5m and 15m trades (\u221210.2R on 21 trades in the test of 29 Dec); with it or with an unclear 1-hour box you did fine. The 4-hour and daily boxes did not help, so they are faded.' + hbLabNote("bd1:lo") + (etf === "5" ? ' The board starts at 15m: read your 5m chart yourself.' : '');
+    else if (etf === "60" && hbGuide(etf)) o = '<b>Your 1h entries:</b> the last column is the side the <b>4-hour box</b> allows. Your rule lab now finds that skipping 1h trades against the 4-hour box helps.' + hbLabNote("bd4:60") + ' Following it strictly (only with it) does not:' + (hbLabNote("bw4:60") || ' it lost 4.8R on 14 trades in the test of 29 Dec.');
+    else if (etf === "60") o = '<b>Your 1h entries:</b> no box on the board helped them. Following the 4-hour box made them worse (\u22124.8R on 14 trades in the test of 29 Dec), so it is faded: read your own chart, the board is only a map here.' + hbLabNote("bw4:60");
+    else o = '<b>Your 4h entries:</b> too few of them (25) to test anything. Nothing on the board is proven for them yet.';
+    return '<div class="hbetfn">' + o + ' <span class="mu">The bright boxes on their own lost money over 2 years of history on every chart under the daily, so they point where to look, not where to enter.</span></div>';
+  }
+  /** order card: on 5m/15m entries, a check against the 1-hour box */
+  function hbEtfCheck(mk, d, dot) {
+    var etf = hbEtf(), gd = hbGuide(etf); if (!gd || !d) return;
+    var c = hbCell(mk, gd); if (!c) return;
+    var s = hbSide(c) * d, w = c.s === "tu" ? "trend up" : c.s === "td" ? "trend down" : c.now === "lo" ? "range low" : c.now === "hi" ? "range high" : "unclear";
+    var nm = gd === "60" ? "1-hour" : "4-hour", id = HB_GID[gd];
+    if (s < 0) { var r = hbLabRule(id); dot(r && r.on ? "dn" : "am", "Against the " + nm + " board (" + w + "). " + (gd === "60" ? "On your 5m and 15m trades these lost (\u221210.2R on 21 in the test of 29 Dec)." : "Your rule lab says to skip 1h trades against it.") + hbLabNote(id)); }
+    else dot("up", s > 0 ? "With the " + nm + " board (" + w + ")." : "The " + nm + " board does not stand in the way (" + w + ").");
+  }
   function hbHtml(H, C) {
     var B = HB.data, o = ['<div class="hmbox" id="hmBoard"><h5>Where is something to do? <button class="lgi' + (H.binfo ? " on" : "") + '" type="button" data-a="binfo" title="How to read the board">i</button></h5>'];
     if (H.binfo) o.push('<div class="lginfo"><b>How to read it.</b> One row per market, one box per timeframe. <b class="up">\u25B2</b> trend up, <b class="dn">\u25BC</b> trend down, <b class="am">\u25AD</b> range, a dot is unclear. A bright border means something is happening <b>now</b>: a trend that is back at its EMA, or a range with price in its outer third. A faded, crossed box does not fit your account: the smallest size would already risk more than one and a half times what you allow. Tap a box to see its chart and to fill in the order card.<br><br>The board is a help for your eyes, not a signal. With cTrader connected, the board reads your own broker\'s bars every time a 15-minute bar closes (and at least every 5 minutes), so its prices are cTrader\'s. Without it, a job reads Yahoo Finance every 5 minutes: then the board runs 5 to 15 minutes behind and gold, indices and oil sit a little away from cTrader\'s prices. It works on closed bars, from the 15-minute chart up; there is no 5-minute column. Always check the chart in cTrader before you place anything.</div>');
     if (!B) { o.push('<div class="hmneed">' + (HB.err ? 'The board could not be loaded (' + esc(HB.err) + '). You can still pick the market and the situation yourself below. <button type="button" class="hmlink" data-a="bload">Try again</button>' : 'Loading the board\u2026') + '</div></div>'); return o.join(""); }
-    var age = Math.round((Date.now() / 1000 - B.at) / 60), now = [];
-    o.push('<div class="hbgrid"><span></span>' + HB_TFS.map(function (t) { return '<span class="hbh">' + HB_TFN[t] + '</span>'; }).join(""));
+    var age = Math.round((Date.now() / 1000 - B.at) / 60), now = [], etf = hbEtf(), gd = hbGuide(etf), side = !!gd;
+    var role = function (tf) { return !etf ? "" : tf === etf ? " me" : tf === gd ? " gd" : " dim"; };
+    o.push('<div class="hbetf"><span>I enter on</span>' + HB_ETF.map(function (e) { return '<button type="button" class="hmchip' + (etf === e[0] ? " on" : "") + '" data-etf="' + e[0] + '">' + e[1] + '</button>'; }).join("") + '</div>' + hbEtfNote(etf));
+    o.push('<div class="hbgrid' + (side ? " side" : "") + '"><span></span>' + HB_TFS.map(function (t) { return '<span class="hbh' + role(t) + '">' + HB_TFN[t] + (etf && t === etf ? '<i>yours</i>' : etf && t === gd ? '<i>guide</i>' : '') + '</span>'; }).join("") + (side ? '<span class="hbh gd">Your side</span>' : ''));
     LG_MK.forEach(function (m) {
       o.push('<span class="hbm">' + m[0] + '</span>');
       HB_TFS.forEach(function (tf) {
-        var c = hbCell(m[2], tf); if (!c) { o.push('<span class="hbc none">\u2013</span>'); return; }
+        var c = hbCell(m[2], tf); if (!c) { o.push('<span class="hbc none' + role(tf) + '">\u2013</span>'); return; }
         var F = hbFits(m[2], c, C), nf = F && !F.ok, cl = hbClosed(c, tf), hot = !!c.now && !nf && !cl;
-        if (hot) now.push([m, tf, c]);
-        o.push('<button type="button" class="hbc ' + c.s + (hot ? " hot" : "") + (nf ? " nf" : "") + (cl ? " cl" : "") + (H.bsel === m[2] + ":" + tf ? " sel" : "") + '" data-bc="' + m[2] + ":" + tf + '" aria-label="' + m[0] + " " + HB_TFN[tf] + '">' + HB_SYM[c.s] + '</button>');
+        if (hot && (!etf || tf === etf) && !(side && hbSide(c) * hbSide(hbCell(m[2], gd)) < 0)) now.push([m, tf, c]);
+        o.push('<button type="button" class="hbc ' + c.s + (hot ? " hot" : "") + (nf ? " nf" : "") + (cl ? " cl" : "") + role(tf) + (H.bsel === m[2] + ":" + tf ? " sel" : "") + '" data-bc="' + m[2] + ":" + tf + '" aria-label="' + m[0] + " " + HB_TFN[tf] + '">' + HB_SYM[c.s] + '</button>');
       });
+      if (side) o.push(hbSideHtml(hbCell(m[2], gd)));
     });
     o.push('</div>');
     /* always-visible key: what the borders and faded boxes mean (the full explanation stays under the i) */
@@ -20064,6 +20110,7 @@ var PROG = (function () {
     hmNewsCheck(mk, dot);
     hmHoursCheck(mk, dot);
     stSlotCheck(mk, dot);
+    hbEtfCheck(mk, d, dot);
     var L = CTL.s;
     if (L) {
       if (L.open.length) dot("dn", "You already have " + L.open.length + " position" + (L.open.length > 1 ? "s" : "") + " open (" + L.open.map(function (p) { return (p.mk ? COSTS.name(p.mk) : "another market") + " " + (p.d > 0 ? "buy" : "sell"); }).join(", ") + "). In your review you had up to 4 open at once, so the real risk was 4 \u00d7 your risk. One at a time.");
@@ -20234,6 +20281,7 @@ var PROG = (function () {
         H.entry = H.stop = H.top = H.bot = ""; hmUseBoard(H); }
       else if (D.a === "sug") { if (!hmUseBoard(H)) { toast("The board has no prices for this chart"); return; } }
       else if (D.a === "binfo") H.binfo = !H.binfo;
+      else if (D.etf) { try { localStorage.setItem("tt_etf", hbEtf() === D.etf ? "" : D.etf); } catch (e) {} }
       else if (D.a === "bload") { hbLoad(true); return; }
       else if (D.mk) { H.mk = D.mk; H.bsel = ""; H.entry = H.stop = H.top = H.bot = ""; H.sug = 0; }
       else if (D.tf) { H.tf = D.tf; H.bsel = ""; H.sug = 0; }
@@ -20583,6 +20631,8 @@ var PROG = (function () {
     return o;
   }
   function hbSig(x) { return +(+x).toPrecision(7); }
+  /** the side a board box points to: 1 buy (trend up, or price in a range's lower third), -1 sell, 0 neither */
+  function hbSide(c) { return !c ? 0 : c.s === "tu" ? 1 : c.s === "td" ? -1 : c.s === "r" ? (c.now === "lo" ? 1 : c.now === "hi" ? -1 : 0) : 0; }
   function hbClassify(b, e0) {
     var n = b.length; if (n < 45) return null;
     var c = b.map(function (x) { return x.c; }), e = e0 || hbEma(c, 20), A = hbAtr(b, 14); if (!(A > 0)) return null;
@@ -20885,7 +20935,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, slRecord: function (l, px) { return slRecord(l, px); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.hb = { side: hbSide, etf: hbEtf, etfCheck: hbEtfCheck, boardAt: trBoardAt }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, slRecord: function (l, px) { return slRecord(l, px); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -21018,6 +21068,16 @@ var PROG = (function () {
       if (piv && R(hk) >= (min != null ? min : 0.5) && R(hk) <= 10) return { r: R(hk), k: k, px: hk, t: b[k].t }; }
     return null;
   }
+  /** the board's verdict (hbClassify) on clock bars of `sec` seconds built from the 5m bars closed before t0, seen from a
+      trade in direction d: 1 with it, -1 against it, 0 unclear or the middle of a range; null without enough bars */
+  function trBoardAt(b, i, t0, sec, off, d) {
+    var bk = [], cur = null, k, lim = Math.max(0, i - Math.ceil(110 * sec / 300 * 2.2));
+    for (k = Math.min(i, b.length) - 1; k >= lim && bk.length < 110; k--) { var x = b[k], s0 = Math.floor((x.t - off) / sec) * sec + off;
+      if (s0 + sec > t0) continue;
+      if (!cur || cur.t !== s0) { cur = { t: s0, o: x.o, h: x.h, l: x.l, c: x.c }; bk.unshift(cur); } else { cur.o = x.o; cur.h = Math.max(cur.h, x.h); cur.l = Math.min(cur.l, x.l); } }
+    if (bk.length < 60 || t0 - (bk[bk.length - 1].t + sec) > 4 * 86400) return null;
+    var c = hbClassify(bk); return c ? hbSide(c) * d : null;
+  }
   function trExits(T, b, i, R, taken, mfe) {
     var n = b.length, d = T.d, ex = {}, k, m, f = function (v) { return v == null ? null : +v.toFixed(2); };
     if (!(i < n)) return ex;
@@ -21029,6 +21089,8 @@ var PROG = (function () {
       var ema = hb[0].c, a = 2 / 21; hb.forEach(function (z) { ema = z.c * a + ema * (1 - a); });
       ex.atrR = f(atr / dist); ex.ema = (T.e - ema) * d > 0 ? 1 : -1; ex.ext = atr > 0 ? f(Math.abs(T.e - ema) / atr) : null;
       ex.d12 = (T.e - hb[hb.length - 12].c) * d > 0 ? 1 : -1; }
+    /* what the market board showed at entry on the 1-hour and 4-hour charts: 1 = with the trade, -1 = against it, 0 = neither */
+    ex.b1 = trBoardAt(b, i, T.t0, 3600, 0, d); ex.b4 = trBoardAt(b, i, T.t0, 14400, 7200, d);
     /* one rule on the chart: tp = target in R (or null), mv(pk, stop) = the new stop after the best price pk */
     var sim = function (tp, mv) { var stop = -1, pk = -1e9, last = i;   /* from the bar after entry: the entry bar also holds prices from before you were in */
       for (k = i + 1; k < n && b[k].t < end; k++) { if (L(k) <= stop) return stop; if (tp != null && H(k) >= tp) return tp;
@@ -21063,7 +21125,7 @@ var PROG = (function () {
       saw open), merge them into it, and replay only the new trades and those still inside their one-day chart window */
   function trRun(days, say, done, inc) {
     var C = hmAcc(), riskMoney = C.bal > 0 && C.risk > 0 ? C.bal * C.risk / 100 : 0, now = Date.now(), from = now - days * 864e5;
-    var prev = inc ? trGet().last : null; if (prev && (!prev.T || prev.days !== days || !prev.T.some(function (x) { return x.rp && x.rp.ex && x.rp.ex.tp2 !== undefined; }))) prev = null;
+    var prev = inc ? trGet().last : null; if (prev && (!prev.T || prev.days !== days || !prev.T.some(function (x) { return x.rp && x.rp.ex && x.rp.ex.tp2 !== undefined; }) || prev.T.filter(function (x) { return x.rp && x.rp.ex && x.rp.ex.b1 === undefined; }).length > prev.T.length * 0.1)) prev = null;
     if (prev) { var have = {}, f0 = prev.at - 864e5, Lg0 = slGet(); prev.T.forEach(function (x) { have[x.id] = 1; });
       Object.keys(Lg0).forEach(function (id) { if (!have[id] && Lg0[id].t0) f0 = Math.min(f0, Lg0[id].t0 * 1000 - 6e5); });
       from = Math.max(from, f0); }
@@ -21265,7 +21327,7 @@ var PROG = (function () {
     var L = trGet().last, now = Date.now(), fresh = L && L.T && L.T.some(function (x) { return now / 1000 - x.t1 < 26 * 3600; });
     var G = trGet(), days = TR_BACK.some(function (b) { return b[0] === G.days; }) ? G.days : 90;
     /* quick "update to now" (only new deals) every few minutes; a full review once a day */
-    var miss = L && L.T ? L.T.filter(function (x) { return !(x.rp && x.rp.ex); }).length : 0;
+    var miss = L && L.T ? L.T.filter(function (x) { return !(x.rp && x.rp.ex && x.rp.ex.b1 !== undefined); }).length : 0;   /* reviews before v4.31.0 lack the board at entry */
     var full = !L || !L.T || L.days !== days || now - (L.full || L.at) > TR_FULL || (miss > L.T.length * 0.1 && now - (L.full || 0) > 36e5);
     if (now - TRA.at < (force ? 6e4 : TR_QUICK)) return;
     if (!force && L && now - L.at < (full ? (fresh ? 36e5 : TR_AUTO) : TR_QUICK)) return;
@@ -21641,6 +21703,11 @@ var PROG = (function () {
     if (r.k === "dayW") return { name: "Stop for the day when up " + r.n + "R", short: "Done at +" + r.n + "R", test: function (x) { return (x._dayR || 0) < r.n; } };
     if (r.k === "mk1") return { name: "One trade per market per day", short: "1 per market", test: function (x) { return !x._mkDay; } };
     if (r.k === "stack") return { name: "No second trade on a market that is already open", short: "No stacking", test: function (x) { return !x._stack; } };
+    /* the market board at entry (rp.ex.b1 / b4: 1 with the trade, -1 against, 0 neither); rp.tf = the chart the stop fits */
+    var lowTf = function (x) { return x.rp && (x.rp.tf === "5" || x.rp.tf === "15"); };
+    if (r.k === "bd1") return { name: "5m/15m entries: not against the 1-hour board", short: "Not vs 1h board", test: function (x) { return lowTf(x) && x.rp.ex && x.rp.ex.b1 != null ? x.rp.ex.b1 >= 0 : null; } };
+    if (r.k === "bd4") return { name: "1h entries: not against the 4-hour board", short: "1h: not vs 4h", test: function (x) { return x.rp && x.rp.tf === "60" && x.rp.ex && x.rp.ex.b4 != null ? x.rp.ex.b4 >= 0 : null; } };
+    if (r.k === "bw4") return { name: "1h entries: only with the 4-hour board", short: "1h: with 4h only", test: function (x) { return x.rp && x.rp.tf === "60" && x.rp.ex && x.rp.ex.b4 != null ? x.rp.ex.b4 > 0 : null; } };
     if (r.k === "b2") return { name: "Break-even once a trade reaches +2R", short: "BE at +2R", test: function () { return null; } };
     if (r.k === "l2") return { name: "Lock +1R once a trade reaches +2R", short: "Lock at +2R", test: function () { return null; } };
     if (r.k === "ch") return { name: "Chandelier: stop 3 hour-ATRs behind the best price", short: "Chandelier", test: function () { return null; } };
@@ -21690,13 +21757,14 @@ var PROG = (function () {
       { k: "tp", x: 2 }, { k: "tp", x: 3 }, { k: "tp", x: 5 }, { k: "lock" }, { k: "be" },
       { k: "half", x: 1 }, { k: "half", x: 2 }, { k: "trail", x: 1 }, { k: "trail", x: 2 }, { k: "sw" }, { k: "sw", m: 1 }, { k: "sw", m: 1.5 }, { k: "swo3" }, { k: "swf" }, { k: "swh" }, { k: "sw3" }, { k: "sw13" }, { k: "tstop", h: 2 }, { k: "tstop", h: 4 }, { k: "c22" },
       { k: "tp", x: 1.5 }, { k: "tp", x: 4 }, { k: "b2" }, { k: "l2" }, { k: "ch" },
-      { k: "d12" }, { k: "ema" }, { k: "ext" }, { k: "tight" }, { k: "wide" }, { k: "dayR", n: 2 }, { k: "dayR", n: 3 }, { k: "dayW", n: 3 }, { k: "mk1" }, { k: "stack" }];
+      { k: "d12" }, { k: "ema" }, { k: "ext" }, { k: "tight" }, { k: "wide" }, { k: "dayR", n: 2 }, { k: "dayR", n: 3 }, { k: "dayW", n: 3 }, { k: "mk1" }, { k: "stack" },
+      { k: "bd1", tf: "lo" }, { k: "bd4", tf: "60" }, { k: "bw4", tf: "60" }];
     ["Mon", "Tue", "Wed", "Thu", "Fri"].forEach(function (w) { C.push({ k: "wd", wd: w }); });
     ST_HB.forEach(function (h) { C.push({ k: "hour", h0: h[0], h1: h[1] }); });
     var mk = {}; T.forEach(function (x) { if (x.mk) mk[x.mk] = (mk[x.mk] || 0) + 1; }); Object.keys(mk).forEach(function (m) { if (mk[m] >= 5) C.push({ k: "mk", mk: m }); });
     return C;
   }
-  function labId(sp) { return sp.k + (sp.mk ? ":" + sp.mk : "") + (sp.h0 != null ? ":" + sp.h0 + "-" + sp.h1 : "") + (sp.n ? ":" + sp.n : "") + (sp.x ? ":" + sp.x : "") + (sp.h ? ":" + sp.h : "") + (sp.wd ? ":" + sp.wd : "") + (sp.m ? ":m" + sp.m : ""); }
+  function labId(sp) { return sp.k + (sp.mk ? ":" + sp.mk : "") + (sp.h0 != null ? ":" + sp.h0 + "-" + sp.h1 : "") + (sp.n ? ":" + sp.n : "") + (sp.x ? ":" + sp.x : "") + (sp.h ? ":" + sp.h : "") + (sp.wd ? ":" + sp.wd : "") + (sp.m ? ":m" + sp.m : "") + (sp.tf ? ":" + sp.tf : ""); }
   var LAB_EX = { tp: 1, lock: 1, be: 1, half: 1, trail: 1, sw: 1, tstop: 1, c22: 1, b2: 1, l2: 1, ch: 1, swo3: 1, swf: 1, swh: 1, sw3: 1, sw13: 1 };
   function labIsExit(sp) { return !!LAB_EX[sp.k]; }
   /** a management rule's result on one trade in R, or null when it would not have changed the trade */
