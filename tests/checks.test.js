@@ -18,7 +18,7 @@ const board = { at: now, src: 'test', m: { EURUSD: { '15': cell(1.1650, 900, 0.0
     await pg.route('**/board.json*', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board) }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('file://' + REPO + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.32.0', W + ': version 4.8.0');
+    ok(await pg.textContent('#verTag') === 'v4.32.1', W + ': version 4.8.0');
     ok(await pg.isVisible('#verTag'), W + ': the version shows in the top bar on every screen size');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     /* hours */
