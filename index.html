@@ -765,6 +765,7 @@
   .stfl{display:flex;flex-direction:column;gap:3px}.stfl span{font:700 10px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}.stfl b{font-size:16px;color:#efe2c8}.stfl i{font-style:normal;font-size:12.5px;color:#c9b99a}
   .stmeter{height:12px;background:#0006;border-radius:6px;overflow:hidden;margin-top:4px}.stmeter b{display:block;height:100%;border-radius:6px;background:var(--muted)}.stmeter b.up{background:var(--up)}.stmeter b.am{background:var(--amber)}.stmeter b.dn{background:var(--dn)}
   .stfn{margin-top:5px;font-size:13px}.stfn b{font-size:16px}.stfp{margin-top:6px;font-size:12px;line-height:1.6}.stfph span{color:var(--muted);display:inline-block;min-width:58px}
+  .stttf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 4px;font-size:13px}.stttf>span:first-child{color:var(--muted);margin-right:2px}.stttf button{min-width:44px;padding:5px 10px;border-radius:8px;border:1px solid var(--line,#444);background:transparent;color:inherit;font:inherit;cursor:pointer}.stttf button.on{background:#2d6cdf;border-color:#2d6cdf;color:#fff;font-weight:700}.stttf .mu{font-size:12px}.sttgt{margin-top:8px}.sttgt h4{margin:0 0 4px;font-size:14px}.sttgt ul{margin:0;padding-left:18px;line-height:1.6;font-size:13px}.stfl2{margin-top:6px;font-size:13px}.stfl2 summary{cursor:pointer;color:var(--amber);text-decoration:underline}.stfl2 ul{margin:6px 0 0;padding-left:18px;line-height:1.5}.stfl2 li.up>b{color:var(--up)}.stfl2 li.dn>b{color:var(--dn)}.stfl2 li div{font-size:12px}
   .stlock{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}.stlock>.hmsm{grid-column:1/-1}
   .stlr{border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:8px;background:var(--bg2);padding:8px 10px;font-size:12.5px;line-height:1.5}.stlr.up{border-left-color:var(--up)}.stlr.dn{border-left-color:var(--dn)}.stlr.am{border-left-color:var(--amber)}.stlr>b{font-size:13.5px}.stlr div{color:#c9ccd3;margin-top:3px}
   .stmap{border-collapse:separate;border-spacing:2px;font-size:11.5px;width:100%;min-width:520px}.stmap th{color:var(--muted);font-weight:600;padding:3px 4px;white-space:nowrap;text-align:center}.stmap tr th:first-child{text-align:left}
@@ -1110,12 +1111,13 @@ var SYNC = (function () {
   /** main: the review without price paths; paths: {position id: bars}. Resolves to the gist id, or null when nothing changed */
   function review(main, paths, force) {
     if (!on()) return Promise.reject(new Error("Sync is not connected on this device."));
-    var h = hash(JSON.stringify([main.trades, main.acct, Object.keys(paths || {}).length]));
+    var etf = {}; try { etf = JSON.parse(localStorage.getItem("tt_ttf")) || {}; } catch (e) {}
+    var h = hash(JSON.stringify([main.trades, main.acct, Object.keys(paths || {}).length, etf]));
     if (!force && cfg.rgist && cfg.rhash === h) return Promise.resolve(null);
     var P = chunks(Object.keys(paths || {}).map(function (k) { return [k, paths[k]]; })), files = [], names = [];
     P.forEach(function (o, i) { var n = "review-paths-" + (i + 1) + ".json"; names.push(n); files.push([n, JSON.stringify(o)]); });
     var M = {}; Object.keys(main).forEach(function (k) { M[k] = main[k]; });
-    M.path_files = names; M.sync_gist = cfg.gist || null;
+    M.path_files = names; M.sync_gist = cfg.gist || null; M.entry_tf = etf;   /* the chart each trade was entered on, as tapped on its open-trade card */
     var mtxt = JSON.stringify(M);
     if (mtxt.length > RMAX) {   /* many trades: they go in files of their own too */
       var TC = chunks((main.trades || []).map(function (x, i) { return [i, x]; })), tn = [];
@@ -1243,7 +1245,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.31.1", build: "2026-12-29", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.32.0", build: "2026-12-29", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20942,7 +20944,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.hb = { side: hbSide, etf: hbEtf, etfCheck: hbEtfCheck, boardAt: trBoardAt }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, slRecord: function (l, px) { return slRecord(l, px); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.hb = { side: hbSide, etf: hbEtf, etfCheck: hbEtfCheck, boardAt: trBoardAt }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, tgt: function (T) { return labTargets(T); }, slRecord: function (l, px) { return slRecord(l, px); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -21254,7 +21256,7 @@ var PROG = (function () {
     if (R.length < 20) L.push('<span class="mu">' + R.length + ' trades is a start; from about 20 the patterns become reliable.</span>');
     o.push('<div class="hmsm" style="line-height:1.6">' + L.join("<br>") + '</div>');
     if (hb.length > 1) o.push('<h4 class="bxh">Holding time</h4>' + ltable(["Held", "Trades", "A trade"], hb));
-    var tb = [["5", "5 minutes"], ["15", "15 minutes"], ["60", "1 hour"], ["240", "4 hours"], [null, "unknown (no stop found)"]].map(function (g) { var q = R.filter(function (x) { return (x.rp.tf || null) === g[0]; }); if (!q.length) return null; var a = trAgg(q), m = q.reduce(function (s, x) { return s + x.net; }, 0); return [g[1], q.length, f2(a.avg) + "R", (m >= 0 ? "+" : "\u2212") + cur + Math.abs(m).toFixed(2)]; }).filter(Boolean);
+    var tb = [["5", "5 minutes"], ["15", "15 minutes"], ["60", "1 hour"], ["240", "4 hours"], [null, "unknown (no stop found)"]].map(function (g) { var q = R.filter(function (x) { return (trTf(x) || null) === g[0]; }); if (!q.length) return null; var a = trAgg(q), m = q.reduce(function (s, x) { return s + x.net; }, 0); return [g[1], q.length, f2(a.avg) + "R", (m >= 0 ? "+" : "\u2212") + cur + Math.abs(m).toFixed(2)]; }).filter(Boolean);
     if (tb.length > 1) o.push('<h4 class="bxh">Per chart <span class="mu">(guessed from the stop size)</span></h4>' + ltable(["Chart", "Trades", "A trade", "Money"], tb));
     var by = {}; R.forEach(function (x) { (by[x.mk] = by[x.mk] || []).push(x); });
     o.push('<h4 class="bxh">Per market</h4>' + ltable(["Market", "Trades", "Won", "Taken", "On offer"], Object.keys(by).map(function (mk) { var a = trAgg(by[mk]); return [COSTS.name(mk), a.n, a.w, f2(a.avg) + "R", "+" + a.avgMfe.toFixed(1) + "R"]; })));
@@ -21457,7 +21459,7 @@ var PROG = (function () {
     all.forEach(function (x) {
       x._nl = stNl(x.t0); var prev = null, open = 0;
       all.forEach(function (y) { if (y === x) return; if (y.t1 <= x.t0 && (!prev || y.t1 > prev.t1)) prev = y; if (y.t0 < x.t0 && y.t1 > x.t0) open++; });
-      x._rev = !!(prev && prev.net < 0 && x.t0 - prev.t1 < 900); x._flip = x._rev && prev.mk === x.mk && prev.d !== x.d; x._open = open;
+      x._rev = !!(prev && prev.net < 0 && x.t0 - prev.t1 < 900); x._flip = x._rev && prev.mk === x.mk && prev.d !== x.d; x._prev = prev; x._open = open;
       x._dayN = perDay[x._nl.day] = (perDay[x._nl.day] || 0) + 1;
       var same = all.filter(function (y) { return y !== x && y.t1 <= x.t0 && stNl(y.t1).day === x._nl.day; });
       x._dayLoss = same.filter(function (y) { return y.net < 0; }).length;
@@ -21711,10 +21713,10 @@ var PROG = (function () {
     if (r.k === "mk1") return { name: "One trade per market per day", short: "1 per market", test: function (x) { return !x._mkDay; } };
     if (r.k === "stack") return { name: "No second trade on a market that is already open", short: "No stacking", test: function (x) { return !x._stack; } };
     /* the market board at entry (rp.ex.b1 / b4: 1 with the trade, -1 against, 0 neither); rp.tf = the chart the stop fits */
-    var lowTf = function (x) { return x.rp && (x.rp.tf === "5" || x.rp.tf === "15"); };
-    if (r.k === "bd1") return { name: "5m/15m entries: not against the 1-hour board", short: "Not vs 1h board", test: function (x) { return lowTf(x) && x.rp.ex && x.rp.ex.b1 != null ? x.rp.ex.b1 >= 0 : null; } };
-    if (r.k === "bd4") return { name: "1h entries: not against the 4-hour board", short: "1h: not vs 4h", test: function (x) { return x.rp && x.rp.tf === "60" && x.rp.ex && x.rp.ex.b4 != null ? x.rp.ex.b4 >= 0 : null; } };
-    if (r.k === "bw4") return { name: "1h entries: only with the 4-hour board", short: "1h: with 4h only", test: function (x) { return x.rp && x.rp.tf === "60" && x.rp.ex && x.rp.ex.b4 != null ? x.rp.ex.b4 > 0 : null; } };
+    var lowTf = function (x) { var t = trTf(x); return t === "5" || t === "15"; }, exOf = function (x) { return (x.rp && x.rp.ex) || x.ex || null; };
+    if (r.k === "bd1") return { name: "5m/15m entries: not against the 1-hour board", short: "Not vs 1h board", test: function (x) { var e = exOf(x); return lowTf(x) && e && e.b1 != null ? e.b1 >= 0 : null; } };
+    if (r.k === "bd4") return { name: "1h entries: not against the 4-hour board", short: "1h: not vs 4h", test: function (x) { var e = exOf(x); return trTf(x) === "60" && e && e.b4 != null ? e.b4 >= 0 : null; } };
+    if (r.k === "bw4") return { name: "1h entries: only with the 4-hour board", short: "1h: with 4h only", test: function (x) { var e = exOf(x); return trTf(x) === "60" && e && e.b4 != null ? e.b4 > 0 : null; } };
     if (r.k === "b2") return { name: "Break-even once a trade reaches +2R", short: "BE at +2R", test: function () { return null; } };
     if (r.k === "l2") return { name: "Lock +1R once a trade reaches +2R", short: "Lock at +2R", test: function () { return null; } };
     if (r.k === "ch") return { name: "Chandelier: stop 3 hour-ATRs behind the best price", short: "Chandelier", test: function () { return null; } };
@@ -21800,7 +21802,7 @@ var PROG = (function () {
   /** every candidate, best first; cached per set of trades */
   var LAB_C = { key: "", res: null };
   function labRun(T) {
-    var key = T.length + ":" + T.reduce(function (h, x) { return h + x.t0 % 9973 + x.net * 7 + (x.rp ? x.rp.taken * 3 + (x.rp.lk || 0) * 5 + (x.rp.be || 0) * 11 + x.rp.mfe + (x.rp.ex ? JSON.stringify(x.rp.ex).length * 13 + (x.rp.ex.t2 || 0) * 17 + (x.rp.ex.sw || 0) * 19 : 0) : 0); }, 0).toFixed(4);
+    var key = (localStorage.getItem(TTF_KEY) || "") + T.length + ":" + T.reduce(function (h, x) { return h + x.t0 % 9973 + x.net * 7 + (x.rp ? x.rp.taken * 3 + (x.rp.lk || 0) * 5 + (x.rp.be || 0) * 11 + x.rp.mfe + (x.rp.ex ? JSON.stringify(x.rp.ex).length * 13 + (x.rp.ex.t2 || 0) * 17 + (x.rp.ex.sw || 0) * 19 : 0) : 0); }, 0).toFixed(4);
     if (LAB_C.key === key && LAB_C.res) return LAB_C.res;
     stPrep(T); var res = labCands(T).map(function (sp) { return labTest(T, sp); }).filter(function (r) { return r.R; }).sort(function (a, z) { return (z.on - a.on) || (z.dR - a.dR); });
     /* exit plans (targets, stops, trails) are alternatives for the same decision: only the best proven one is active,
@@ -21818,14 +21820,48 @@ var PROG = (function () {
   /** "Rules to follow now": exactly the rules the lab marks Active, the one list every other part of the app reads from */
   function stRulesHtml(T) {
     if (!T.length) return "";
-    var act = labActive(T), sg = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "R"; };
-    return '<div class="strules"><h4>Rules to follow now <span class="mu">(' + act.length + ', proven on your ' + T.length + ' trades)</span></h4>' +
+    var act = labActive(T).filter(function (r) { return !labIsTgt(r.sp); }), sg = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "R"; }, tg = labTgtHtml(T);
+    return '<div class="strules"><h4>Rules to follow now <span class="mu">(' + act.length + (tg ? ' + a target per market' : '') + ', proven on your ' + T.length + ' trades)</span></h4>' +
       (act.length ? '<ol>' + act.map(function (r) { return '<li><b>' + esc(r.R.name) + '</b> <span class="up">' + sg(r.dR) + '</span> <span class="mu">(' + stEur(r.dE) + ', ' + r.n + ' trades, both halves)</span></li>'; }).join("") + '</ol>' :
-        '<div class="hmsm">None yet: no tested rule has proven itself on your trades.</div>') +
-      '<div class="hmsm mu">Only these count. Your open trades are checked against them, and the big chart draws the active target. Other ways to set the target that also helped show as <b>Variant</b> in the rule lab: you can only use one.</div></div>';
+        '<div class="hmsm">None yet: no tested rule has proven itself on your trades.</div>') + tg +
+      '<div class="hmsm mu">Only these count. Your open trades are checked against them, and the big chart draws the target of that trade\'s market. Each market with ' + LAB_MIN + '+ trades gets its own test of every target plan; markets with fewer use the best plan over all your trades. Other ways to set the target that also helped show as <b>Variant</b> in the rule lab: you can only use one.</div></div>';
   }
   function labStName(r) { return r.on ? "Active" : r.s === "alt" ? "Variant" : r.s === "mu" ? "Watching" : r.s === "am" ? "Not steady" : "Hurts"; }
   function labActive(T) { return labRun(T).filter(function (r) { return r.on; }); }
+  /** the target plan per market: each market with LAB_MIN+ trades gets its own test of every target plan (same Active rules:
+      15+ trades, > +0.5R, both halves positive, not one lucky trade). src "market" = proven on that market; "own" = the overall
+      target plan lost on that market in both halves, so your own exits win there; "all" = too few trades or nothing proven, the
+      overall plan (if any) applies. One plan per market, so the dashboard, open trades and the big chart all show the same one. */
+  var LAB_TGT = [{ k: "tp", x: 1.5 }, { k: "tp", x: 2 }, { k: "tp", x: 3 }, { k: "tp", x: 4 }, { k: "tp", x: 5 }, { k: "sw" }, { k: "sw", m: 1 }, { k: "sw", m: 1.5 }, { k: "swo3" }, { k: "swf" }, { k: "swh" }, { k: "sw3" }, { k: "sw13" }];
+  function labIsTgt(sp) { return !!sp && (sp.k === "tp" || !!LAB_SW[sp.k]); }
+  var LAB_MT = { key: "", res: null };
+  function labTargets(T) {
+    T = T || []; var all = labRun(T), key = LAB_C.key; if (LAB_MT.key === key && LAB_MT.res) return LAB_MT.res;
+    var top = labActive(T).filter(function (r) { return labIsTgt(r.sp); })[0] || null, by = {}, res = {};
+    T.forEach(function (x) { if (x.mk && x.rp) (by[x.mk] = by[x.mk] || []).push(x); });
+    Object.keys(by).forEach(function (m) { var L = by[m], q = { mk: m, n: L.length, r: null, src: "all", top: top, rows: [] };
+      if (L.length >= LAB_MIN) {
+        q.rows = LAB_TGT.map(function (sp) { return labTest(L, sp); }).filter(function (r) { return r.R; }).sort(function (a, z) { return (z.on - a.on) || (z.dR - a.dR); });
+        var ok = q.rows.filter(function (r) { return r.on; }), best = ok[0] || null, full = function (r) { return r.n >= L.length * 0.9; };
+        if (best && !full(best)) { var fb = ok.filter(full)[0]; if (fb && fb.dR >= best.dR - LAB_TIE) best = fb; }
+        if (best) { q.r = best; q.src = "market"; }
+        else if (top) { var t = q.rows.filter(function (r) { return labId(r.sp) === labId(top.sp); })[0];
+          if (t && t.n >= LAB_MIN && t.dR < -0.5 && t.h1 < 0 && t.h2 < 0) { q.src = "own"; q.vs = t; } }
+      }
+      if (q.src === "all" && top) q.r = top;
+      res[m] = q; });
+    LAB_MT = { key: key, res: res }; return res;
+  }
+  /** the target plan for one market: { r: lab row or null, src } (r null with src "own": your own exits; null with "all": nothing proven) */
+  function labTargetFor(T, mk) { var M = labTargets(T || []); if (mk && M[mk]) return M[mk]; var top = labActive(T || []).filter(function (r) { return labIsTgt(r.sp); })[0] || null; return { mk: mk, n: 0, r: top, src: "all", top: top, rows: [] }; }
+  function labTgtHtml(T) {
+    var M = labTargets(T), ks = Object.keys(M).sort(function (a, z) { return M[z].n - M[a].n; }); if (!ks.length) return "";
+    var sg = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "R"; };
+    return '<div class="sttgt"><h4>Target per market</h4><ul>' + ks.map(function (m) { var q = M[m], nm = esc(COSTS.name(m) || m);
+      if (q.src === "market") return '<li><b>' + nm + ':</b> ' + esc(q.r.R.name) + ' <span class="up">' + sg(q.r.dR) + '</span> <span class="mu">(' + stEur(q.r.dE) + ', ' + q.r.n + ' of ' + q.n + ' trades, both halves)</span></li>';
+      if (q.src === "own") return '<li><b>' + nm + ':</b> no fixed target, exit your way <span class="mu">(' + esc(q.vs.R.name.charAt(0).toLowerCase() + q.vs.R.name.slice(1)) + ' did ' + sg(q.vs.dR) + ' on your ' + q.n + ' ' + nm + ' trades, worse in both halves)</span></li>';
+      return '<li><b>' + nm + ':</b> ' + (q.r ? esc(q.r.R.name) + ' <span class="mu">(the overall plan; ' + (q.n < LAB_MIN ? 'only ' + q.n + ' trades here, ' + LAB_MIN + ' needed for its own test' : 'no plan proven on ' + nm + ' alone') + ')</span>' : '<span class="mu">nothing proven yet (' + q.n + ' trades)</span>') + '</li>'; }).join("") + '</ul></div>';
+  }
   /** remember the verdicts per review, to show what became active or was dropped since the last one */
   function labChanges(T, at) {
     var S = stGet(), M = S.lab || {}, res = labRun(T), cur = {}; res.forEach(function (r) { cur[r.id] = r.on ? 1 : 0; });
@@ -21862,8 +21898,9 @@ var PROG = (function () {
   }
   function stFocusScore(T, wk, spec) {
     var a = Date.parse(wk + "T00:00:00Z") / 1000, z = a + 7 * 86400, R = stRule(spec), n = 0, ok = 0, kept = 0, broke = 0;
-    T.forEach(function (x) { if (x.t0 < a || x.t0 >= z) return; var v = R.test(x); if (v == null) return; n++; if (v) { ok++; kept += x.net; } else broke += x.net; });
-    return { R: R, n: n, ok: ok, kept: kept, broke: broke };
+    var L = []; T.forEach(function (x) { if (x.t0 < a || x.t0 >= z) return; var v = R.test(x); if (v == null) return; n++; L.push({ x: x, v: v }); if (v) { ok++; kept += x.net; } else broke += x.net; });
+    L.sort(function (p, q) { return p.x.t0 - q.x.t0; });
+    return { R: R, n: n, ok: ok, kept: kept, broke: broke, L: L };
   }
   function stFocusHtml(T, nextBad) {
     var G = stFocus(T); if (!G) return nextBad ? '<div class="stone"><span>If you change one thing</span><b>' + esc(nextBad.go) + '</b><i>' + esc(nextBad.t) + ': ' + esc(nextBad.d) + '</i></div>' : '';
@@ -21872,7 +21909,17 @@ var PROG = (function () {
       return '<div class="stfph"><span>Week ' + stIsoWeek(k) + '</span> ' + esc(q.R.name) + ': <b class="' + (!q.n ? "mu" : q.ok / q.n >= 0.9 ? "up" : q.ok / q.n >= 0.7 ? "am" : "dn") + '">' + (q.n ? q.ok + ' of ' + q.n : 'no trades') + '</b></div>'; }).join("");
     return '<div class="stfocusw"><div class="stfl"><span>This week\'s focus \u00b7 week ' + stIsoWeek(G.wk) + '</span><b>' + esc(sc.R.name) + '</b>' + (sc.R.why ? '<i class="mu">' + esc(sc.R.why) + '</i>' : '') + '<i>Why: ' + esc(cur.why) + '</i></div>' +
       '<div class="stfr"><div class="stmeter"><b class="' + c + '" style="width:' + Math.round(pct * 100) + '%"></b></div><div class="stfn"><b class="' + c + '">' + (sc.n ? sc.ok + ' of ' + sc.n : '0') + '</b> <span class="mu">' + (sc.n ? 'trades this week followed it' + (sc.n - sc.ok ? ' \u00b7 broken: ' + stEur(sc.broke) : '') : 'no trades this week yet') + '</span></div>' +
-      (past ? '<div class="stfp">' + past + '</div>' : '') + (function () { var A = labActive(T).filter(function (r) { return (!labIsExit(r.sp) || r.sp.k === "lock"); }); return A.length ? '<div class="hmsm mu">Next week\'s pick so far: ' + esc(A[0].R.name) + ' (the best-proven rule in the lab).</div>' : ''; })() + '</div></div>';
+      stFocusList(sc) + (past ? '<div class="stfp">' + past + '</div>' : '') + (function () { var A = labActive(T).filter(function (r) { return (!labIsExit(r.sp) || r.sp.k === "lock"); }); return A.length ? '<div class="hmsm mu">Next week\'s pick so far: ' + esc(A[0].R.name) + ' (the best-proven rule in the lab).</div>' : ''; })() + '</div></div>';
+  }
+  /** tap to see which of this week's trades followed or broke the focus rule (Dutch time), with the trade before a broken one */
+  function stFocusList(sc) {
+    if (!sc.L || !sc.L.length) return "";
+    var when = function (t) { var q = stNl(t); return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date(q.day + "T12:00:00Z").getUTCDay()] + " " + q.day.slice(8) + "/" + q.day.slice(5, 7) + " " + stNlTime(t); };
+    var one = function (x) { return (x.d > 0 ? "Buy" : "Sell") + " " + esc(x.mk ? COSTS.name(x.mk) : "market " + x.sym); };
+    var bad = sc.n - sc.ok;
+    return '<details class="stfl2"><summary>Show the ' + sc.n + ' trade' + (sc.n === 1 ? "" : "s") + (bad ? ' (' + bad + ' broken)' : '') + '</summary><ul>' + sc.L.map(function (q) { var x = q.x, p = x._prev;
+      return '<li class="' + (q.v ? "up" : "dn") + '"><b>' + (q.v ? "Kept" : "Broken") + '</b> ' + when(x.t0) + ' \u00b7 ' + one(x) + ' \u00b7 ' + stEur(x.net) + ' <span class="mu">(closed ' + when(x.t1) + ')</span>' +
+        (!q.v && p ? '<div class="mu">Trade before: ' + one(p) + ', opened ' + when(p.t0) + ', closed ' + when(p.t1) + ' at ' + stEur(p.net) + ' (' + Math.round((x.t0 - p.t1) / 60) + ' min before).</div>' : '') + '</li>'; }).join("") + '</ul></details>';
   }
   /* ---------------- Stop rules tested on your own trades (re-run with every review) ---------------- */
   function stLockHtml(T) {
@@ -22066,6 +22113,15 @@ var PROG = (function () {
     }, function (err) { end(err || "Could not read cTrader."); });
   }
   /** one open position on its bars: R now, best R, stop in R (from the first stop) */
+  /** the chart you entered each trade on, tapped on its open-trade card: { positionId: "5" | "15" | "60" | "240" }, synced (tt_ prefix).
+      Without a tap the review guesses it from how far the stop is (rp.tf). */
+  var TTF_KEY = "tt_ttf";
+  function ttfGet() { try { return JSON.parse(localStorage.getItem(TTF_KEY)) || {}; } catch (e) { return {}; } }
+  function ttfSet(id, tf) { var M = ttfGet(); if (M[id] === tf) delete M[id]; else M[id] = tf; try { localStorage.setItem(TTF_KEY, JSON.stringify(M)); } catch (e) {} LAB_C.key = ""; LAB_MT.key = ""; }
+  function trTf(x) { var M = ttfGet(); return (x && M[x.id]) || (x && x.rp && x.rp.tf) || null; }
+  function ttfHtml(o) { var M = ttfGet(), cur = M[o.id] || "";
+    return '<div class="stttf"><span>I entered on</span>' + [["5", "5m"], ["15", "15m"], ["60", "1h"], ["240", "4h"]].map(function (g) { return '<button type="button" class="' + (cur === g[0] ? "on" : "") + '" data-ttf="' + esc(o.id) + ':' + g[0] + '">' + g[1] + '</button>'; }).join("") +
+      (cur ? '' : '<span class="mu">tap one: the rules for this trade and your reviews use it</span>') + '</div>'; }
   function stOpenOne(p, b) {
     var last = b.length ? b[b.length - 1] : null, px = last ? last.c : null, dist = p.sl != null ? Math.abs(p.e - p.sl) : 0;
     var o = { id: p.id, mk: p.mk, sym: p.sym, d: p.d, e: p.e, sl: p.sl, slNow: p.slNow, tp: p.tp, t0: p.t0, px: px, pxAt: last ? last.t : null, cost: p.cost, cb: stCandles(b, p.t0) };
@@ -22076,6 +22132,7 @@ var PROG = (function () {
     o.at15 = p.e + p.d * 1.5 * dist; o.lockPx = p.e + p.d * dist;
     var i0 = 0; while (i0 < b.length && b[i0].t + 300 <= p.t0) i0++; var sw = trSwingAt(b, i0, p.d, R);
     o.swR = sw ? sw.r : null; o.swPx = sw ? sw.px : null; o.swT = sw ? sw.t : null; o.swDay = i0 >= 100;
+    o.ex = { b1: trBoardAt(b, i0, p.t0, 3600, 0, p.d), b4: trBoardAt(b, i0, p.t0, 14400, 7200, p.d) };
     o.swAt = {}; [1, 1.5].forEach(function (m) { var w = trSwingAt(b, i0, p.d, R, m); o.swAt[m] = w ? { r: w.r, px: w.px, t: w.t } : null; });
     if (!sw) { var nr = trSwingAt(b, i0, p.d, R, 0.01); if (nr) { o.swNearR = nr.r; o.swNearPx = nr.px; } }
     return o;
@@ -22089,7 +22146,7 @@ var PROG = (function () {
   }
   /** the swing target plans; the best active one drives the open-trade check and the chart line */
   var LAB_SW = { sw: 1, sw3: 1, sw13: 1, swo3: 1, swf: 1, swh: 1 };
-  function stSwPlan(T) { return (labActive(T || []).filter(function (r) { return LAB_SW[r.sp.k]; })[0] || {}).sp || null; }
+  function stSwPlan(T, mk) { var q = labTargetFor(T, mk); return q.r && LAB_SW[q.r.sp.k] ? q.r.sp : null; }
   /** where that plan puts the target on one open trade: { px, r, name, half } or null */
   function stSwTarget(o, sp) {
     if (!sp || !(o.dist > 0)) return null;
@@ -22163,9 +22220,9 @@ var PROG = (function () {
     var C = [], nl = stNl(o.t0), dec = Math.max(lcostCh(o.mk || "EURUSD").dec || 2, 0), f = function (v) { return (+v).toFixed(dec); }, mins = Math.round((Date.now() / 1000 - o.t0) / 60);
     var prev = null; (T || []).forEach(function (y) { if (y.t1 <= o.t0 && (!prev || y.t1 > prev.t1)) prev = y; });
     var ll = CTL.s && CTL.s.lastLoss ? CTL.s.lastLoss / 1000 : 0, rev = (prev && prev.net < 0 && o.t0 - prev.t1 < 900) || (ll && ll <= o.t0 && o.t0 - ll < 900);
-    var x = { t0: o.t0, mk: o.mk, _nl: nl, _rev: !!rev, _open: openN - 1, _dayN: CTL.s ? CTL.s.today : 0 };
+    var x = { id: o.id, ex: o.ex || null, t0: o.t0, mk: o.mk, _nl: nl, _rev: !!rev, _open: openN - 1, _dayN: CTL.s ? CTL.s.today : 0 };
     /* your active rules (from the rule lab) */
-    var act = labActive(T || []), swTop = act.filter(function (r) { return LAB_SW[r.sp.k]; })[0];
+    var act = labActive(T || []), TQ = labTargetFor(T, o.mk), swTop = TQ.r && LAB_SW[TQ.r.sp.k] ? TQ.r : null, mkN = esc(COSTS.name(o.mk) || o.mk || "");
     act.forEach(function (r) { var k = r.sp.k;
       if (k === "quick") C.push(mins >= 60 ? { s: "up", t: "Held over 1 hour", d: "Open " + Math.floor(mins / 60) + "h " + (mins % 60) + "m." } : { s: "am", t: "Hold at least 1 hour", d: "Open " + mins + " min: no tap on close before " + stNlTime(o.t0 + 3600) + "." });
       else if (k === "tp") return;
@@ -22174,16 +22231,18 @@ var PROG = (function () {
         C.push(o.mfe >= X ? { s: "am", t: r.R.name, d: k === "half" ? "It reached +" + o.mfe.toFixed(1) + "R: take half off if you have not." : "It reached +" + o.mfe.toFixed(1) + "R: stop at " + f(o.e + o.d * (o.mfe - 1) * o.dist) + " (" + (o.mfe - 1 >= 0 ? "+" : "\u2212") + Math.abs(o.mfe - 1).toFixed(1) + "R)." } : { s: "mu", t: r.R.name, d: "Due at " + px + " (+" + X + "R)." }); }
       else if (k === "tstop") { if (o.r == null) return; var due = mins >= r.sp.h * 60; C.push(due && o.mfe < 0.5 ? { s: "dn", t: r.R.name, d: "Open " + Math.floor(mins / 60) + "h and never +0.5R: close it." } : { s: due ? "up" : "mu", t: r.R.name, d: due ? "It got past +0.5R." : "Check at " + stNlTime(o.t0 + r.sp.h * 3600) + "." }); }
       else if (k === "c22") C.push({ s: "mu", t: r.R.name, d: "Close by 22:00 tonight." });
-      else if (LAB_SW[k]) { if (r !== swTop || o.r == null) return; var Q = stSwTarget(o, r.sp);
-        if (!Q) C.push({ s: "mu", t: r.R.name, d: stSwingNone(o) });
-        else C.push(o.tpR != null && Math.abs(o.tpR - Q.r) <= 0.15 ? { s: "up", t: "Target: " + Q.name, d: f(Q.px) + " (+" + Q.r.toFixed(1) + "R)." } : { s: "am", t: "Target " + f(Q.px) + ": " + Q.name, d: "+" + Q.r.toFixed(1) + "R, your best-proven target plan" + (o.tpR != null ? "; yours is at +" + o.tpR.toFixed(1) + "R." : ".") + (Q.half ? " Half there, the rest at " + f(Q.half) + "." : "") }); }
+      else if (LAB_SW[k]) return;
       else if (k === "lock") { if (o.r == null) return; C.push(o.mfe >= 1.5 ? (o.stopR != null && o.stopR >= 0.99 ? { s: "up", t: "+1R locked", d: "Stop at " + (o.stopR >= 0 ? "+" : "") + o.stopR.toFixed(1) + "R." } : { s: "dn", t: "Lock +1R now", d: "It reached +" + o.mfe.toFixed(1) + "R. Move the stop to " + f(o.lockPx) + " (+1R)." }) : { s: "mu", t: "+1R lock not due yet", d: "At " + f(o.at15) + " (+1.5R) move the stop to " + f(o.lockPx) + " (+1R)." }); }
       else { var v = r.R.test(x); C.push(v == null ? { s: "mu", t: r.R.name, d: "Does not apply to this trade." } : { s: v ? "up" : "dn", t: r.R.name, d: v ? "Kept." : "Broken: " + (r.dR >= 0 ? "+" : "\u2212") + Math.abs(r.dR).toFixed(1) + "R in your replay without such trades." }); }
     });
     if (o.r == null) C.push({ s: "dn", t: "No stop found", d: "Set a stop in cTrader so the trade has a 1R." });
     if (!act.length) C.push({ s: "mu", t: "No active rules yet", d: "None of the tested rules has proven itself on your trades. See the rule lab." });
     /* only active rules: the week's focus, the best-slot map and unproven target plans stay off this list */
-    var tpR = act.filter(function (r) { return r.sp.k === "tp"; })[0];
+    if (o.r != null && swTop) { var Q = stSwTarget(o, swTop.sp), tl = TQ.src === "market" ? "your best-proven target on " + mkN : "your best-proven target plan";
+      if (!Q) C.push({ s: "mu", t: swTop.R.name, d: stSwingNone(o) });
+      else C.push(o.tpR != null && Math.abs(o.tpR - Q.r) <= 0.15 ? { s: "up", t: "Target: " + Q.name, d: f(Q.px) + " (+" + Q.r.toFixed(1) + "R), " + tl + "." } : { s: "am", t: "Target " + f(Q.px) + ": " + Q.name, d: "+" + Q.r.toFixed(1) + "R, " + tl + (o.tpR != null ? "; yours is at +" + o.tpR.toFixed(1) + "R." : ".") + (Q.half ? " Half there, the rest at " + f(Q.half) + "." : "") }); }
+    if (o.r != null && TQ.src === "own") C.push({ s: "mu", t: "Target: exit your way on " + mkN, d: "Every target plan did worse than your own exits on your " + TQ.n + " " + mkN + " trades." });
+    var tpR = TQ.r && TQ.r.sp.k === "tp" ? TQ.r : null;
     if (o.r != null) { if (tpR) { var X = tpR.sp.x; C.push(o.tpR != null && Math.abs(o.tpR - X) <= 0.3 ? { s: "up", t: "Target +" + X + "R", d: "Your proven target." } : { s: "am", t: "Target +" + X + "R at " + f(o.e + o.d * X * o.dist), d: "The fixed target that helps you in the replay" + (o.tpR != null ? "; yours is at +" + o.tpR.toFixed(1) + "R." : ".") }); }
  }
     return C;
@@ -22202,9 +22261,9 @@ var PROG = (function () {
           (o.stopR != null ? '<i class="s" style="left:' + X(Math.max(lo, o.stopR)) + '" title="stop"></i>' : '') + '<b class="pk" style="left:' + X(o.mfe) + '" title="best"></b><b class="now ' + (o.r >= 0 ? "up" : "dn") + '" style="left:' + X(o.r) + '" title="now"></b></div>' +
           '<div class="stoleg"><span style="left:0">' + lo.toFixed(1) + 'R</span><span style="left:' + X(0) + '">0</span>' + (lockOn ? '<span style="left:' + X(1.5) + '">+1.5R lock</span>' : '') + '<span style="left:' + X(3) + '">+3R</span>' + (hi > 3.2 ? '<span style="left:100%">+' + hi.toFixed(1) + 'R</span>' : '') + '</div>'; }
       return '<div class="stoc"><div class="stoh"><b class="' + (o.d > 0 ? "up" : "dn") + '">' + (o.d > 0 ? "Buy" : "Sell") + '</b> <b>' + esc(o.mk ? COSTS.name(o.mk) : "market " + o.sym) + '</b> <span class="mu">opened ' + stNlTime(o.t0) + ' \u00b7 ' + nl.day.slice(8) + '/' + nl.day.slice(5, 7) + '</span>' +
-        '<span class="stosc ' + (bad ? "dn" : "up") + '">' + good + ' of ' + (good + bad) + ' rules kept</span></div>' +
+        '<span class="stosc ' + (bad ? "dn" : "up") + '">' + good + ' of ' + (good + bad) + ' rules kept</span></div>' + ttfHtml(o) +
         (o.r != null ? '<div class="stonums"><div><span>Now</span><b class="' + (o.r >= 0 ? "up" : "dn") + '">' + (o.r >= 0 ? "+" : "\u2212") + Math.abs(o.r).toFixed(2) + 'R</b></div><div><span>Best so far</span><b>+' + o.mfe.toFixed(2) + 'R</b></div><div><span>Stop</span><b>' + (o.stopR == null ? "none" : (o.stopR >= 0 ? "+" : "\u2212") + Math.abs(o.stopR).toFixed(2) + "R") + '</b></div><div><span>Kept of best</span><b>' + (o.mfe >= 0.5 ? stPct(Math.max(0, o.r) / o.mfe) : "\u2013") + '</b></div></div>' + bar : '') +
-        stOpenChart(o, stSwPlan(T)) +
+        stOpenChart(o, stSwPlan(T, o.mk)) +
         '<div class="hmcks">' + C.map(function (c) { return '<div class="hmck ' + c.s + '"><i></i><span><b>' + esc(c.t) + '</b>' + (c.d ? ' <span class="mu">' + esc(c.d) + '</span>' : '') + '</span></div>'; }).join("") + '</div>' + slCardHtml(o.id) + '</div>';
     }).join("") + '</div>';
   }
@@ -22228,7 +22287,7 @@ var PROG = (function () {
     stOpenRead(false, stOpenPaint);
   }
   function stOpenPaint() { var el = $("stOpen"); if (!el) return; var L = trGet().last; el.innerHTML = stOpenHtml(L && L.T ? L.T : []); var b = $("stORef"); if (b) b.onclick = function () { stOpenRead(true, stOpenPaint); stOpenPaint(); };
-    if (!el._big) { el._big = 1; el.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); });
+    if (!el._big) { el._big = 1; el.addEventListener("click", function (e) { var f = e.target.closest && e.target.closest("[data-ttf]"); if (f) { var v = f.getAttribute("data-ttf"), c = v.lastIndexOf(":"); ttfSet(v.slice(0, c), v.slice(c + 1)); stOpenPaint(); return; } var t = e.target.closest && e.target.closest("[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); });
       el.addEventListener("keydown", function (e) { if (e.key !== "Enter") return; var t = e.target.closest && e.target.closest(".stoch[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); }); } }
   /* ---------------- Big chart of an open trade: full screen, zoom and pan, 5m to daily, live from cTrader ----------------
      Drawn with TradingView Lightweight Charts (Apache 2.0, vendor/), loaded only when the chart opens.
@@ -22260,7 +22319,7 @@ var PROG = (function () {
   function bigNl(t, opt) { try { return new Date(t * 1000).toLocaleString("en-GB", Object.assign({ timeZone: "Europe/Amsterdam", hourCycle: "h23" }, opt)); } catch (e) { return new Date(t * 1000).toISOString().slice(5, 16).replace("T", " "); } }
   function bigOpen(id) {
     var o = STO.s && STO.s.P.filter(function (p) { return p.id === id; })[0]; if (!o || !o.mk) return;
-    bigClose(); BIG.o = o; BIG.bars = {}; BIG.err = ""; var TL = trGet().last; BIG.plan = stSwPlan(TL && TL.T ? TL.T : []);
+    bigClose(); BIG.o = o; BIG.bars = {}; BIG.err = ""; var TL = trGet().last; BIG.plan = stSwPlan(TL && TL.T ? TL.T : [], o.mk);
     var el = document.createElement("div"); el.id = "bigCh"; el.className = "bigch";
     el.innerHTML = '<div class="bigh"><b class="' + (o.d > 0 ? "up" : "dn") + '">' + (o.d > 0 ? "Buy" : "Sell") + '</b> <b>' + esc(COSTS.name(o.mk)) + '</b> <span id="bigNow" class="mu"></span>' +
       '<span class="bigtf">' + BX_TFS.map(function (t) { return '<button type="button" data-tf="' + t + '"' + (t === BIG.tf ? ' class="on"' : '') + '>' + BX_TFN[t] + '</button>'; }).join("") + '</span>' +
