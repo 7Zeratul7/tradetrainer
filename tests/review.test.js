@@ -39,6 +39,11 @@ const mock = (T0) => {
       else if (m.payloadType === 2137) { const bars = []; for (let t = Math.ceil(p.fromTimestamp / 300000) * 300; t * 1000 < p.toTimestamp; t += 300) { const i = (t - T0) / 300, o = P(i - 1), c = P(i), L = Math.round(Math.min(o, c) * 1e5);
           bars.push({ low: L, deltaOpen: Math.round(o * 1e5) - L, deltaClose: Math.round(c * 1e5) - L, deltaHigh: Math.round(Math.max(o, c) * 1e5) - L, utcTimestampInMinutes: t / 60 }); } r = { trendbar: bars }; }
       setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ clientMsgId: m.clientMsgId, payloadType: m.payloadType + 1, payload: r }) }), 1);
+      /* live prices: after a spot subscription cTrader pushes bid/ask (in 1/100000); after a live-bar subscription the bar comes along */
+      const ev = (pl) => setTimeout(() => this.onmessage && this.onmessage({ data: JSON.stringify({ payloadType: 2131, payload: Object.assign({ ctidTraderAccountId: 77, symbolId: 1, timestamp: Date.now() }, pl) }) }), 20);
+      if (m.payloadType === 2127 && window.__spot) ev({ bid: Math.round(window.__spot.bid * 1e5), ask: Math.round(window.__spot.ask * 1e5) });
+      if (m.payloadType === 2135 && window.__lbar) { const sec = { 5: 300, 7: 900, 9: 3600, 10: 14400, 12: 86400 }[p.period], t = Math.floor(Date.now() / 1000 / sec) * sec, B = window.__lbar, L = Math.round(B.l * 1e5);
+        ev({ bid: Math.round(window.__spot.bid * 1e5), trendbar: [{ period: p.period, low: L, deltaOpen: Math.round(B.o * 1e5) - L, deltaHigh: Math.round(B.h * 1e5) - L, deltaClose: Math.round(B.c * 1e5) - L, utcTimestampInMinutes: t / 60, volume: 10 }] }); }
     }
     close() {}
   }
@@ -53,7 +58,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.33.0', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.33.1', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -177,6 +182,17 @@ const mock = (T0) => {
     await pg.click('#bigCh [data-tf="60"]'); await pg.waitForFunction(() => TT.big.S().tf === '60' && Object.keys(TT.big.S().bars).length > 10, null, { timeout: 30000 });
     ok(/Swing target \+\d+\.\dR at 1\.10670/.test(await pg.textContent('#bigNote')), W + ': the big chart says where the swing target is');
     await pg.keyboard.press('Escape'); ok(await pg.evaluate(() => !document.getElementById('bigCh') && !TT.big.S().api), W + ': timeframe switch works, Escape closes it and the cTrader link');
+    /* live bid/ask from cTrader: the card and the big chart use the price a position closes at (bid for a buy, ask for a sell), not the last closed bar */
+    await pg.evaluate(() => { window.__spot = { bid: 1.0991, ask: 1.0992 }; window.__lbar = { o: 1.0971, h: 1.0995, l: 1.0965, c: 1.0991 }; });
+    await pg.click('#stORef'); await pg.waitForFunction(() => /Now\s*\+1\.00R/.test(document.getElementById('stOpen').textContent.replace(/\s+/g, ' ')), null, { timeout: 30000 }).catch(() => {});
+    ok(/Now\s*\+1\.00R/.test((await pg.textContent('#stOpen')).replace(/\s+/g, ' ')), W + ': open-trade card R comes from the live bid (+1.00R at bid 1.09910), not the last closed 5-minute bar');
+    const sell = await pg.evaluate(() => { const b = [{ t: 1.79e9, o: 2005, h: 2006, l: 2004, c: 2005 }]; const o = TT.st.openOne({ id: '8', mk: 'XAUUSD', d: -1, e: 2000, sl: 2030, slNow: 2030, tp: null, t0: 1.79e9, cost: 0 }, b, { bid: 1990, ask: 1991, at: Date.now() }); return [o.px, +o.r.toFixed(2)]; });
+    ok(sell[0] === 1991 && sell[1] === 0.3, W + ': a sell is valued at the ask, like cTrader ' + JSON.stringify(sell));
+    await pg.click('#stOpen .stobig'); await pg.click('#bigCh [data-tf="60"]').catch(() => {});
+    await pg.waitForFunction(() => { const B = TT.big.S(); return B.tf === '60' && B.q && /1\.09910 bid/.test(document.getElementById('bigNow').textContent); }, null, { timeout: 30000 }).catch(() => {});
+    const lv = await pg.evaluate(() => { const B = TT.big.S(), k = Math.max(...Object.keys(B.bars).map(Number)), b = B.bars[k]; return [document.getElementById('bigNow').textContent, document.getElementById('bigUp').textContent, b.close, (B.bars[Math.floor(Date.now() / 3600000) * 3600] || {}).high, true]; });
+    ok(/1\.09910 bid/.test(lv[0]) && /\+1\.00R/.test(lv[0]) && /Live price \d\d:\d\d:\d\d/.test(lv[1]) && /bid 1\.09910 \/ ask 1\.09920/.test(lv[1]) && lv[2] === 1.0991 && lv[3] === 1.0995 && lv[4], W + ': big chart: live bid/ask in the header, R from the bid, the forming bar from the live bar ' + JSON.stringify(lv));
+    await pg.keyboard.press('Escape'); await pg.evaluate(() => { window.__spot = null; window.__lbar = null; });
     for (const sel of ['#stOpen .stoch svg', '#stOpen .stobig2']) { await pg.click(sel, { position: sel.endsWith('svg') ? { x: 120, y: 60 } : undefined });
       await pg.waitForSelector('#bigCh', { timeout: 10000 }).catch(() => {}); ok(await pg.$('#bigCh') !== null, W + ': tapping ' + (sel.endsWith('svg') ? 'anywhere on the small chart' : 'the big full-width button') + ' opens the big chart');
       await pg.keyboard.press('Escape'); await pg.waitForFunction(() => !document.getElementById('bigCh') && !TT.big.S().api, null, { timeout: 10000 }); }
