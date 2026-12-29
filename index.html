@@ -775,7 +775,7 @@
   .sthint{font-size:12px;color:var(--muted);margin-bottom:6px}
   .stopen{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}
   .stoc{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-  .stoch{margin:8px 0 6px;position:relative;cursor:zoom-in}.stobig{position:absolute;top:6px;left:8px;z-index:1;background:var(--bg2);border-radius:6px;padding:2px 8px}
+  .stoch{margin:8px 0 6px;position:relative;cursor:pointer;-webkit-tap-highlight-color:rgba(242,169,59,.15)}.stobig2{display:block;width:100%;margin:6px 0 2px;padding:11px 12px;font-size:15px;font-weight:600;border-radius:8px;background:var(--amber);color:#14110A;border:0;cursor:pointer}.stobig{position:absolute;top:6px;left:8px;z-index:1;background:var(--bg2);border-radius:6px;padding:2px 8px}
   .bigch{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column}body.bigon{overflow:hidden}
   .bigh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
   .bigtf{display:flex;gap:4px;margin-left:auto}.bigtf button{background:var(--bg2);border:1px solid var(--line);color:var(--paper);border-radius:6px;padding:4px 9px;font-size:12.5px;cursor:pointer}.bigtf button.on{background:var(--amber);color:#111;border-color:var(--amber)}
@@ -1234,7 +1234,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.29.2", build: "2026-12-29", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.29.3", build: "2026-12-29", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -22055,7 +22055,8 @@ var PROG = (function () {
       '<circle cx="' + ex.toFixed(1) + '" cy="' + Y(o.e).toFixed(1) + '" r="3.5" fill="' + (o.d > 0 ? "var(--up)" : "var(--dn)") + '" stroke="var(--bg2)" stroke-width="1.5"/>';
     if (o.swT != null && o.swT >= C[0].t) mark += '<circle cx="' + (X(Math.floor(o.swT / 900) * 900) + cw / 2).toFixed(1) + '" cy="' + Y(o.swPx).toFixed(1) + '" r="3.5" fill="none" stroke="var(--amber)" stroke-width="1.5"/>';
     var ticks = ""; C.forEach(function (x, i) { var nt = stNlTime(x.t); if (/:00$/.test(nt) && +nt.slice(0, 2) % 3 === 0) ticks += '<text x="' + (i * cw).toFixed(1) + '" y="' + (Hh - 4) + '" font-size="9" fill="var(--muted)">' + nt + '</text>'; });
-    return '<div class="stoch" data-big="' + esc(o.id) + '" title="Open the big chart"><button type="button" class="hmlink stobig" data-big="' + esc(o.id) + '">\u2922 Big chart</button><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="15-minute chart with entry, stop, target and the last major swing">' + g + lines + mark + ticks + '</svg>' +
+    return '<div class="stoch" data-big="' + esc(o.id) + '" role="button" tabindex="0" title="Open the big chart"><button type="button" class="hmlink stobig" data-big="' + esc(o.id) + '">\u2922 Big chart</button><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="15-minute chart with entry, stop, target and the last major swing">' + g + lines + mark + ticks + '</svg>' +
+      '<button type="button" class="stobig2" data-big="' + esc(o.id) + '">\u2922 Open the big live chart</button>' +
       '<div class="stleg"><span><i style="background:var(--muted)"></i>Entry</span><span><i style="background:var(--dn)"></i>Stop</span><span><i style="background:var(--up)"></i>Target</span>' + (SW.tgt ? '<span><i style="background:var(--amber)"></i>' + esc(SW.tgt.label) + ': ' + esc(SW.tgt.name) + (swOn ? ' (your best-proven target plan)' : ' (not a proven rule yet)') + '</span>' : '<span class="mu">' + esc(stSwingNone(o)) + '</span>') + (SW.near.length ? '<span><i style="background:none;border-top:2px dotted var(--muted);height:0"></i>Swing too close to count: ignore</span>' : '') + '<span class="mu">15-minute candles, Dutch time</span></div></div>';
   }
   /** your rules, checked on one open trade: s = up (followed), dn (broken), mu (not decided yet / does not apply) */
@@ -22133,7 +22134,8 @@ var PROG = (function () {
     stOpenRead(false, stOpenPaint);
   }
   function stOpenPaint() { var el = $("stOpen"); if (!el) return; var L = trGet().last; el.innerHTML = stOpenHtml(L && L.T ? L.T : []); var b = $("stORef"); if (b) b.onclick = function () { stOpenRead(true, stOpenPaint); stOpenPaint(); };
-    if (!el._big) { el._big = 1; el.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); }); } }
+    if (!el._big) { el._big = 1; el.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); });
+      el.addEventListener("keydown", function (e) { if (e.key !== "Enter") return; var t = e.target.closest && e.target.closest(".stoch[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); }); } }
   /* ---------------- Big chart of an open trade: full screen, zoom and pan, 5m to daily, live from cTrader ----------------
      Drawn with TradingView Lightweight Charts (Apache 2.0, vendor/), loaded only when the chart opens.
      Entry, first stop, stop and target now, +1R/+3R and the last major swing are price lines; the candles update every 5 seconds. */
