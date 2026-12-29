@@ -20,7 +20,7 @@ const board = { at: now, src: 'test', m: {
     await pg.route('**/board.json*', r => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(board) }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('file://' + REPO + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.33.0', W + ': version 4.31.0');
+    ok(await pg.textContent('#verTag') === 'v4.33.1', W + ': version 4.31.0');
     await pg.waitForSelector('[data-bc="XAUUSD:60"]', { timeout: 15000 });
     ok(!(await pg.$('#hmBoard .hbgrid.side')) && /Tap the chart you enter on/.test(await pg.textContent('#hmBoard')), W + ': no entry chart picked: the plain board with a hint');
     ok((await pg.$$('#hmBoard [data-etf]')).length === 4, W + ': four entry charts to pick (5m, 15m, 1h, 4h)');
