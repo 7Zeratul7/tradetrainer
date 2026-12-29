@@ -30,8 +30,8 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.29.1', W + ': version 4.14.0');
-    ok(/Open my stats/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
+    ok(await pg.textContent('#verTag') === 'v4.29.2', W + ': version 4.14.0');
+    ok(/Open the dashboard/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();
     const box = (await pg.textContent('#hmSt')).replace(/\s+/g, ' ');
@@ -57,7 +57,7 @@ const srv = http.createServer((q, r) => {
     const fo = await pg.evaluate(([T, now]) => { localStorage.removeItem('tt_st'); const C = T.map(x => ({ ...x })); const G = TT.st.focus(C, now * 1000); const f = G.F[G.wk]; const sc = TT.st.score(C, G.wk, f.spec); return { wk: G.wk, spec: f.spec, n: sc.n, again: JSON.stringify(TT.st.focus(C.slice(0, 5), now * 1000).F[G.wk].spec) === JSON.stringify(f.spec) }; }, [T, now]);
     ok(fo.wk === '2026-12-28' && fo.spec && fo.spec.k && fo.again, W + ': weekly focus picked once for the week and kept (' + JSON.stringify(fo) + ')');
     await pg.click('nav [data-view="mystats"]');
-    ok(await pg.isVisible('#view-mystats') && /My stats/.test(await pg.textContent('#myStatsBody')), W + ': Stats tab in the top bar opens the stats page');
+    ok(await pg.isVisible('#view-mystats') && /Dashboard/.test(await pg.textContent('#myStatsBody')), W + ': Stats tab in the top bar opens the stats page');
     await pg.waitForSelector('#stCoach h4', { timeout: 5000 }).catch(() => {});
     const txt = (await pg.textContent('#myStatsBody')).replace(/\s+/g, ' ');
     ok(/Claude's notes/.test(txt) && /Test headline from Claude/.test(txt) && /Focus now: Gold in the morning/.test(txt), W + ': Claude\'s notes loaded from coach.json');

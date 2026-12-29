@@ -831,7 +831,7 @@
   <div class="clk" id="ttClock" title="Amsterdam time"></div>
   <nav>
     <button data-view="home" data-ico="◎" class="on">Trade</button>
-    <button data-view="mystats" data-ico="▥">Stats</button>
+    <button data-view="mystats" data-ico="▥">Dashboard</button>
     <button id="trainBtn" data-ico="▤">Training</button>
     <button id="syncBtn" data-ico="&#9729;">Sync</button>
     <button id="helpBtn" data-ico="?">Help</button>
@@ -1234,7 +1234,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.29.1", build: "2026-12-29", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.29.2", build: "2026-12-29", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -21558,7 +21558,7 @@ var PROG = (function () {
   function paintMyStats() {
     var S = stGet(), days = ST_BACK.some(function (b) { return b[0] === S.days; }) ? S.days : 0, res = trGet().last, el = $("myStatsBody");
     var G = trGet(), rdays = TR_BACK.some(function (b) { return b[0] === G.days; }) ? G.days : 90, conn = !!(ctGet().token && ctGet().id);
-    el.innerHTML = '<div class="stpage"><div class="sthead"><h2>My stats</h2><div class="strev st1"><span class="mu">Show</span><div class="hmchips">' + ST_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-sd="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div></div>' +
+    el.innerHTML = '<div class="stpage"><div class="sthead"><h2>Dashboard</h2><div class="strev st1"><span class="mu">Show</span><div class="hmchips">' + ST_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === days ? " on" : "") + '" data-sd="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div></div>' +
       '<div class="strev"><span class="mu">Review</span><div class="hmchips">' + TR_BACK.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === rdays ? " on" : "") + '" data-rd="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
       '<button class="btn primary" id="stNow" type="button"' + (conn && res && res.T ? '' : ' disabled') + ' title="Adds only what is new since the last review">Update to now</button>' +
       '<button class="btn" id="stRev" type="button"' + (conn ? '' : ' disabled') + ' title="Reads every trade in the window again">' + (TR.busy ? 'Reviewing\u2026' : 'Full review') + '</button></div></div>' +
@@ -21600,10 +21600,10 @@ var PROG = (function () {
   /** the Trade screen's line about your stats */
   function stBoxHtml() {
     var L = trGet().last, T = L && L.T ? L.T : [];
-    if (!T.length) return '<div class="hmbox" id="hmSt"><h5>My stats</h5><div class="hmsm">Your result per market, hour and day, with feedback on what to change. Counted from your trade review. <button type="button" class="hmlink" data-a="st">Open my stats</button></div></div>';
+    if (!T.length) return '<div class="hmbox" id="hmSt"><h5>Dashboard</h5><div class="hmsm">Your result per market, hour and day, with feedback on what to change. Counted from your trade review. <button type="button" class="hmlink" data-a="st">Open the dashboard</button></div></div>';
     var S = stCalc(T, 0), A = S.A, bad = S.fb.filter(function (f) { return f.s === "dn"; }).sort(function (a, z) { return z.imp - a.imp; })[0];
-    return '<div class="hmbox" id="hmSt"><h5>My stats</h5><div class="hmsm"><b class="' + (A.net >= 0 ? "up" : "dn") + '">' + stEur(A.net) + '</b> over ' + A.n + ' trades, ' + stPct(A.wr) + ' won. ' +
-      (bad ? '<span class="am">Change one thing: ' + esc(bad.go) + '</span> ' : '') + '<button type="button" class="hmlink" data-a="st">See my stats</button></div></div>';
+    return '<div class="hmbox" id="hmSt"><h5>Dashboard</h5><div class="hmsm"><b class="' + (A.net >= 0 ? "up" : "dn") + '">' + stEur(A.net) + '</b> over ' + A.n + ' trades, ' + stPct(A.wr) + ' won. ' +
+      (bad ? '<span class="am">Change one thing: ' + esc(bad.go) + '</span> ' : '') + '<button type="button" class="hmlink" data-a="st">Open the dashboard</button></div></div>';
   }
   /* ---------------- Rules you can follow, measured on every trade ----------------
      A rule's test says per trade: true = followed, false = broken, null = does not apply. */
@@ -21811,7 +21811,7 @@ var PROG = (function () {
     var L = trGet().last; if (!L || !L.T || !L.T.length) return;
     var hb = stHb(stNl(Date.now() / 1000).h), name = COSTS.name(mk); if (!hb) return;
     var c = (stSlots(L.T)[name] || {})[hb]; if (!c || c.n < 3 || Math.abs(c.net) < 2) return;
-    if (c.net < 0) dot("dn", "Your record: <b>" + esc(name) + " at " + esc(hb) + "</b> is a red cell for you: " + stEur(c.net) + " over " + c.n + " trades, " + c.w + " won. See the map on the Stats tab.");
+    if (c.net < 0) dot("dn", "Your record: <b>" + esc(name) + " at " + esc(hb) + "</b> is a red cell for you: " + stEur(c.net) + " over " + c.n + " trades, " + c.w + " won. See the map on the Dashboard.");
     else dot("up", "Your record: " + esc(name) + " at " + esc(hb) + " made " + stEur(c.net) + " over " + c.n + " trades.");
   }
   /* ---------------- Week on week: are you getting better? ---------------- */
@@ -22099,7 +22099,7 @@ var PROG = (function () {
     var S = STO.s, head = '<div class="sthint">' + (STO.busy ? 'Reading your open trades\u2026' : S ? 'Read ' + ctWhen(S.t) + ', price from the last 5-minute bar. Updates every 2 minutes while this tab is open.' : STO.err ? '<span class="dn">' + esc(STO.err) + '</span>' : '') + ' <button type="button" class="hmlink" id="stORef">Refresh</button></div>';
     if (!S) return head;
     if (!S.P.length) return head + '<div class="hmsm">No open trades right now.</div>';
-    head += '<div class="hmsm mu" style="margin-bottom:6px">The app writes down every stop and target move it sees while it is open (Trade or Stats tab). A move made while the app was closed shows up with the time it was next seen.</div>';
+    head += '<div class="hmsm mu" style="margin-bottom:6px">The app writes down every stop and target move it sees while it is open (Trade or Dashboard tab). A move made while the app was closed shows up with the time it was next seen.</div>';
     return head + '<div class="stopen">' + S.P.map(function (o) {
       var C = stOpenRules(o, T, S.P.length), bad = C.filter(function (c) { return c.s === "dn"; }).length, good = C.filter(function (c) { return c.s === "up"; }).length, nl = stNl(o.t0);
       var bar = ""; if (o.r != null) { var lo = Math.min(-1, o.mae), hi = Math.max(3, o.mfe), X = function (v) { return ((v - lo) / (hi - lo) * 100).toFixed(1) + "%"; };
