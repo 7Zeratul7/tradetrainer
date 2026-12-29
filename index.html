@@ -20396,7 +20396,10 @@ var PROG = (function () {
       if (w) setTimeout(go, w); else go();
     };
     var api = {
-      req: function (type, payload, cb) { var id = "m" + (++n), q = { id: id, type: type, payload: payload, cb: cb, tries: 0 }; wait[id] = q; send(q); },
+      /* soft: a cTrader error comes back to cb as { errorCode, description } instead of closing the connection */
+      req: function (type, payload, cb, soft) { var id = "m" + (++n), q = { id: id, type: type, payload: payload, cb: cb, tries: 0, soft: !!soft }; wait[id] = q; send(q); },
+      /* events cTrader pushes without a question, by payload type (2131: a new bid/ask, with the live bar when subscribed) */
+      on: {},
       close: function () { dead = true; clearInterval(hb); clearTimeout(to); try { ws.close(); } catch (e) {} }
     };
     var stop = function (msg, code) { if (dead) return; api.close(); fail(msg, code); };
@@ -20420,9 +20423,11 @@ var PROG = (function () {
           if (window.TT_CT_SAY) window.TT_CT_SAY("cTrader asks to slow down: trying again in " + d / 1000 + " seconds.");
           setTimeout(function () { if (!dead && wait[q.id]) { nextHist = 0; send(q); } }, d); return;
         }
+        if (q && q.soft) { delete wait[m.clientMsgId]; arm(); q.cb({ errorCode: p.errorCode || "ERROR", description: p.description || "" }); return; }
         stop("cTrader says: " + (p.description || p.errorCode || "an error without a text") + (p.errorCode && p.description ? " (" + p.errorCode + ")" : ""), code); return;
       }
       if (q) { delete wait[m.clientMsgId]; arm(); q.cb(p); }
+      else if (api.on[m.payloadType]) try { api.on[m.payloadType](p); } catch (e) {}
     };
     ws.onerror = function () { stop("Could not reach cTrader from this browser."); };
     ws.onclose = function () { stop("cTrader closed the connection before it was done."); };
@@ -20445,6 +20450,16 @@ var PROG = (function () {
     for (j = 0; j < names.length; j++) for (i = 0; i < up.length; i++) if (up[i].indexOf(names[j].toUpperCase()) === 0 && list[i].enabled !== false) return list[i];
     return null;
   }
+  /** live prices: subscribe to bid/ask of symbol ids; onTick(symbolId, { bid, ask, at }) on every change. cTrader sends only the side
+      that changed, so the last bid and ask are kept per symbol. Prices are in 1/100000 like the bars. done(err) once subscribed. */
+  function ctSpots(api, acct, ids, onTick, done) {
+    var Q = api.spotQ = api.spotQ || {};
+    api.on[2131] = function (p) { var s = +p.symbolId, q = Q[s] = Q[s] || {}; if (+p.bid > 0) q.bid = +p.bid / 1e5; if (+p.ask > 0) q.ask = +p.ask / 1e5;
+      var t = +p.timestamp || 0; q.at = t > 0 ? (t < 1e12 ? t * 1000 : t) : Date.now(); q.got = Date.now(); onTick(s, q, p); };
+    api.req(2127, { ctidTraderAccountId: acct, symbolId: ids, subscribeToSpotTimestamp: true }, function (r) { if (done) done(r && r.errorCode ? r.description || r.errorCode : null); }, true);
+  }
+  /** the price a position closes at: a buy sells at the bid, a sell buys back at the ask (what cTrader's pips and P&L use) */
+  function ctExitPx(q, d) { if (!q) return null; var v = d > 0 ? q.bid : q.ask; return v > 0 ? v : (q.bid > 0 ? q.bid : q.ask > 0 ? q.ask : null); }
   /** connect, pick the account and authorise it. ready(api, R) with R = { t, acct, live, login, broker, n, syms: {} }; done(err) on failure */
   function ctAccount(say, ready, done, retried) {
     var S = ctGet();
@@ -20971,7 +20986,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.hb = { side: hbSide, etf: hbEtf, etfCheck: hbEtfCheck, boardAt: trBoardAt }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, tgt: function (T) { return labTargets(T); }, slRecord: function (l, px) { return slRecord(l, px); }, sto: function () { return STO; }, openOne: function (p, b) { return stOpenOne(p, b); }, openRules: function (o, T) { return stOpenRules(o, T, 1); }, openHtml: function (T) { return stOpenHtml(T); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.hb = { side: hbSide, etf: hbEtf, etfCheck: hbEtfCheck, boardAt: trBoardAt }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, tgt: function (T) { return labTargets(T); }, slRecord: function (l, px) { return slRecord(l, px); }, sto: function () { return STO; }, openOne: function (p, b, q) { return stOpenOne(p, b, q); }, openRules: function (o, T) { return stOpenRules(o, T, 1); }, openHtml: function (T) { return stOpenHtml(T); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -22133,15 +22148,22 @@ var PROG = (function () {
             else if ((o.orderType === 4 || o.orderType === "STOP_LOSS_TAKE_PROFIT") && o.stopPrice > 0) first[id] = +o.stopPrice; });
           var mks = {}; var LgS = slGet(); pos.forEach(function (p) { var q0 = LgS[p.id]; p.sl = first[p.id] != null ? first[p.id] : q0 && q0.sl0 != null ? q0.sl0 : p.slNow; if (p.mk) mks[p.mk] = Math.min(mks[p.mk] || 1e12, p.t0); });
           var list = Object.keys(mks), k = 0, bars = {};
+          /* the bars from history stop at the last closed bar or lag behind: the live bid/ask goes on top, so the card shows what cTrader shows */
+          var live = {}, spots = function (cb) {
+            var ids = list.map(function (mk) { return (syms[mk] || {}).id; }).filter(Boolean), left = {}, fin = false, end2 = function () { if (fin) return; fin = true; clearTimeout(tm); cb(); }, tm;
+            if (!ids.length) return cb(); ids.forEach(function (i) { left[i] = 1; });
+            tm = setTimeout(end2, 2500);
+            ctSpots(api, A.acct, ids, function (sid, q) { if (q.bid > 0 && q.ask > 0) { live[byId[sid]] = { bid: q.bid, ask: q.ask, at: q.at }; delete left[sid]; if (!Object.keys(left).length) end2(); } }, function (err) { if (err) end2(); });
+          };
           var next = function () {
-            if (k >= list.length) { api.close(); var P = pos.map(function (p) { return stOpenOne(p, bars[p.mk] || []); }), px = {};
+            if (k >= list.length) return spots(function () { api.close(); var P = pos.map(function (p) { return stOpenOne(p, stLiveBars(bars[p.mk] || [], live[p.mk]), live[p.mk]); }), px = {};
               P.forEach(function (o) { if (o.r != null) px[o.id] = o.r; });
               var Lg = slRecord(pos.map(function (p) { return { id: p.id, mk: p.mk, d: p.d, e: p.e, t0: p.t0, slNow: p.slNow, tp: p.tp, sl0: p.sl }; }), px);
               /* a move the Trade tab saw without a price: fill in where price was then, from the bars */
               var fill = false; pos.forEach(function (p) { var q = Lg[p.id], b = bars[p.mk] || []; if (!q) return; q.mv.forEach(function (m) { if (m.r != null || !m.t || !b.length) return;
                 var bb = null; b.forEach(function (x) { if (x.t <= m.t) bb = x; }); var rr = bb ? slR(q, bb.c) : null; if (rr != null) { m.r = +rr.toFixed(2); fill = true; } }); });
               if (fill) try { localStorage.setItem(SLOG_KEY, JSON.stringify(Lg)); } catch (e) {}
-              return end(null, P); }
+              return end(null, P); });
             var mk = list[k++], sid = (syms[mk] || {}).id;
             bxBars(api, A.acct, sid, "5", mks[mk] - 86400 - 600, function () {}, function (err, got) { bars[mk] = err || !got ? [] : Object.keys(got).map(function (t) { return got[t]; }).sort(function (a, z) { return a.t - z.t; }); next(); });
           };
@@ -22150,7 +22172,6 @@ var PROG = (function () {
       });
     }, function (err) { end(err || "Could not read cTrader."); });
   }
-  /** one open position on its bars: R now, best R, stop in R (from the first stop) */
   /** the chart you entered each trade on, tapped on its open-trade card: { positionId: "5" | "15" | "60" | "240" }, synced (tt_ prefix).
       Without a tap the review guesses it from how far the stop is (rp.tf). */
   var TTF_KEY = "tt_ttf";
@@ -22167,9 +22188,18 @@ var PROG = (function () {
     if (b.length < 60 || t0 - (b[b.length - 1].t + sec) > 4 * 86400) return null;
     var c = hbClassify(b); return c ? hbSide(c) * d : null;
   }
-  function stOpenOne(p, b) {
-    var last = b.length ? b[b.length - 1] : null, px = last ? last.c : null, dist = p.sl != null ? Math.abs(p.e - p.sl) : 0;
-    var o = { id: p.id, mk: p.mk, sym: p.sym, d: p.d, e: p.e, sl: p.sl, slNow: p.slNow, tp: p.tp, t0: p.t0, px: px, pxAt: last ? last.t : null, cost: p.cost, cb: stCandles(b, p.t0) };
+  /** 5-minute bars with the live bid on top: the bar now forming gets the bid as its close (cTrader's charts are bid charts) */
+  function stLiveBars(b, q) {
+    if (!q || !(q.bid > 0) || !b.length) return b; var t = Math.floor((q.at || Date.now()) / 1000 / 300) * 300, last = b[b.length - 1], v = q.bid;
+    if (t < last.t) return b; b = b.slice();
+    if (t === last.t) b[b.length - 1] = { t: t, o: last.o, h: Math.max(last.h, v), l: Math.min(last.l, v), c: v };
+    else b.push({ t: t, o: last.c, h: Math.max(last.c, v), l: Math.min(last.c, v), c: v });
+    return b;
+  }
+  /** one open position on its bars: R now, best R, stop in R (from the first stop); q = live { bid, ask } when cTrader sent it */
+  function stOpenOne(p, b, q) {
+    var last = b.length ? b[b.length - 1] : null, lx = ctExitPx(q, p.d), px = lx != null ? lx : last ? last.c : null, dist = p.sl != null ? Math.abs(p.e - p.sl) : 0;
+    var o = { id: p.id, mk: p.mk, sym: p.sym, d: p.d, e: p.e, sl: p.sl, slNow: p.slNow, tp: p.tp, t0: p.t0, px: px, pxAt: lx != null ? Math.floor((q.at || Date.now()) / 1000) : last ? last.t : null, live: lx != null ? { bid: q.bid, ask: q.ask } : null, cost: p.cost, cb: stCandles(b, p.t0) };
     if (!(dist > 0) || (p.sl - p.e) * p.d > 0 || px == null) return o;
     var R = function (v) { return (v - p.e) * p.d / dist; }, mfe = R(px), mae = R(px);
     b.forEach(function (x) { if (x.t + 300 <= p.t0) return; mfe = Math.max(mfe, R(p.d > 0 ? x.h : x.l)); mae = Math.min(mae, R(p.d > 0 ? x.l : x.h)); });
@@ -22373,7 +22403,7 @@ var PROG = (function () {
   function bigNl(t, opt) { try { return new Date(t * 1000).toLocaleString("en-GB", Object.assign({ timeZone: "Europe/Amsterdam", hourCycle: "h23" }, opt)); } catch (e) { return new Date(t * 1000).toISOString().slice(5, 16).replace("T", " "); } }
   function bigOpen(id) {
     var o = STO.s && STO.s.P.filter(function (p) { return p.id === id; })[0]; if (!o || !o.mk) return;
-    bigClose(); BIG.o = o; BIG.bars = {}; BIG.err = ""; var TL = trGet().last; BIG.plan = stSwPlan(TL && TL.T ? TL.T : [], o.mk); BIG.ml = (function (q) { return q.mk ? labTgtText(q) : ""; })(labTargetFor(TL && TL.T ? TL.T : [], o.mk));
+    bigClose(); BIG.o = o; BIG.bars = {}; BIG.err = ""; BIG.q = null; BIG.lb = null; BIG.hAt = 0; var TL = trGet().last; BIG.plan = stSwPlan(TL && TL.T ? TL.T : [], o.mk); BIG.ml = (function (q) { return q.mk ? labTgtText(q) : ""; })(labTargetFor(TL && TL.T ? TL.T : [], o.mk));
     var el = document.createElement("div"); el.id = "bigCh"; el.className = "bigch";
     el.innerHTML = '<div class="bigh"><b class="' + (o.d > 0 ? "up" : "dn") + '">' + (o.d > 0 ? "Buy" : "Sell") + '</b> <b>' + esc(COSTS.name(o.mk)) + '</b> <span id="bigNow" class="mu"></span>' +
       '<span class="bigtf">' + BX_TFS.map(function (t) { return '<button type="button" data-tf="' + t + '"' + (t === BIG.tf ? ' class="on"' : '') + '>' + BX_TFN[t] + '</button>'; }).join("") + '</span>' +
@@ -22384,16 +22414,37 @@ var PROG = (function () {
     $("bigRf").onclick = function () { if (!BIG.o) return; var b = $("bigRf"); b.disabled = true; b.textContent = "\u21bb Refreshing\u2026"; BIG.bars = {};
       var left = 2, fin = function () { if (--left > 0) return; var q = $("bigRf"); if (q) { q.disabled = false; q.textContent = "\u21bb Refresh"; } bigNow(); };
       BIG.after = fin; bigLoad(true); if (typeof stOpenRead === "function") stOpenRead(true, function () { BIG.lvAt = Date.now(); stOpenPaint(); fin(); }); else fin(); };
-    el.querySelectorAll("[data-tf]").forEach(function (b) { b.onclick = function () { if (BIG.tf === b.dataset.tf) return; BIG.tf = b.dataset.tf; el.querySelectorAll("[data-tf]").forEach(function (x) { x.classList.toggle("on", x === b); }); BIG.bars = {}; bigMake(); bigLoad(true); }; });
+    el.querySelectorAll("[data-tf]").forEach(function (b) { b.onclick = function () { if (BIG.tf === b.dataset.tf) return; BIG.tf = b.dataset.tf; el.querySelectorAll("[data-tf]").forEach(function (x) { x.classList.toggle("on", x === b); }); BIG.bars = {}; BIG.lb = null; bigDrop(); bigMake(); bigLoad(true); }; });
     document.addEventListener("keydown", bigKey);
     bigLib(function (err) { if (err) return bigSay(err); if (!BIG.o) return; bigMake(); bigLoad(true);
-      BIG.timer = setInterval(function () { if (!$("bigCh")) return bigClose(); bigLoad(false); }, 5000); });
+      /* the live price comes in ticks; the bars from history are read every 5 seconds only while no tick came, otherwise once a minute */
+      BIG.timer = setInterval(function () { if (!$("bigCh")) return bigClose(); var q = BIG.q, liveOk = q && Date.now() - q.got < 30000;
+        if (!liveOk || Date.now() - BIG.hAt > 60000) bigLoad(false); else bigNow(); }, 5000); });
+  }
+  function bigDrop() { if (BIG.api) try { BIG.api.close(); } catch (e) {} BIG.api = null; BIG.A = null; BIG.sub = 0; BIG.q = null; }
+  /** live bar from cTrader (spot event with the subscribed trendbar) and the bid on top of it: the bar now forming */
+  function bigSpot(sid, q, p) {
+    if (!BIG.o || !BIG.ser) return; BIG.q = q; var P = BX_TF[BIG.tf], sec = P[1], PN = { M5: 5, M15: 7, H1: 9, H4: 10, D1: 12 };
+    (p.trendbar || []).forEach(function (x) { var per = x.period == null ? null : PN[x.period] || +x.period, lo = +x.low, t = +x.utcTimestampInMinutes * 60;
+      if ((per != null && per !== P[0]) || !(lo > 0) || !(t > 0)) return;
+      BIG.lb = { time: t, open: (lo + +(x.deltaOpen || 0)) / 1e5, high: (lo + +(x.deltaHigh || 0)) / 1e5, low: lo / 1e5, close: (lo + +(x.deltaClose || 0)) / 1e5 }; });
+    bigTick(); bigNow();
+  }
+  /** put the live bar and bid onto the chart: the bar the tick falls in is updated, or a new one starts */
+  function bigTick() {
+    var q = BIG.q, k = Object.keys(BIG.bars).map(Number); if (!q || !(q.bid > 0) || !k.length || !BIG.ser) return;
+    var sec = BX_TF[BIG.tf][1], lt = Math.max.apply(null, k), last = BIG.bars[lt], t = Math.floor(q.at / 1000), v = q.bid, b;
+    if (BIG.lb && BIG.lb.time >= lt - sec) { var h = BIG.bars[BIG.lb.time]; b = { time: BIG.lb.time, open: h ? h.open : BIG.lb.open, high: Math.max(BIG.lb.high, h ? h.high : -1e18), low: Math.min(BIG.lb.low, h ? h.low : 1e18), close: BIG.lb.close }; BIG.bars[b.time] = b; lt = Math.max(lt, b.time); last = BIG.bars[lt]; }
+    if (t < lt) t = lt;
+    var n = Math.floor((t - lt) / sec), bt = lt + n * sec;
+    b = n === 0 ? { time: lt, open: last.open, high: Math.max(last.high, v), low: Math.min(last.low, v), close: v } : { time: bt, open: last.close, high: Math.max(last.close, v), low: Math.min(last.close, v), close: v };
+    BIG.bars[bt] = b; try { BIG.ser.update({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }); } catch (e) {}
   }
   function bigKey(e) { if (e.key === "Escape") bigClose(); }
   function bigSay(t) { var s = $("bigSt"); if (s) { s.textContent = t || ""; s.style.display = t ? "" : "none"; } }
   function bigClose() {
     clearInterval(BIG.timer); BIG.timer = null; document.removeEventListener("keydown", bigKey);
-    if (BIG.api) try { BIG.api.close(); } catch (e) {} BIG.api = null; BIG.A = null;
+    bigDrop();
     if (BIG.chart) try { BIG.chart.remove(); } catch (e) {} BIG.chart = null; BIG.ser = null; BIG.mk = null; BIG.lines = []; BIG.o = null;
     var el = $("bigCh"); if (el) el.remove(); document.body.classList.remove("bigon");
   }
@@ -22431,10 +22482,12 @@ var PROG = (function () {
   }
   function bigNow() {
     var o = BIG.o, k = Object.keys(BIG.bars), el = $("bigNow"); if (!o || !k.length || !el) return;
-    var last = BIG.bars[Math.max.apply(null, k)], r = o.dist > 0 ? (last.close - o.e) * o.d / o.dist : null, hms = function (ms) { return bigNl(ms / 1000, { hour: "2-digit", minute: "2-digit", second: "2-digit" }); };
-    el.innerHTML = (+last.close).toFixed(Math.max(lcostCh(o.mk).dec || 2, 0)) + (r != null ? ' \u00b7 <b class="' + (r >= 0 ? "up" : "dn") + '">' + (r >= 0 ? "+" : "\u2212") + Math.abs(r).toFixed(2) + 'R</b>' : '');
+    var last = BIG.bars[Math.max.apply(null, k)], q = BIG.q && Date.now() - BIG.q.got < 60000 ? BIG.q : null, lx = ctExitPx(q, o.d), px = lx != null ? lx : last.close,
+      r = o.dist > 0 ? (px - o.e) * o.d / o.dist : null, hms = function (ms) { return bigNl(ms / 1000, { hour: "2-digit", minute: "2-digit", second: "2-digit" }); };
+    var dg = Math.max(lcostCh(o.mk).dec || 2, 0);
+    el.innerHTML = (+px).toFixed(dg) + (lx != null ? ' <span class="hmsm">' + (o.d > 0 ? 'bid' : 'ask') + '</span>' : '') + (r != null ? ' \u00b7 <b class="' + (r >= 0 ? "up" : "dn") + '">' + (r >= 0 ? "+" : "\u2212") + Math.abs(r).toFixed(2) + 'R</b>' : '');
     var up = $("bigUp"), lv = STO.s ? STO.s.t : null;
-    if (up) up.innerHTML = '<b>Prices updated ' + hms(BIG.pxAt || Date.now()) + '</b> (every 5 seconds)' + (lv ? ' \u00b7 stop and target read ' + hms(lv) + ' (every 2 minutes)' : '') + ' \u00b7 Dutch time';
+    if (up) up.innerHTML = (q ? '<b>Live price ' + hms(q.got) + '</b> (bid ' + (+q.bid).toFixed(dg) + ' / ask ' + (+q.ask).toFixed(dg) + ', R from the ' + (o.d > 0 ? 'bid' : 'ask') + ' like cTrader)' : '<b>Prices updated ' + hms(BIG.pxAt || Date.now()) + '</b> (every 5 seconds)') + (lv ? ' \u00b7 stop and target read ' + hms(lv) + ' (every 2 minutes)' : '') + ' \u00b7 Dutch time';
   }
   function bigLoad(full) {
     var o = BIG.o; if (!o || BIG.busy || !BIG.ser) return;
@@ -22444,7 +22497,7 @@ var PROG = (function () {
       BIG.busy = true;
       bigFetch(BIG.api, BIG.A.acct, sid, tf, from, function (err, got) { BIG.busy = false;
         if (tf !== BIG.tf || !BIG.ser) return;
-        if (err) { BIG.err = String(err); try { BIG.api.close(); } catch (e) {} BIG.api = null; if (BIG.after) { var f0 = BIG.after; BIG.after = null; f0(); } return bigSay("cTrader: " + err); }
+        if (err) { BIG.err = String(err); bigDrop(); if (BIG.after) { var f0 = BIG.after; BIG.after = null; f0(); } return bigSay("cTrader: " + err); }
         var first = !Object.keys(BIG.bars).length; Object.keys(got).forEach(function (t) { BIG.bars[t] = got[t]; });
         var all = Object.keys(BIG.bars).map(function (t) { return BIG.bars[t]; }).sort(function (a, z) { return a.time - z.time; });
         if (!all.length) return bigSay("No bars from cTrader for this market.");
@@ -22452,11 +22505,14 @@ var PROG = (function () {
         if (full || first) { BIG.ser.setData(all); bigLines(); var n = all.length, i0 = Math.max(0, all.findIndex(function (b) { return b.time >= o.t0; }) - 60);
           BIG.chart.timeScale().setVisibleLogicalRange({ from: Math.min(i0, n - 40), to: n + 6 }); }
         else Object.keys(got).sort().forEach(function (t) { try { BIG.ser.update(got[t]); } catch (e) {} });
-        BIG.pxAt = Date.now(); bigSay(""); bigNow(); if (BIG.after) { var f = BIG.after; BIG.after = null; f(); } });
+        BIG.pxAt = BIG.hAt = Date.now(); bigTick(); bigSay("");
+        if (!BIG.sub && BIG.api) { BIG.sub = 1; var api = BIG.api, acct = BIG.A.acct, per = BX_TF[tf][0];
+          ctSpots(api, acct, [sid], function (s, q, p) { if (s === sid && api === BIG.api) bigSpot(s, q, p); }, function (e2) {
+            if (!e2 && api === BIG.api) api.req(2135, { ctidTraderAccountId: acct, period: per, symbolId: sid }, function () {}, true); }); } bigNow(); if (BIG.after) { var f = BIG.after; BIG.after = null; f(); } });
     };
     if (BIG.api) return go();
     BIG.busy = true;
-    ctAccount(function () {}, function (api, A) { BIG.busy = false; if (!BIG.o) { try { api.close(); } catch (e) {} return; } BIG.api = api; BIG.A = A; go(); }, function (err) { BIG.busy = false; BIG.api = null; bigSay(err || "Could not reach cTrader."); });
+    ctAccount(function () {}, function (api, A) { BIG.busy = false; if (!BIG.o) { try { api.close(); } catch (e) {} return; } BIG.api = api; BIG.A = A; go(); }, function (err) { BIG.busy = false; BIG.api = null; BIG.sub = 0; BIG.q = null; bigSay(err || "Could not reach cTrader."); });
   }
   /** day labels across market closes: a day with only a few bars (a holiday, a weekend open) shares its label with the
       next full day, e.g. "25\u201328 Dec", so the axis never names the closed day for the next trading day */
