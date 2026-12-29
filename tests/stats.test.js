@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.32.0', W + ': version 4.14.0');
+    ok(await pg.textContent('#verTag') === 'v4.33.0', W + ': version 4.14.0');
     ok(/Open the dashboard/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();
@@ -58,14 +58,22 @@ const srv = http.createServer((q, r) => {
     ok(fo.wk === '2026-12-28' && fo.spec && fo.spec.k && fo.again, W + ': weekly focus picked once for the week and kept (' + JSON.stringify(fo) + ')');
     { const tg = await pg.evaluate((T) => { const M = TT.st.tgt(T.map(x => ({ ...x }))); return Object.keys(M).map(m => [m, M[m].n, M[m].src]); }, T);
       ok(tg.length >= 3 && tg.every(q => ['market', 'own', 'all'].includes(q[2])) && tg.filter(q => q[1] < 15).every(q => q[2] === 'all'), W + ': every market gets one target verdict, under 15 trades it uses the overall plan (' + JSON.stringify(tg) + ')'); }
+    { const cr = await pg.evaluate((T) => { const C = T.map(x => ({ ...x })), t0 = T[T.length - 1].t1 + 3600, bars = []; for (let i = 0; i < 400; i++) { const t = t0 - 300 * 300 + i * 300, c = 1 + Math.sin(i / 9) * 0.01; bars.push({ t, o: c, h: c + 0.002, l: c - 0.002, c }); }
+        const o = TT.st.openOne({ id: 'z1', mk: 'XAUUSD', sym: 1, d: 1, e: 1, sl: 0.99, slNow: 0.99, tp: null, t0 }, bars); return TT.st.openRules(o, C).map(c => c.t + ' ' + c.d).join(' | '); }, T);
+      ok(/Gold: /.test(cr), W + ': an open gold trade names the gold line of "Target per market" (' + cr.slice(0, 200) + ')'); }
     { const fl = await pg.evaluate((T) => { const C = T.map(x => ({ ...x })); TT.st.streaks(C); const sc = TT.st.score(C, '2026-11-30', { k: 'flip' }); return { n: sc.n, L: sc.L.length, bad: sc.L.filter(q => !q.v).map(q => q.x._prev && q.x._prev.mk) }; }, T);
       ok(fl.n > 0 && fl.L === fl.n && fl.bad.length > 0 && fl.bad.every(m => m === 'EURUSD'), W + ': focus score lists each trade of the week, broken flips with the losing trade before (' + JSON.stringify(fl) + ')'); }
     await pg.click('nav [data-view="mystats"]');
     ok(await pg.isVisible('#view-mystats') && /Dashboard/.test(await pg.textContent('#myStatsBody')), W + ': Stats tab in the top bar opens the stats page');
     await pg.waitForSelector('#stCoach h4', { timeout: 5000 }).catch(() => {});
     const txt = (await pg.textContent('#myStatsBody')).replace(/\s+/g, ' ');
-    { const rb = (await pg.textContent('#stOut .strules')).replace(/\s+/g, ' '); const n = await pg.evaluate(([T]) => TT.st.lab(T.map(x => ({ ...x }))).filter(r => r.on && !(r.sp.k === 'tp' || /^sw/.test(r.sp.k))).length, [T]);
-      ok(/Rules to follow now/.test(rb) && (await pg.$$eval('#stOut .strules ol li', e => e.length)) === n && n > 0, W + ': "Rules to follow now" lists exactly the active rules (' + n + '): ' + rb.slice(0, 160)); }
+    ok(await pg.$('#stOut .strules') === null && await pg.$('#stOut .sttotrade [data-totrade="hmRules"]') !== null, W + ': Dashboard links to the rules on the Trade tab instead of copying them');
+    await pg.click('nav [data-view="home"]');
+    { const rb = (await pg.textContent('#hmRules .strules')).replace(/\s+/g, ' '); const n = await pg.evaluate(([T]) => TT.st.lab(T.map(x => ({ ...x }))).filter(r => r.on && !(r.sp.k === 'tp' || /^sw/.test(r.sp.k))).length, [T]);
+      ok(/Rules to follow now/.test(rb) && (await pg.$$eval('#hmRules .strules ol li', e => e.length)) === n && n > 0, W + ': Trade tab: "Rules to follow now" lists exactly the active rules (' + n + '): ' + rb.slice(0, 160)); }
+    { const jb = await pg.$$eval('.hmjump button', b => b.map(x => x.textContent.trim())); const vis = await pg.isVisible('.hmjump');
+      ok(jb.join(',') === 'Open trades,Board,Order,Rules' && vis === (W < 900), W + ': jump bar (phone/iPad only): ' + jb.join(',')); }
+    await pg.click('nav [data-view="mystats"]');
     ok(/Claude's notes/.test(txt) && /Test headline from Claude/.test(txt) && /Focus now: Gold in the morning/.test(txt), W + ': Claude\'s notes loaded from coach.json');
     ok(/trades closed since these notes/.test(txt), W + ': says how many trades are newer than the notes');
     ok(await pg.$$eval('#stOut .sttile', e => e.length) === 6 && await pg.$('#stOut svg.stcurve') && await pg.$$eval('#stOut .stday', e => e.length) > 5 && await pg.$$eval('#stOut .sttri', e => e.length) === 4 && await pg.$$eval('#stOut .stpkr', e => e.length) === 15, W + ': tiles, money line and day bars drawn');
