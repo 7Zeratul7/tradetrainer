@@ -779,6 +779,7 @@
   .bigch{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column}body.bigon{overflow:hidden}
   .bigh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--line);font-size:14px}
   .bigtf{display:flex;gap:4px;margin-left:auto}.bigtf button{background:var(--bg2);border:1px solid var(--line);color:var(--paper);border-radius:6px;padding:4px 9px;font-size:12.5px;cursor:pointer}.bigtf button.on{background:var(--amber);color:#111;border-color:var(--amber)}
+  .bigrf{background:var(--bg2);border:1px solid var(--line);color:var(--paper);border-radius:6px;padding:4px 9px;font-size:12.5px;cursor:pointer}.bigrf:disabled{opacity:.6}.bigup{padding:4px 12px 0}
   .bigx{background:none;border:0;color:var(--paper);font-size:20px;cursor:pointer;padding:2px 6px}.bigc{flex:1;min-height:0;position:relative}#bigSt,#bigNote{padding:6px 12px}#bigNote:empty{display:none}.stoch svg{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px}
   .stoh{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:14px}.stoh .mu{font-size:12px}.stosc{margin-left:auto;font-size:12px;font-weight:700}
   .stonums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 6px}.stonums span{display:block;font:700 9.5px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.stonums b{font-size:16px}
@@ -1233,7 +1234,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.29.0", build: "2026-12-29", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.29.1", build: "2026-12-29", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -22166,9 +22167,13 @@ var PROG = (function () {
     var el = document.createElement("div"); el.id = "bigCh"; el.className = "bigch";
     el.innerHTML = '<div class="bigh"><b class="' + (o.d > 0 ? "up" : "dn") + '">' + (o.d > 0 ? "Buy" : "Sell") + '</b> <b>' + esc(COSTS.name(o.mk)) + '</b> <span id="bigNow" class="mu"></span>' +
       '<span class="bigtf">' + BX_TFS.map(function (t) { return '<button type="button" data-tf="' + t + '"' + (t === BIG.tf ? ' class="on"' : '') + '>' + BX_TFN[t] + '</button>'; }).join("") + '</span>' +
-      '<button type="button" class="bigx" id="bigX" aria-label="Close">\u2715</button></div><div id="bigSt" class="hmsm mu">Loading the chart\u2026</div><div id="bigNote" class="hmsm"></div><div id="bigChart" class="bigc"></div>';
+      '<button type="button" class="bigrf" id="bigRf" title="Read prices, stop and target again now">\u21bb Refresh</button><button type="button" class="bigx" id="bigX" aria-label="Close">\u2715</button></div>' +
+      '<div class="bigup hmsm mu" id="bigUp"></div><div id="bigSt" class="hmsm mu">Loading the chart\u2026</div><div id="bigNote" class="hmsm"></div><div id="bigChart" class="bigc"></div>';
     document.body.appendChild(el); document.body.classList.add("bigon");
     $("bigX").onclick = bigClose;
+    $("bigRf").onclick = function () { if (!BIG.o) return; var b = $("bigRf"); b.disabled = true; b.textContent = "\u21bb Refreshing\u2026"; BIG.bars = {};
+      var left = 2, fin = function () { if (--left > 0) return; var q = $("bigRf"); if (q) { q.disabled = false; q.textContent = "\u21bb Refresh"; } bigNow(); };
+      BIG.after = fin; bigLoad(true); if (typeof stOpenRead === "function") stOpenRead(true, function () { BIG.lvAt = Date.now(); stOpenPaint(); fin(); }); else fin(); };
     el.querySelectorAll("[data-tf]").forEach(function (b) { b.onclick = function () { if (BIG.tf === b.dataset.tf) return; BIG.tf = b.dataset.tf; el.querySelectorAll("[data-tf]").forEach(function (x) { x.classList.toggle("on", x === b); }); BIG.bars = {}; bigMake(); bigLoad(true); }; });
     document.addEventListener("keydown", bigKey);
     bigLib(function (err) { if (err) return bigSay(err); if (!BIG.o) return; bigMake(); bigLoad(true);
@@ -22216,8 +22221,10 @@ var PROG = (function () {
   }
   function bigNow() {
     var o = BIG.o, k = Object.keys(BIG.bars), el = $("bigNow"); if (!o || !k.length || !el) return;
-    var last = BIG.bars[Math.max.apply(null, k)], r = o.dist > 0 ? (last.close - o.e) * o.d / o.dist : null;
-    el.innerHTML = (+last.close).toFixed(Math.max(lcostCh(o.mk).dec || 2, 0)) + (r != null ? ' \u00b7 <b class="' + (r >= 0 ? "up" : "dn") + '">' + (r >= 0 ? "+" : "\u2212") + Math.abs(r).toFixed(2) + 'R</b>' : '') + ' \u00b7 live, ' + bigNl(Date.now() / 1000, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    var last = BIG.bars[Math.max.apply(null, k)], r = o.dist > 0 ? (last.close - o.e) * o.d / o.dist : null, hms = function (ms) { return bigNl(ms / 1000, { hour: "2-digit", minute: "2-digit", second: "2-digit" }); };
+    el.innerHTML = (+last.close).toFixed(Math.max(lcostCh(o.mk).dec || 2, 0)) + (r != null ? ' \u00b7 <b class="' + (r >= 0 ? "up" : "dn") + '">' + (r >= 0 ? "+" : "\u2212") + Math.abs(r).toFixed(2) + 'R</b>' : '');
+    var up = $("bigUp"), lv = STO.s ? STO.s.t : null;
+    if (up) up.innerHTML = '<b>Prices updated ' + hms(BIG.pxAt || Date.now()) + '</b> (every 5 seconds)' + (lv ? ' \u00b7 stop and target read ' + hms(lv) + ' (every 2 minutes)' : '') + ' \u00b7 Dutch time';
   }
   function bigLoad(full) {
     var o = BIG.o; if (!o || BIG.busy || !BIG.ser) return;
@@ -22227,7 +22234,7 @@ var PROG = (function () {
       BIG.busy = true;
       bigFetch(BIG.api, BIG.A.acct, sid, tf, from, function (err, got) { BIG.busy = false;
         if (tf !== BIG.tf || !BIG.ser) return;
-        if (err) { BIG.err = String(err); try { BIG.api.close(); } catch (e) {} BIG.api = null; return bigSay("cTrader: " + err); }
+        if (err) { BIG.err = String(err); try { BIG.api.close(); } catch (e) {} BIG.api = null; if (BIG.after) { var f0 = BIG.after; BIG.after = null; f0(); } return bigSay("cTrader: " + err); }
         var first = !Object.keys(BIG.bars).length; Object.keys(got).forEach(function (t) { BIG.bars[t] = got[t]; });
         var all = Object.keys(BIG.bars).map(function (t) { return BIG.bars[t]; }).sort(function (a, z) { return a.time - z.time; });
         if (!all.length) return bigSay("No bars from cTrader for this market.");
@@ -22235,7 +22242,7 @@ var PROG = (function () {
         if (full || first) { BIG.ser.setData(all); bigLines(); var n = all.length, i0 = Math.max(0, all.findIndex(function (b) { return b.time >= o.t0; }) - 60);
           BIG.chart.timeScale().setVisibleLogicalRange({ from: Math.min(i0, n - 40), to: n + 6 }); }
         else Object.keys(got).sort().forEach(function (t) { try { BIG.ser.update(got[t]); } catch (e) {} });
-        bigSay(""); bigNow(); });
+        BIG.pxAt = Date.now(); bigSay(""); bigNow(); if (BIG.after) { var f = BIG.after; BIG.after = null; f(); } });
     };
     if (BIG.api) return go();
     BIG.busy = true;
@@ -22246,7 +22253,7 @@ var PROG = (function () {
   function bigDays(all) {
     var per = Math.max(3, Math.round(6 * 3600 / BX_TF[BIG.tf][1])), D = [], lab = {};
     if (BIG.tf === "1440" || BIG.tf === "240") { BIG.dayLab = lab; return; }
-    all.forEach(function (b) { var k = Math.floor(b.time / 86400); if (!D.length || D[D.length - 1].k !== k) D.push({ k: k, t: b.time, n: 0 }); D[D.length - 1].n++; });
+    all.forEach(function (b) { var k = bigNl(b.time, { year: "numeric", month: "2-digit", day: "2-digit" }); if (!D.length || D[D.length - 1].k !== k) D.push({ k: k, t: b.time, n: 0 }); D[D.length - 1].n++; });
     var fmt = function (t, o) { return bigNl(t, o); };
     for (var i = 0; i < D.length; i++) { if (D[i].n >= per) continue; var j = i; while (j + 1 < D.length && D[j].n < per) j++;
       if (j === i) continue; var a = D[i].t, z = D[j].t, ma = fmt(a, { month: "short" }), mz = fmt(z, { month: "short" });
