@@ -53,7 +53,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.29.3', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.30.0', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -78,6 +78,9 @@ const mock = (T0) => {
     const vr = await pg.evaluate(() => { const T = Array.from({ length: 20 }, (_, i) => ({ id: 'V' + i, mk: 'EURUSD', d: 1, t0: 1.79e9 + i * 86400, t1: 1.79e9 + i * 86400 + 3600, net: 1, rp: { taken: 0, mfe: 0.5, by: 'stop', ex: { tp2: 0.3, tp3: 0.5, ch: 0.2 } } }));
       const R = TT.st.lab(T).filter(r => ['tp:2', 'tp:3', 'ch'].includes(r.id)); return R.map(r => r.id + ':' + r.s + (r.vs ? '>' + r.vs.id : '')); });
     ok(JSON.stringify(vr) === JSON.stringify(['tp:3:up', 'tp:2:alt>tp:3', 'ch:alt>tp:3']), W + ': rule lab: of several proven exit plans only the best is active, the others are variants of it ' + JSON.stringify(vr));
+    const tie = await pg.evaluate(() => { const T = Array.from({ length: 30 }, (_, i) => ({ id: 'W' + i, mk: 'EURUSD', d: 1, t0: 1.79e9 + i * 86400, t1: 1.79e9 + i * 86400 + 3600, net: 1, rp: { taken: 0, mfe: 0.5, by: 'stop', ex: { tp2: 0.3, sw1: i < 20 ? 0.5 : null, sw13: i < 20 ? 0.5 : -0.05 } } }));
+      return TT.st.lab(T).filter(r => ['sw:m1', 'sw13'].includes(r.id)).map(r => r.id + ':' + r.s + ':' + r.dR.toFixed(1)); });
+    ok(tie[0] === 'sw13:up:9.5' && tie[1] === 'sw:m1:alt:10.0', W + ': rule lab: a plan with a target on every trade wins a near tie with one that covers only some trades ' + JSON.stringify(tie));
     const late = await pg.evaluate(() => TT.tr.positions(
       [{ positionId: 300, symbolId: 1, executionTimestamp: 1e12, executionPrice: 2000, tradeSide: 1, dealStatus: 2, filledVolume: 100 },
        { positionId: 300, symbolId: 1, executionTimestamp: 1e12 + 6e5, executionPrice: 1980, tradeSide: 2, dealStatus: 2, filledVolume: 100, closePositionDetail: { entryPrice: 2000, grossProfit: -2000, swap: 0, commission: 0, closedVolume: 100, moneyDigits: 2 } }],
@@ -149,7 +152,7 @@ const mock = (T0) => {
     const op = (await pg.textContent('#stOpen')).replace(/\s+/g, ' ');
     ok(/Buy EURUSD/.test(op) && /Now\s*[+−]0\.\d\dR/.test(op) && /Stop\s*\+0\.00R/.test(op), W + ': open trade shows R now, best and the stop in R from the first stop (' + op.slice(0, 160) + ')');
     const ch = await pg.evaluate(() => { const g = document.querySelector('#stOpen .stoch svg'); return g ? [g.querySelectorAll('rect').length, [...g.querySelectorAll('text')].map(t => t.textContent).join('|')] : null; });
-    ok(ch && ch[0] >= 3 && /Entry 1\.09710/.test(ch[1]) && /SL 1\.09710/.test(ch[1]) && /First SL 1\.09510/.test(ch[1]) && /TP 1\.10310/.test(ch[1]), W + ': open trade has a candle chart with entry, first stop, stop now and target ' + JSON.stringify(ch));
+    ok(ch && ch[0] >= 3 && /Entry 1\.09710/.test(ch[1]) && /SL \+0\.0R 1\.09710/.test(ch[1]) && /First SL 1\.09510/.test(ch[1]) && /TP \+3\.0R 1\.10310/.test(ch[1]), W + ': open trade has a candle chart with entry, first stop, stop now and target ' + JSON.stringify(ch));
     const none = await pg.evaluate(() => { const b = []; const t0 = 1.79e9; for (let i = 0; i < 400; i++) b.push({ t: t0 + i * 300, o: 2000, h: 2000.5, l: 1999.5, c: 2000 });
       const o = TT.st.openOne({ id: '9', mk: 'XAUUSD', d: -1, e: 2000, sl: 2030, slNow: 2030, tp: null, t0: t0 + 300 * 300, cost: 0 }, b); return [o.swPx, o.dist]; });
     ok(none[0] == null && none[1] === 30, W + ': a sell with a wide stop and no low +0.5R below in the day before has no swing target ' + JSON.stringify(none));
@@ -161,7 +164,7 @@ const mock = (T0) => {
     await pg.click('#stOpen .stobig');
     await pg.waitForFunction(() => { const B = TT.big.S(); return document.querySelector('#bigCh canvas') && Object.keys(B.bars).length > 10 && B.lines.length >= 5; }, null, { timeout: 30000 });
     const bg = await pg.evaluate(() => { const B = TT.big.S(); return [Object.keys(B.bars).length, B.lines.map(l => l.options().title).join(','), document.getElementById('bigUp').textContent]; });
-    ok(/Entry/.test(bg[1]) && /First SL/.test(bg[1]) && /SL/.test(bg[1]) && /TP/.test(bg[1]) && /\+1R/.test(bg[1]) && /Prices updated \d\d:\d\d:\d\d/.test(bg[2]), W + ': big chart opens full screen with candles from cTrader, entry, stops, target and R lines, and when the prices were last updated ' + JSON.stringify(bg));
+    ok(/Entry/.test(bg[1]) && /First SL/.test(bg[1]) && /SL/.test(bg[1]) && /TP \+3\.0R/.test(bg[1]) && /SL \+0\.0R/.test(bg[1]) && /\+1R/.test(bg[1]) && /Prices updated \d\d:\d\d:\d\d/.test(bg[2]), W + ': big chart opens full screen with candles from cTrader, entry, stops, target and R lines, and when the prices were last updated ' + JSON.stringify(bg));
     { const r0 = await pg.evaluate(() => window.__req[2137] || 0); await pg.click('#bigRf');
       await pg.waitForFunction(() => { const b = document.getElementById('bigRf'); return b && !b.disabled && /Refresh$/.test(b.textContent); }, null, { timeout: 30000 });
       const rf = await pg.evaluate((r0) => [(window.__req[2137] || 0) > r0, Object.keys(TT.big.S().bars).length > 10, /stop and target read \d\d:\d\d:\d\d/.test(document.getElementById('bigUp').textContent)], r0);
@@ -177,7 +180,7 @@ const mock = (T0) => {
     await pg.waitForFunction(() => /stop \+0\.0R → \+0\.5R/.test(document.getElementById('stOpen').textContent), null, { timeout: 30000 });
     const lg = await pg.evaluate(() => JSON.parse(localStorage.tt_slog)['300']);
     ok(lg && lg.mv.length === 2 && lg.mv[1].t > 0 && lg.mv[1].to === 1.0981 && lg.mv[1].r != null && lg.sl0 === 1.0951, W + ': a new stop move is logged with its time, the new level and price in R then (' + JSON.stringify(lg && lg.mv[1]) + ')');
-    ok(/No active rules yet/.test(op) && !/Lock \+1R now/.test(op) && /No fixed target has proven itself/.test(op) && /rules kept/.test(op), W + ': open trade: with two trades no rule is proven yet, so none is checked (no lock, no fixed target)');
+    ok(/No active rules yet/.test(op) && !/Lock \+1R now/.test(op) && /No target plan has proven itself/.test(op) && /rules kept/.test(op), W + ': open trade: with two trades no rule is proven yet, so none is checked (no lock, no fixed target)');
     ok(await pg.evaluate(() => { const x = JSON.parse(localStorage.tt_tr).last.T.find(x => x.id === '100'); return x && x.mv && x.mv[0].kind === 'stop to entry+ before +1R' && x.mv[0].toR === 0; }), W + ': the review joins the logged moves to the closed trade');
     ok(/stop to entry\+ before \+1R/.test(await pg.textContent('#stOut')), W + ': Stats shows how the moves worked out');
     { const so = (await pg.textContent('#stOut')).replace(/\s+/g, ' '); ok(/Best plan/i.test(so) && /What price did/i.test(so) && /(Reached|never got past) [+−]\d/.test(so) && /(Your exit|Just hold|Target \+|Swing target)/.test(so), W + ': What the chart offered names the best plan per trade and what price did'); }
