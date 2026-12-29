@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.31.1', W + ': version 4.14.0');
+    ok(await pg.textContent('#verTag') === 'v4.32.0', W + ': version 4.14.0');
     ok(/Open the dashboard/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();
@@ -56,12 +56,16 @@ const srv = http.createServer((q, r) => {
     ok(sl[0] === 20 && sl[1] === -100, W + ': best-slot map cells ' + JSON.stringify(sl));
     const fo = await pg.evaluate(([T, now]) => { localStorage.removeItem('tt_st'); const C = T.map(x => ({ ...x })); const G = TT.st.focus(C, now * 1000); const f = G.F[G.wk]; const sc = TT.st.score(C, G.wk, f.spec); return { wk: G.wk, spec: f.spec, n: sc.n, again: JSON.stringify(TT.st.focus(C.slice(0, 5), now * 1000).F[G.wk].spec) === JSON.stringify(f.spec) }; }, [T, now]);
     ok(fo.wk === '2026-12-28' && fo.spec && fo.spec.k && fo.again, W + ': weekly focus picked once for the week and kept (' + JSON.stringify(fo) + ')');
+    { const tg = await pg.evaluate((T) => { const M = TT.st.tgt(T.map(x => ({ ...x }))); return Object.keys(M).map(m => [m, M[m].n, M[m].src]); }, T);
+      ok(tg.length >= 3 && tg.every(q => ['market', 'own', 'all'].includes(q[2])) && tg.filter(q => q[1] < 15).every(q => q[2] === 'all'), W + ': every market gets one target verdict, under 15 trades it uses the overall plan (' + JSON.stringify(tg) + ')'); }
+    { const fl = await pg.evaluate((T) => { const C = T.map(x => ({ ...x })); TT.st.streaks(C); const sc = TT.st.score(C, '2026-11-30', { k: 'flip' }); return { n: sc.n, L: sc.L.length, bad: sc.L.filter(q => !q.v).map(q => q.x._prev && q.x._prev.mk) }; }, T);
+      ok(fl.n > 0 && fl.L === fl.n && fl.bad.length > 0 && fl.bad.every(m => m === 'EURUSD'), W + ': focus score lists each trade of the week, broken flips with the losing trade before (' + JSON.stringify(fl) + ')'); }
     await pg.click('nav [data-view="mystats"]');
     ok(await pg.isVisible('#view-mystats') && /Dashboard/.test(await pg.textContent('#myStatsBody')), W + ': Stats tab in the top bar opens the stats page');
     await pg.waitForSelector('#stCoach h4', { timeout: 5000 }).catch(() => {});
     const txt = (await pg.textContent('#myStatsBody')).replace(/\s+/g, ' ');
-    { const rb = (await pg.textContent('#stOut .strules')).replace(/\s+/g, ' '); const n = await pg.evaluate(([T]) => TT.st.lab(T.map(x => ({ ...x }))).filter(r => r.on).length, [T]);
-      ok(/Rules to follow now/.test(rb) && (await pg.$$eval('#stOut .strules li', e => e.length)) === n && n > 0, W + ': "Rules to follow now" lists exactly the active rules (' + n + '): ' + rb.slice(0, 160)); }
+    { const rb = (await pg.textContent('#stOut .strules')).replace(/\s+/g, ' '); const n = await pg.evaluate(([T]) => TT.st.lab(T.map(x => ({ ...x }))).filter(r => r.on && !(r.sp.k === 'tp' || /^sw/.test(r.sp.k))).length, [T]);
+      ok(/Rules to follow now/.test(rb) && (await pg.$$eval('#stOut .strules ol li', e => e.length)) === n && n > 0, W + ': "Rules to follow now" lists exactly the active rules (' + n + '): ' + rb.slice(0, 160)); }
     ok(/Claude's notes/.test(txt) && /Test headline from Claude/.test(txt) && /Focus now: Gold in the morning/.test(txt), W + ': Claude\'s notes loaded from coach.json');
     ok(/trades closed since these notes/.test(txt), W + ': says how many trades are newer than the notes');
     ok(await pg.$$eval('#stOut .sttile', e => e.length) === 6 && await pg.$('#stOut svg.stcurve') && await pg.$$eval('#stOut .stday', e => e.length) > 5 && await pg.$$eval('#stOut .sttri', e => e.length) === 4 && await pg.$$eval('#stOut .stpkr', e => e.length) === 15, W + ': tiles, money line and day bars drawn');
