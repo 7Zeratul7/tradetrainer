@@ -58,7 +58,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.35.0', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.36.0', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -226,6 +226,30 @@ const mock = (T0) => {
     ok(await pg.evaluate(() => { const x = JSON.parse(localStorage.tt_tr).last.T.find(x => x.id === '100'); return x && x.mv && x.mv[0].kind === 'stop to entry+ before +1R' && x.mv[0].toR === 0; }), W + ': the review joins the logged moves to the closed trade');
     await pg.click('nav [data-view="mystats"]');
     ok(/stop to entry\+ before \+1R/.test(await pg.textContent('#stOut')), W + ': Stats shows how the moves worked out');
+    { const x0 = await pg.evaluate(() => JSON.parse(localStorage.tt_tr).last.T.find(x => x.id === '100').mv[0].alt);
+      ok(x0 && x0.hit === null && x0.by === 'you' && x0.eur === 0, W + ': trade 1: the old stop 1.0980 was never hit and you closed yourself, so the stop move made no difference ' + JSON.stringify(x0));
+      const so = (await pg.textContent('#stOut')).replace(/\s+/g, ' ');
+      ok(/Old level hit/.test(so) && /old stop hit\? No/.test(so) && /The move made you/.test(so), W + ': Stats shows per move whether the old level was hit and what the move made you');
+      /* made-up buy: entry 100, first stop 99, target 103. 5m bars from t=1000: up to 101.5, back to 99.6, up to 103.2 */
+      const r = await pg.evaluate(() => { const b = [], P = [100, 100.5, 101, 101.5, 101, 100.4, 99.6, 100.5, 101.5, 102.5, 103.2, 103.2]; P.forEach((c, i) => { const o = i ? P[i - 1] : 100; b.push({ t: 1000 + i * 300, o, h: Math.max(o, c), l: Math.min(o, c), c }); });
+        const base = { d: 1, e: 100, sl: 99, tp: 103, t0: 1000, x: 100.5, gross: 5, vol: 1 };
+        /* stop to entry at bar 3, stopped there at bar 5 (exit 100.5? no: exit at 100.0) */
+        const A = Object.assign({}, base, { x: 100, t1: 1000 + 5 * 300, mv: [{ t: 1000 + 3 * 300, k: 'sl', from: 99, to: 100 }] });
+        const a = TT.tr.moveAlt(A, b, A.mv[0], 10);
+        /* stop tighter to 99.8 at bar 3: stopped at 99.8 on bar 6; the old stop 99 never hit, target 103 hit on bar 10 */
+        const B = Object.assign({}, base, { x: 99.8, t1: 1000 + 6 * 300, mv: [{ t: 1000 + 3 * 300, k: 'sl', from: 99, to: 99.8 }] });
+        const c = TT.tr.moveAlt(B, b, B.mv[0], 10);
+        /* target closer to 101.5 at bar 1: taken on bar 3; left at 103 it was hit on bar 10 */
+        const C = Object.assign({}, base, { x: 101.5, t1: 1000 + 3 * 300, mv: [{ t: 1000 + 300, k: 'tp', from: 103, to: 101.5 }] });
+        const e = TT.tr.moveAlt(C, b, C.mv[0], 10);
+        /* stop wider to 99.5 at bar 1, closed by you at 101.5 on bar 8: the old stop 99 not hit -> no difference */
+        const D = Object.assign({}, base, { x: 101.5, t1: 1000 + 8 * 300, mv: [{ t: 1000 + 300, k: 'sl', from: 99, to: 99.5 }] });
+        const f = TT.tr.moveAlt(D, b, D.mv[0], 10);
+        return [a, c, e, f]; });
+      ok(r[0] && r[0].by === 'sl' && r[0].hit === 'tp' && r[0].r === 3 && r[0].eur === -30, W + ': stop to entry, stopped at entry: left at the first stop the trade reached its 3R target, the move cost €30 ' + JSON.stringify(r[0]));
+      ok(r[1] && r[1].hit === 'tp' && r[1].eur === -32, W + ': tighter stop hit, old stop never hit: the move cost €32 ' + JSON.stringify(r[1]));
+      ok(r[2] && r[2].by === 'tp' && r[2].hit === 'tp' && r[2].r === 3 && r[2].eur === -15, W + ': target closer: left at 103 it was hit too, the move cost €15 ' + JSON.stringify(r[2]));
+      ok(r[3] && r[3].hit === null && r[3].eur === 0, W + ': wider stop, old stop never hit, you closed yourself: no difference ' + JSON.stringify(r[3])); }
     { const so = (await pg.textContent('#stOut')).replace(/\s+/g, ' '); ok(/Best plan/i.test(so) && /What price did/i.test(so) && /(Reached|never got past) [+−]\d/.test(so) && /(Your exit|Just hold|Target \+|Swing target)/.test(so), W + ': What the chart offered names the best plan per trade and what price did'); }
     ok(/TRADES\s*2/i.test(await pg.textContent('#stOut')) && /last 30 days/.test(await pg.textContent('#myStatsBody')), W + ': Stats tab: numbers repainted from the new review');
     ok(errs.length === 0, W + ': no page errors ' + errs.join(' | '));
