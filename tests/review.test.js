@@ -58,7 +58,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.34.1', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.35.0', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -205,6 +205,23 @@ const mock = (T0) => {
       ok(Object.values(tf.m).includes('15') && tf.on.length === 1 && tf.on[0] === '15m', W + ': tapping "15m" on an open trade saves its entry chart and shows it chosen (' + JSON.stringify(tf) + ')');
       if (W === 390) { const c = await pg.$('#stOpen .stoc'); if (c) await c.screenshot({ path: '/tmp/open-ttf-390.png' }); }
       await pg.click('#stOpen [data-ttf$=":15"]'); ok(await pg.evaluate(() => !Object.keys(JSON.parse(localStorage.tt_ttf || '{}')).length), W + ': tapping it again clears it'); }
+    /* the small chart follows the chart you entered on, with an EMA 20 line you can switch off; the big chart opens on it too */
+    { const info = () => pg.evaluate(() => { const g = document.querySelector('#stOpen .stoch svg'); if (!g) return null; const t = [...g.querySelectorAll('rect')], x = t.map(r => +r.getAttribute('x'));
+        return { lab: g.getAttribute('aria-label'), n: t.length, gap: x.length > 1 ? x[1] - x[0] : 0, ema: !!g.querySelector('polyline'), bar: (document.querySelector('#stOpen .stchtf') || {}).textContent || '' }; });
+      const c15 = await info();
+      ok(c15 && /^15-minute/.test(c15.lab) && c15.ema && /15-minute chart \(tap/.test(c15.bar), W + ': without a tap the small chart is 15-minute with the EMA 20 ' + JSON.stringify(c15));
+      await pg.click('#stOpen [data-ttf$=":60"]'); await pg.waitForFunction(() => /^1-hour/.test((document.querySelector('#stOpen .stoch svg') || { getAttribute: () => '' }).getAttribute('aria-label')), null, { timeout: 30000 }).catch(() => {});
+      const c60 = await info();
+      ok(c60 && /^1-hour/.test(c60.lab) && c60.n >= 3 && c60.gap > c15.gap && /^1-hour chart\s*EMA 20$/.test(c60.bar.trim()), W + ': tapping 1h turns the small chart into 1-hour candles ' + JSON.stringify(c60));
+      if (W === 390) { const c = await pg.$('#stOpen .stoc'); if (c) await c.screenshot({ path: '/tmp/open-1h-390.png' }); }
+      await pg.click('#stOpen [data-ema]'); const off = await info();
+      ok(off && !off.ema && (await pg.evaluate(() => localStorage.tt_ema)) === '0', W + ': the EMA 20 button hides the line and remembers it ' + JSON.stringify(off));
+      await pg.click('#stOpen [data-ema]'); ok((await info()).ema, W + ': and shows it again');
+      await pg.click('#stOpen .stobig'); await pg.waitForFunction(() => { const B = TT.big.S(); return B.tf === '60' && Object.keys(B.bars).length > 25; }, null, { timeout: 30000 }).catch(() => {});
+      const bt = await pg.evaluate(() => { const B = TT.big.S(); return [B.tf, document.querySelector('#bigCh [data-tf].on').textContent, B.ema ? B.ema.data().length : 0, B.ema ? B.ema.options().visible : null]; });
+      ok(bt[0] === '60' && bt[1] === '1h' && bt[2] > 0 && bt[3] === true, W + ': the big chart opens on 1h too, with the EMA 20 line ' + JSON.stringify(bt));
+      await pg.keyboard.press('Escape'); await pg.waitForFunction(() => !document.getElementById('bigCh'), null, { timeout: 10000 }).catch(() => {});
+      await pg.click('#stOpen [data-ttf$=":60"]'); }
     ok(/No active rules yet/.test(op) && !/Lock \+1R now/.test(op) && !/No target plan has proven itself/.test(op) && !/Week.s focus:/.test(op) && !/(Red|Green) cell/.test(op) && /rules kept/.test(op), W + ': open trade: with two trades no rule is proven yet, so none is checked (no lock, no fixed target, no unproven extras)');
     ok(await pg.evaluate(() => { const x = JSON.parse(localStorage.tt_tr).last.T.find(x => x.id === '100'); return x && x.mv && x.mv[0].kind === 'stop to entry+ before +1R' && x.mv[0].toR === 0; }), W + ': the review joins the logged moves to the closed trade');
     await pg.click('nav [data-view="mystats"]');

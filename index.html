@@ -773,7 +773,7 @@
   .stfl{display:flex;flex-direction:column;gap:3px}.stfl span{font:700 10px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}.stfl b{font-size:16px;color:#efe2c8}.stfl i{font-style:normal;font-size:12.5px;color:#c9b99a}
   .stmeter{height:12px;background:#0006;border-radius:6px;overflow:hidden;margin-top:4px}.stmeter b{display:block;height:100%;border-radius:6px;background:var(--muted)}.stmeter b.up{background:var(--up)}.stmeter b.am{background:var(--amber)}.stmeter b.dn{background:var(--dn)}
   .stfn{margin-top:5px;font-size:13px}.stfn b{font-size:16px}.stfp{margin-top:6px;font-size:12px;line-height:1.6}.stfph span{color:var(--muted);display:inline-block;min-width:58px}
-  .stttf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 4px;font-size:13px}.stttf>span:first-child{color:var(--muted);margin-right:2px}.stttf button{min-width:44px;padding:5px 10px;border-radius:8px;border:1px solid var(--line,#444);background:transparent;color:inherit;font:inherit;cursor:pointer}.stttf button.on{background:#2d6cdf;border-color:#2d6cdf;color:#fff;font-weight:700}.stttf .mu{font-size:12px}.sttgt{margin-top:8px}.sttgt h4{margin:0 0 4px;font-size:14px}.sttgt ul{margin:0;padding-left:18px;line-height:1.6;font-size:13px}.stfl2{margin-top:6px;font-size:13px}.stfl2 summary{cursor:pointer;color:var(--amber);text-decoration:underline}.stfl2 ul{margin:6px 0 0;padding-left:18px;line-height:1.5}.stfl2 li.up>b{color:var(--up)}.stfl2 li.dn>b{color:var(--dn)}.stfl2 li div{font-size:12px}
+  .stttf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 4px;font-size:13px}.stttf>span:first-child{color:var(--muted);margin-right:2px}.stttf button{min-width:44px;padding:5px 10px;border-radius:8px;border:1px solid var(--line,#444);background:transparent;color:inherit;font:inherit;cursor:pointer}.stttf button.on{background:#2d6cdf;border-color:#2d6cdf;color:#fff;font-weight:700}.stttf .mu{font-size:12px}.stchtf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 4px;font-size:12px}.stema{padding:4px 10px;border-radius:8px;border:1px solid #5aa9ff;background:transparent;color:#5aa9ff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.stema.on{background:#5aa9ff;color:#0e1116}.bigema{margin-left:6px}.sttgt{margin-top:8px}.sttgt h4{margin:0 0 4px;font-size:14px}.sttgt ul{margin:0;padding-left:18px;line-height:1.6;font-size:13px}.stfl2{margin-top:6px;font-size:13px}.stfl2 summary{cursor:pointer;color:var(--amber);text-decoration:underline}.stfl2 ul{margin:6px 0 0;padding-left:18px;line-height:1.5}.stfl2 li.up>b{color:var(--up)}.stfl2 li.dn>b{color:var(--dn)}.stfl2 li div{font-size:12px}
   .stlock{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}.stlock>.hmsm{grid-column:1/-1}
   .stlr{border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:8px;background:var(--bg2);padding:8px 10px;font-size:12.5px;line-height:1.5}.stlr.up{border-left-color:var(--up)}.stlr.dn{border-left-color:var(--dn)}.stlr.am{border-left-color:var(--amber)}.stlr>b{font-size:13.5px}.stlr div{color:#c9ccd3;margin-top:3px}
   .stmap{border-collapse:separate;border-spacing:2px;font-size:11.5px;width:100%;min-width:520px}.stmap th{color:var(--muted);font-weight:600;padding:3px 4px;white-space:nowrap;text-align:center}.stmap tr th:first-child{text-align:left}
@@ -1253,7 +1253,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.34.1", build: "2026-12-29", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.35.0", build: "2026-12-30", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -22146,7 +22146,7 @@ var PROG = (function () {
             var id = String(o.positionId); if (!id || first[id] != null) return;
             if (o.stopLoss > 0) first[id] = +o.stopLoss; else if (o.relativeStopLoss > 0 && o.executionPrice > 0) first[id] = +o.executionPrice - ((o.tradeData || {}).tradeSide === 2 ? -1 : 1) * o.relativeStopLoss / 1e5;
             else if ((o.orderType === 4 || o.orderType === "STOP_LOSS_TAKE_PROFIT") && o.stopPrice > 0) first[id] = +o.stopPrice; });
-          var mks = {}; var LgS = slGet(); pos.forEach(function (p) { var q0 = LgS[p.id]; p.sl = first[p.id] != null ? first[p.id] : q0 && q0.sl0 != null ? q0.sl0 : p.slNow; if (p.mk) mks[p.mk] = Math.min(mks[p.mk] || 1e12, p.t0); });
+          var mks = {}; var LgS = slGet(); pos.forEach(function (p) { var q0 = LgS[p.id]; p.sl = first[p.id] != null ? first[p.id] : q0 && q0.sl0 != null ? q0.sl0 : p.slNow; if (p.mk) mks[p.mk] = Math.min(mks[p.mk] || 1e12, p.t0 - 86400, stFromFor(p.id, p.t0)); });
           var list = Object.keys(mks), k = 0, bars = {};
           /* the bars from history stop at the last closed bar or lag behind: the live bid/ask goes on top, so the card shows what cTrader shows */
           var live = {}, spots = function (cb) {
@@ -22165,7 +22165,7 @@ var PROG = (function () {
               if (fill) try { localStorage.setItem(SLOG_KEY, JSON.stringify(Lg)); } catch (e) {}
               return end(null, P); });
             var mk = list[k++], sid = (syms[mk] || {}).id;
-            bxBars(api, A.acct, sid, "5", mks[mk] - 86400 - 600, function () {}, function (err, got) { bars[mk] = err || !got ? [] : Object.keys(got).map(function (t) { return got[t]; }).sort(function (a, z) { return a.t - z.t; }); next(); });
+            bxBars(api, A.acct, sid, "5", mks[mk] - 600, function () {}, function (err, got) { bars[mk] = err || !got ? [] : Object.keys(got).map(function (t) { return got[t]; }).sort(function (a, z) { return a.t - z.t; }); next(); });
           };
           next();
         });
@@ -22197,9 +22197,9 @@ var PROG = (function () {
     return b;
   }
   /** one open position on its bars: R now, best R, stop in R (from the first stop); q = live { bid, ask } when cTrader sent it */
-  function stOpenOne(p, b, q) {
-    var last = b.length ? b[b.length - 1] : null, lx = ctExitPx(q, p.d), px = lx != null ? lx : last ? last.c : null, dist = p.sl != null ? Math.abs(p.e - p.sl) : 0;
-    var o = { id: p.id, mk: p.mk, sym: p.sym, d: p.d, e: p.e, sl: p.sl, slNow: p.slNow, tp: p.tp, t0: p.t0, px: px, pxAt: lx != null ? Math.floor((q.at || Date.now()) / 1000) : last ? last.t : null, live: lx != null ? { bid: q.bid, ask: q.ask } : null, cost: p.cost, cb: stCandles(b, p.t0) };
+  function stOpenOne(p, b5, q) {
+    var b = b5.filter(function (x) { return x.t >= p.t0 - 86400 - 600; }), last = b.length ? b[b.length - 1] : null, lx = ctExitPx(q, p.d), px = lx != null ? lx : last ? last.c : null, dist = p.sl != null ? Math.abs(p.e - p.sl) : 0;
+    var o = { id: p.id, mk: p.mk, sym: p.sym, d: p.d, e: p.e, sl: p.sl, slNow: p.slNow, tp: p.tp, t0: p.t0, px: px, pxAt: lx != null ? Math.floor((q.at || Date.now()) / 1000) : last ? last.t : null, live: lx != null ? { bid: q.bid, ask: q.ask } : null, cost: p.cost, b5: b5 };
     if (!(dist > 0) || (p.sl - p.e) * p.d > 0 || px == null) return o;
     var R = function (v) { return (v - p.e) * p.d / dist; }, mfe = R(px), mae = R(px);
     b.forEach(function (x) { if (x.t + 300 <= p.t0) return; mfe = Math.max(mfe, R(p.d > 0 ? x.h : x.l)); mae = Math.min(mae, R(p.d > 0 ? x.l : x.h)); });
@@ -22212,13 +22212,32 @@ var PROG = (function () {
     if (!sw) { var nr = trSwingAt(b, i0, p.d, R, 0.01); if (nr) { o.swNearR = nr.r; o.swNearPx = nr.px; } }
     return o;
   }
-  /** 15-minute candles for the open-trade chart: from 8 hours before entry (or 24 hours back at most) to now */
-  function stCandles(b, t0) {
-    if (!b.length) return []; var now = b[b.length - 1].t, from = Math.max(Math.min(t0 - 8 * 3600, now - 6 * 3600), now - 24 * 3600), C = [], cur = null;
-    b.forEach(function (x) { if (x.t < from) return; var q = Math.floor(x.t / 900) * 900;
-      if (!cur || cur.t !== q) { cur = { t: q, o: x.o, h: x.h, l: x.l, c: x.c }; C.push(cur); } else { cur.h = Math.max(cur.h, x.h); cur.l = Math.min(cur.l, x.l); cur.c = x.c; } });
-    return C;
+  /** the open-trade chart follows the chart you entered on ("I entered on"; 15m until you tap one):
+      sec = bar length, n = most candles shown, pre = candles before entry it tries to show */
+  var ST_CH = { "5": { sec: 300, n: 96, pre: 30, name: "5-minute" }, "15": { sec: 900, n: 96, pre: 32, name: "15-minute" }, "60": { sec: 3600, n: 72, pre: 30, name: "1-hour" }, "240": { sec: 14400, n: 60, pre: 30, name: "4-hour" } };
+  /** after a timeframe tap: read again when the bars on hand don't reach back far enough for that chart */
+  function stNeedBars(id) { var o = STO.s && STO.s.P.filter(function (p) { return p.id === id; })[0]; if (!o || !o.b5 || !o.b5.length) return;
+    if (o.b5[0].t > stFromFor(id, o.t0) + 1800) stOpenRead(true, function () { stOpenPaint(); }); }
+  function stTfOf(id) { var v = ttfGet()[id]; return ST_CH[v] ? v : "15"; }
+  /** where this trade's chart starts (seconds); the 5-minute bars are read from there, with the EMA warm-up before it */
+  function stFromFor(id, t0) { var P = ST_CH[stTfOf(id)], now = Date.now() / 1000; return Math.max(Math.min(t0 - P.pre * P.sec, now - P.n * P.sec / 2), now - P.n * P.sec) - ST_EMA_WARM * P.sec; }
+  /** 4-hour bars on cTrader server time (UTC+2, +3 in summer), so they line up with cTrader's own 4h chart */
+  function stShift(sec, t) { return sec === 14400 ? hrOff(t * 1000) * 3600 : 0; }
+  /** candles of `tf` minutes built from the 5-minute bars, for the open-trade chart; .all keeps the earlier ones for the EMA */
+  function stCandles(b, t0, tf) {
+    var P = ST_CH[tf] || ST_CH["15"], sec = P.sec;
+    if (!b || !b.length) return []; var now = b[b.length - 1].t, from = Math.max(Math.min(t0 - P.pre * sec, now - P.n * sec / 2), now - (P.n - 1) * sec), A = [], cur = null, sh = stShift(sec, now);
+    b.forEach(function (x) { var q = Math.floor((x.t + sh) / sec) * sec - sh;
+      if (!cur || cur.t !== q) { cur = { t: q, o: x.o, h: x.h, l: x.l, c: x.c }; A.push(cur); } else { cur.h = Math.max(cur.h, x.h); cur.l = Math.min(cur.l, x.l); cur.c = x.c; } });
+    var em = stEma(A, ST_EMA_N), C = []; A.forEach(function (x, i) { if (x.t + sec > from) { x.ema = em[i]; C.push(x); } });
+    C.sec = sec; return C;
   }
+  /** EMA of the closes (null until there are n bars to start from) */
+  var ST_EMA_COL = "#5aa9ff", ST_EMA_N = 20, ST_EMA_WARM = 60, EMA_KEY = "tt_ema";
+  function stEma(A, n) { var k = 2 / (n + 1), e = null, out = []; A.forEach(function (x, i) { if (i < n - 1) { out.push(null); return; } if (e == null) { e = 0; for (var j = 0; j < n; j++) e += A[j].c; e /= n; } else e = x.c * k + e * (1 - k); out.push(e); }); return out; }
+  /** EMA 20 on the charts: on unless you switched it off (synced, tt_ prefix) */
+  function emaOn() { try { return localStorage.getItem(EMA_KEY) !== "0"; } catch (e) { return true; } }
+  function emaSet(v) { try { localStorage.setItem(EMA_KEY, v ? "1" : "0"); } catch (e) {} }
   /** the swing target plans; the best active one drives the open-trade check and the chart line */
   var LAB_SW = { sw: 1, sw3: 1, sw13: 1, swo3: 1, swf: 1, swh: 1 };
   function stSwPlan(T, mk) { var q = labTargetFor(T, mk); return q.r && LAB_SW[q.r.sp.k] ? q.r.sp : null; }
@@ -22253,7 +22272,7 @@ var PROG = (function () {
   }
   /** a small candle chart of one open trade: entry, first stop, stop and target now, +1R/+3R and the last major swing */
   function stOpenChart(o, swOn, ml) {
-    var C = o.cb || []; if (C.length < 3) return "";
+    var tf = stTfOf(o.id), C = stCandles(o.b5, o.t0, tf), sec = C.sec || 900, em = emaOn(); if (C.length < 3) return "";
     var dec = Math.max(lcostCh(o.mk || "EURUSD").dec || 2, 0), f = function (v) { return (+v).toFixed(dec); };
     var W = 600, Hh = 210, padR = 92, padT = 8, padB = 18, cw = (W - padR) / C.length;
     var L = [{ v: o.e, c: "var(--muted)", t: "Entry " + f(o.e), dash: "" }];
@@ -22265,11 +22284,12 @@ var PROG = (function () {
     if (SW.tgt) L.push({ v: SW.tgt.px, c: "var(--amber)", t: SW.tgt.label + " " + f(SW.tgt.px), dash: "", sw: 1 });
     SW.near.forEach(function (q) { L.push({ v: q.px, c: "var(--muted)", t: "Swing (too close, ignore)", dash: "1 3", op: 0.6 }); });
     var lo = Math.min.apply(null, C.map(function (x) { return x.l; })), hi = Math.max.apply(null, C.map(function (x) { return x.h; }));
+    if (em) C.forEach(function (x) { if (x.ema != null) { lo = Math.min(lo, x.ema); hi = Math.max(hi, x.ema); } });
     /* lines far outside the candles (over 60% of their range away) sit at the edge with an arrow, so the candles stay readable */
     var rg = hi - lo || 1e-9, cap = rg * 0.6; L.forEach(function (l) { if (l.v > hi + cap || l.v < lo - cap) { l.off = l.v > hi ? 1 : -1; return; } lo = Math.min(lo, l.v); hi = Math.max(hi, l.v); });
     var pad = (hi - lo) * 0.04 || 1e-9; lo -= pad; hi += pad;
     L.forEach(function (l) { if (l.off) { l.t += l.off > 0 ? " \u2191" : " \u2193"; l.vv = l.v; l.v = l.off > 0 ? hi : lo; } });
-    var Y = function (v) { return padT + (hi - v) / (hi - lo) * (Hh - padT - padB); }, X = function (t) { return (t - C[0].t) / 900 * cw; };
+    var Y = function (v) { return padT + (hi - v) / (hi - lo) * (Hh - padT - padB); }, X = function (t) { return (t - C[0].t) / sec * cw; };
     var g = C.map(function (x, i) { var up = x.c >= x.o, cx = i * cw + cw / 2, col = up ? "var(--up)" : "var(--dn)", y1 = Y(Math.max(x.o, x.c)), y2 = Y(Math.min(x.o, x.c));
       return '<line x1="' + cx.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y1="' + Y(x.h).toFixed(1) + '" y2="' + Y(x.l).toFixed(1) + '" stroke="' + col + '" stroke-width="1"/>' +
         '<rect x="' + (i * cw + cw * 0.18).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + Math.max(1, cw * 0.64).toFixed(1) + '" height="' + Math.max(1, y2 - y1).toFixed(1) + '" fill="' + col + '" rx="0.5"/>'; }).join("");
@@ -22283,11 +22303,20 @@ var PROG = (function () {
     var ex = o.t0 >= C[0].t ? X(o.t0) : null, mark = "";
     if (ex != null) mark += '<line x1="' + ex.toFixed(1) + '" x2="' + ex.toFixed(1) + '" y1="' + padT + '" y2="' + (Hh - padB) + '" stroke="var(--muted)" stroke-dasharray="2 2" opacity="0.6"/>' +
       '<circle cx="' + ex.toFixed(1) + '" cy="' + Y(o.e).toFixed(1) + '" r="3.5" fill="' + (o.d > 0 ? "var(--up)" : "var(--dn)") + '" stroke="var(--bg2)" stroke-width="1.5"/>';
-    if (o.swT != null && o.swT >= C[0].t) mark += '<circle cx="' + (X(Math.floor(o.swT / 900) * 900) + cw / 2).toFixed(1) + '" cy="' + Y(o.swPx).toFixed(1) + '" r="3.5" fill="none" stroke="var(--amber)" stroke-width="1.5"/>';
-    var ticks = ""; C.forEach(function (x, i) { var nt = stNlTime(x.t); if (/:00$/.test(nt) && +nt.slice(0, 2) % 3 === 0) ticks += '<text x="' + (i * cw).toFixed(1) + '" y="' + (Hh - 4) + '" font-size="9" fill="var(--muted)">' + nt + '</text>'; });
-    return '<div class="stoch" data-big="' + esc(o.id) + '" role="button" tabindex="0" title="Open the big chart"><button type="button" class="hmlink stobig" data-big="' + esc(o.id) + '">\u2922 Big chart</button><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="15-minute chart with entry, stop, target and the last major swing">' + g + lines + mark + ticks + '</svg>' +
+    if (o.swT != null && o.swT >= C[0].t) mark += '<circle cx="' + (X(Math.floor((o.swT + stShift(sec, o.swT)) / sec) * sec - stShift(sec, o.swT)) + cw / 2).toFixed(1) + '" cy="' + Y(o.swPx).toFixed(1) + '" r="3.5" fill="none" stroke="var(--amber)" stroke-width="1.5"/>';
+    /* time labels: every hour on 5m, every 3 hours on 15m, 00:00 and 12:00 on 1h (date at midnight), each day on 4h */
+    var ticks = "", lastX = -99, dd = function (t) { try { return new Date(t * 1000).toLocaleDateString("en-GB", { timeZone: "Europe/Amsterdam", day: "numeric", month: "short" }); } catch (e) { return ""; } };
+    C.forEach(function (x, i) { var nt = stNlTime(x.t), h = +nt.slice(0, 2), m = +nt.slice(3), lb = null, prevDay = i > 0 && dd(C[i - 1].t) !== dd(x.t);
+      if (sec === 300) { if (m === 0) lb = nt; } else if (sec === 900) { if (m === 0 && h % 3 === 0) lb = nt; }
+      else if (sec === 3600) { if (m === 0 && h === 12) lb = nt; else if (prevDay) lb = dd(x.t); } else if (prevDay) lb = dd(x.t);
+      if (lb && i * cw - lastX > 34) { lastX = i * cw; ticks += '<text x="' + (i * cw).toFixed(1) + '" y="' + (Hh - 4) + '" font-size="9" fill="var(--muted)">' + lb + '</text>'; } });
+    var emaP = ""; if (em) { var pts = []; C.forEach(function (x, i) { if (x.ema != null) pts.push((i * cw + cw / 2).toFixed(1) + "," + Y(x.ema).toFixed(1)); });
+      if (pts.length > 1) emaP = '<polyline points="' + pts.join(" ") + '" fill="none" stroke="' + ST_EMA_COL + '" stroke-width="1.5" opacity="0.9"/>'; }
+    var tfBar = '<div class="stchtf"><span class="mu">' + ST_CH[tf].name + ' chart' + (ttfGet()[o.id] ? '' : ' (tap the chart you entered on above)') + '</span>' +
+      '<button type="button" class="stema' + (em ? ' on' : '') + '" data-ema="1" title="Show or hide the EMA 20 line">EMA 20</button></div>';
+    return tfBar + '<div class="stoch" data-big="' + esc(o.id) + '" role="button" tabindex="0" title="Open the big chart"><button type="button" class="hmlink stobig" data-big="' + esc(o.id) + '">\u2922 Big chart</button><svg viewBox="0 0 ' + W + ' ' + Hh + '" role="img" aria-label="' + ST_CH[tf].name + ' chart with entry, stop, target and the last major swing">' + emaP + g + lines + mark + ticks + '</svg>' +
       '<button type="button" class="stobig2" data-big="' + esc(o.id) + '">\u2922 Open the big live chart</button>' +
-      '<div class="stleg"><span><i style="background:var(--muted)"></i>Entry</span><span><i style="background:var(--dn)"></i>Stop</span><span><i style="background:var(--up)"></i>Target</span>' + (SW.tgt ? '<span><i style="background:var(--amber)"></i>' + esc(SW.tgt.label) + ': ' + esc(SW.tgt.name) + (swOn ? (ml ? '. ' + esc(ml) : ' (your best-proven target plan)') : ' (not a proven rule yet' + (ml ? '; ' + esc(ml) : '') + ')') + '</span>' : '<span class="mu">' + esc(stSwingNone(o)) + '</span>') + (SW.near.length ? '<span><i style="background:none;border-top:2px dotted var(--muted);height:0"></i>Swing too close to count: ignore</span>' : '') + '<span class="mu">15-minute candles, Dutch time</span></div></div>';
+      '<div class="stleg"><span><i style="background:var(--muted)"></i>Entry</span>' + (emaP ? '<span><i style="background:' + ST_EMA_COL + '"></i>EMA 20</span>' : '') + '<span><i style="background:var(--dn)"></i>Stop</span><span><i style="background:var(--up)"></i>Target</span>' + (SW.tgt ? '<span><i style="background:var(--amber)"></i>' + esc(SW.tgt.label) + ': ' + esc(SW.tgt.name) + (swOn ? (ml ? '. ' + esc(ml) : ' (your best-proven target plan)') : ' (not a proven rule yet' + (ml ? '; ' + esc(ml) : '') + ')') + '</span>' : '<span class="mu">' + esc(stSwingNone(o)) + '</span>') + (SW.near.length ? '<span><i style="background:none;border-top:2px dotted var(--muted);height:0"></i>Swing too close to count: ignore</span>' : '') + '<span class="mu">' + ST_CH[tf].name + ' candles, Dutch time</span></div></div>';
   }
   /** your rules, checked on one open trade: s = up (followed), dn (broken), mu (not decided yet / does not apply) */
   function stNlTime(s) { try { return new Date(s * 1000).toLocaleTimeString("en-GB", { timeZone: "Europe/Amsterdam", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); } catch (e) { var d = new Date(s * 1000); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); } }
@@ -22371,7 +22400,8 @@ var PROG = (function () {
     return '<div class="hmsm">' + W.length + ' closed trade' + (W.length === 1 ? "" : "s") + ' with logged moves.</div>' + ltable(["Move", "Trades", "Won", "Money", "Avg R"], rows) + '<div class="hmsm mu">A trade counts once per kind of move. "Stop to entry+ before +1R": the stop went to entry or better while price was under +1R.</div>';
   }
   function stOpenPaint() { var jn = $("hmJumpN"), n0 = STO.s ? STO.s.P.length : 0; if (jn) { jn.textContent = n0 || ""; jn.hidden = !n0; } var el = $("stOpen"); if (!el) return; var L = trGet().last; el.innerHTML = stOpenHtml(L && L.T ? L.T : []); var b = $("stORef"); if (b) b.onclick = function () { stOpenRead(true, stOpenPaint); stOpenPaint(); };
-    if (!el._big) { el._big = 1; el.addEventListener("click", function (e) { var f = e.target.closest && e.target.closest("[data-ttf]"); if (f) { var v = f.getAttribute("data-ttf"), c = v.lastIndexOf(":"); ttfSet(v.slice(0, c), v.slice(c + 1)); stOpenPaint(); return; } var t = e.target.closest && e.target.closest("[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); });
+    if (!el._big) { el._big = 1; el.addEventListener("click", function (e) { var f = e.target.closest && e.target.closest("[data-ttf]"); if (f) { var v = f.getAttribute("data-ttf"), c = v.lastIndexOf(":"); var tid = v.slice(0, c); ttfSet(tid, v.slice(c + 1)); stOpenPaint(); stNeedBars(tid); return; }
+      if (e.target.closest && e.target.closest("[data-ema]")) { emaSet(!emaOn()); stOpenPaint(); if (BIG.o) bigEma(); return; } var t = e.target.closest && e.target.closest("[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); });
       el.addEventListener("keydown", function (e) { if (e.key !== "Enter") return; var t = e.target.closest && e.target.closest(".stoch[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); }); } }
   /* ---------------- Big chart of an open trade: full screen, zoom and pan, 5m to daily, live from cTrader ----------------
      Drawn with TradingView Lightweight Charts (Apache 2.0, vendor/), loaded only when the chart opens.
@@ -22403,14 +22433,14 @@ var PROG = (function () {
   function bigNl(t, opt) { try { return new Date(t * 1000).toLocaleString("en-GB", Object.assign({ timeZone: "Europe/Amsterdam", hourCycle: "h23" }, opt)); } catch (e) { return new Date(t * 1000).toISOString().slice(5, 16).replace("T", " "); } }
   function bigOpen(id) {
     var o = STO.s && STO.s.P.filter(function (p) { return p.id === id; })[0]; if (!o || !o.mk) return;
-    bigClose(); BIG.o = o; BIG.bars = {}; BIG.err = ""; BIG.q = null; BIG.lb = null; BIG.hAt = 0; var TL = trGet().last; BIG.plan = stSwPlan(TL && TL.T ? TL.T : [], o.mk); BIG.ml = (function (q) { return q.mk ? labTgtText(q) : ""; })(labTargetFor(TL && TL.T ? TL.T : [], o.mk));
+    bigClose(); BIG.o = o; BIG.tf = BX_TFS.indexOf(stTfOf(o.id)) >= 0 ? stTfOf(o.id) : "15"; BIG.bars = {}; BIG.err = ""; BIG.q = null; BIG.lb = null; BIG.hAt = 0; var TL = trGet().last; BIG.plan = stSwPlan(TL && TL.T ? TL.T : [], o.mk); BIG.ml = (function (q) { return q.mk ? labTgtText(q) : ""; })(labTargetFor(TL && TL.T ? TL.T : [], o.mk));
     var el = document.createElement("div"); el.id = "bigCh"; el.className = "bigch";
     el.innerHTML = '<div class="bigh"><b class="' + (o.d > 0 ? "up" : "dn") + '">' + (o.d > 0 ? "Buy" : "Sell") + '</b> <b>' + esc(COSTS.name(o.mk)) + '</b> <span id="bigNow" class="mu"></span>' +
       '<span class="bigtf">' + BX_TFS.map(function (t) { return '<button type="button" data-tf="' + t + '"' + (t === BIG.tf ? ' class="on"' : '') + '>' + BX_TFN[t] + '</button>'; }).join("") + '</span>' +
-      '<button type="button" class="bigrf" id="bigRf" title="Read prices, stop and target again now">\u21bb Refresh</button><button type="button" class="bigx" id="bigX" aria-label="Close">\u2715</button></div>' +
+      '<button type="button" class="bigema stema' + (emaOn() ? ' on' : '') + '" id="bigEma" title="Show or hide the EMA 20 line">EMA 20</button><button type="button" class="bigrf" id="bigRf" title="Read prices, stop and target again now">\u21bb Refresh</button><button type="button" class="bigx" id="bigX" aria-label="Close">\u2715</button></div>' +
       '<div class="bigup hmsm mu" id="bigUp"></div><div id="bigSt" class="hmsm mu">Loading the chart\u2026</div><div id="bigNote" class="hmsm"></div><div id="bigChart" class="bigc"></div>';
     document.body.appendChild(el); document.body.classList.add("bigon");
-    $("bigX").onclick = bigClose;
+    $("bigX").onclick = bigClose; $("bigEma").onclick = function () { emaSet(!emaOn()); bigEma(); stOpenPaint(); };
     $("bigRf").onclick = function () { if (!BIG.o) return; var b = $("bigRf"); b.disabled = true; b.textContent = "\u21bb Refreshing\u2026"; BIG.bars = {};
       var left = 2, fin = function () { if (--left > 0) return; var q = $("bigRf"); if (q) { q.disabled = false; q.textContent = "\u21bb Refresh"; } bigNow(); };
       BIG.after = fin; bigLoad(true); if (typeof stOpenRead === "function") stOpenRead(true, function () { BIG.lvAt = Date.now(); stOpenPaint(); fin(); }); else fin(); };
@@ -22439,6 +22469,14 @@ var PROG = (function () {
     var n = Math.floor((t - lt) / sec), bt = lt + n * sec;
     b = n === 0 ? { time: lt, open: last.open, high: Math.max(last.high, v), low: Math.min(last.low, v), close: v } : { time: bt, open: last.close, high: Math.max(last.close, v), low: Math.min(last.close, v), close: v };
     BIG.bars[bt] = b; try { BIG.ser.update({ time: b.time, open: b.open, high: b.high, low: b.low, close: b.close }); } catch (e) {}
+    if (Date.now() - (BIG.emaAt || 0) > 1000) bigEma();
+  }
+  /** the EMA 20 line on the big chart, from its bars (shown or hidden with the EMA 20 button) */
+  function bigEma() {
+    var bt = $("bigEma"); if (bt) bt.classList.toggle("on", emaOn());
+    if (!BIG.ema) return; BIG.emaAt = Date.now(); try { BIG.ema.applyOptions({ visible: emaOn() }); } catch (e) {}
+    var all = Object.keys(BIG.bars).map(function (t) { return BIG.bars[t]; }).sort(function (a, z) { return a.time - z.time; }), em = stEma(all.map(function (x) { return { c: x.close }; }), ST_EMA_N), D = [];
+    all.forEach(function (x, i) { if (em[i] != null) D.push({ time: x.time, value: em[i] }); }); try { BIG.ema.setData(D); } catch (e) {}
   }
   function bigKey(e) { if (e.key === "Escape") bigClose(); }
   function bigSay(t) { var s = $("bigSt"); if (s) { s.textContent = t || ""; s.style.display = t ? "" : "none"; } }
@@ -22460,6 +22498,8 @@ var PROG = (function () {
       localization: { timeFormatter: function (t) { return bigNl(t, day ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }, priceFormatter: function (p) { return (+p).toFixed(dec); } } });
     BIG.ser = BIG.chart.addSeries(L.CandlestickSeries, { upColor: v("--up", "#3FBF7F"), downColor: v("--dn", "#E5634D"), wickUpColor: v("--up", "#3FBF7F"), wickDownColor: v("--dn", "#E5634D"), borderVisible: false,
       priceFormat: { type: "price", precision: dec, minMove: Math.pow(10, -dec) } });
+    BIG.ema = BIG.chart.addSeries(L.LineSeries, { color: ST_EMA_COL, lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, visible: emaOn(),
+      priceFormat: { type: "price", precision: dec, minMove: Math.pow(10, -dec) } }); BIG.emaAt = 0;
     BIG.mk = null; BIG.lines = []; BIG.col = { up: v("--up", "#3FBF7F"), dn: v("--dn", "#E5634D"), mu: v("--muted", "#8A92A2"), am: v("--amber", "#F2A93B") };
   }
   /** price lines and markers from the trade as the Stats tab last read it */
@@ -22502,9 +22542,9 @@ var PROG = (function () {
         var all = Object.keys(BIG.bars).map(function (t) { return BIG.bars[t]; }).sort(function (a, z) { return a.time - z.time; });
         if (!all.length) return bigSay("No bars from cTrader for this market.");
         bigDays(all);
-        if (full || first) { BIG.ser.setData(all); bigLines(); var n = all.length, i0 = Math.max(0, all.findIndex(function (b) { return b.time >= o.t0; }) - 60);
+        if (full || first) { BIG.ser.setData(all); bigEma(); bigLines(); var n = all.length, i0 = Math.max(0, all.findIndex(function (b) { return b.time >= o.t0; }) - 60);
           BIG.chart.timeScale().setVisibleLogicalRange({ from: Math.min(i0, n - 40), to: n + 6 }); }
-        else Object.keys(got).sort().forEach(function (t) { try { BIG.ser.update(got[t]); } catch (e) {} });
+        else { Object.keys(got).sort().forEach(function (t) { try { BIG.ser.update(got[t]); } catch (e) {} }); bigEma(); }
         BIG.pxAt = BIG.hAt = Date.now(); bigTick(); bigSay("");
         if (!BIG.sub && BIG.api) { BIG.sub = 1; var api = BIG.api, acct = BIG.A.acct, per = BX_TF[tf][0];
           ctSpots(api, acct, [sid], function (s, q, p) { if (s === sid && api === BIG.api) bigSpot(s, q, p); }, function (e2) {
