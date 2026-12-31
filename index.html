@@ -1253,7 +1253,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.35.1", build: "2026-12-31", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.36.0", build: "2026-12-31", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20986,7 +20986,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.hb = { side: hbSide, etf: hbEtf, etfCheck: hbEtfCheck, boardAt: trBoardAt }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, tgt: function (T) { return labTargets(T); }, slRecord: function (l, px) { return slRecord(l, px); }, slFirst: function (q) { return slFirst(q); }, sto: function () { return STO; }, openOne: function (p, b, q) { return stOpenOne(p, b, q); }, openRules: function (o, T) { return stOpenRules(o, T, 1); }, openHtml: function (T) { return stOpenHtml(T); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.hb = { side: hbSide, etf: hbEtf, etfCheck: hbEtfCheck, boardAt: trBoardAt }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, moveAlt: trMoveAlt, eurPx: trEurPx, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, tgt: function (T) { return labTargets(T); }, slRecord: function (l, px) { return slRecord(l, px); }, slFirst: function (q) { return slFirst(q); }, sto: function () { return STO; }, openOne: function (p, b, q) { return stOpenOne(p, b, q); }, openRules: function (o, T) { return stOpenRules(o, T, 1); }, openHtml: function (T) { return stOpenHtml(T); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -21100,6 +21100,49 @@ var PROG = (function () {
     if (stopped) { var a1 = after(86400); if (a1 != null && a1 >= 1) later = Math.floor(a1); }   /* the most a stop-out offered in the day after it */
     return { taken: +taken.toFixed(2), lk: +(lk != null ? lk : taken).toFixed(2), lkOn: on15, be: +(be != null ? be : taken).toFixed(2), beOn: on1, mfe: +Math.max(mfe, taken).toFixed(2), mae: +Math.min(mae, taken).toFixed(2), a4: after(14400), a24: after(86400), stopped: stopped, later: later, hold: (T.t1 - T.t0) / 3600, by: by, tf: tfg, covered: i < n && b[i].t <= T.t0 + 600, ex: trExits(T, b, i, R, taken, Math.max(mfe, taken)) };
   }
+  /** one logged stop or target move, undone: what the trade would have done if that level had stayed where it was (and later
+      moves of the same kind were not made either). The other level follows its own logged path. Runs on the 5m bars from the
+      bar after the move (a move from before the app saw the trade: from the entry). If you closed the trade yourself, that close
+      still counts unless the old level was hit first; if a moved level closed it, the old level runs on until it or the other
+      level is hit, at most a day after your exit (then the last price counts, open: true). Inside one bar a stop counts first.
+      Returns { hit: "sl" | "tp" | null, at, px, r (R against the first stop), dr (your R minus this), eur (money the move made
+      you; minus = it cost you), by ("sl" | "tp" | "you": what closed the real trade), open } or null without bars. */
+  function trMoveAlt(T, b, m, eurPx) {
+    if (!b || !b.length || !T.mv || !m || (m.k !== "sl" && m.k !== "tp")) return null;
+    var d = T.d, sl0 = T.sl != null && (T.sl - T.e) * d < 0 ? T.sl : null;
+    T.mv.forEach(function (z) { if (sl0 == null && z.k === "sl" && z.from != null && (z.from - T.e) * d < 0) sl0 = z.from; });
+    var dist = sl0 != null ? Math.abs(T.e - sl0) : 0; if (!(dist > 0)) return null;
+    var R = function (p) { return (p - T.e) * d / dist; }, t0 = m.t != null ? Math.max(m.t, T.t0) : T.t0;
+    /* each kind's level over time, from its logged moves (first level = the first "from") */
+    var path = function (k) { var L = T.mv.filter(function (z) { return z.k === k; }).slice().sort(function (a, z) { return (a.t || 0) - (z.t || 0); }), first = L.length ? L[0].from : k === "sl" ? T.sl : T.tp;
+      return function (t) { var v = first; L.forEach(function (z) { if ((z.t == null ? T.t0 : z.t) <= t) v = z.to; }); return v; }; };
+    var other = m.k === "sl" ? "tp" : "sl", oth = path(other), mine = path(m.k), tol = dist * 0.1;
+    var near = function (v) { return v != null && Math.abs(T.x - v) <= tol; };
+    var by = near(mine(T.t1)) ? m.k : near(oth(T.t1)) ? other : "you";
+    var L0 = m.from, S = function (t) { return m.k === "sl" ? L0 : oth(t); }, P = function (t) { return m.k === "tp" ? L0 : oth(t); };
+    var i = 0, n = b.length; while (i < n && b[i].t + 300 <= t0) i++; i++;   /* from the bar after the move */
+    var res = null, last = null, cap = T.t1 + 86400;
+    for (var j = i; j < n && b[j].t < cap; j++) { var x = b[j], s = S(x.t), p = P(x.t);
+      if (x.t >= T.t1 && by !== m.k) break;   /* not hit before your own close (or the other level closed it): same result */
+      if (s != null && (d > 0 ? x.l <= s : x.h >= s)) { res = { hit: "sl", at: x.t, px: d > 0 ? Math.min(s, x.o) : Math.max(s, x.o) }; break; }
+      if (p != null && (d > 0 ? x.h >= p : x.l <= p)) { res = { hit: "tp", at: x.t, px: d > 0 ? Math.max(p, x.o) : Math.min(p, x.o) }; break; }
+      last = x; }
+    if (!res) { if (by !== m.k) res = { hit: null, at: null, px: T.x }; else if (last) res = { hit: null, at: last.t, px: last.c, open: true }; else return null; }
+    if (Math.abs(res.px - T.x) <= tol) res.px = T.x;   /* the same level closed it: same result (a fill a few points off is not the move) */
+    var r = R(res.px), you = R(T.x);
+    res.r = +r.toFixed(2); res.dr = +(you - r).toFixed(2); res.by = by; res.px = +res.px.toFixed(6);
+    res.eur = eurPx > 0 ? +((T.x - res.px) * d * eurPx).toFixed(2) : null;
+    return res;
+  }
+  /** money per 1.0 of price for each closed trade (its gross over its price move); a trade closed at entry gets its market's
+      usual money per unit of volume */
+  function trEurPx(T) {
+    var per = {}, out = {};
+    T.forEach(function (x) { var mv = (x.x - x.e) * x.d; if (Math.abs(mv) > 1e-9 && x.gross && x.vol) (per[x.mk || x.sym] = per[x.mk || x.sym] || []).push(x.gross / mv / x.vol); });
+    T.forEach(function (x) { var mv = (x.x - x.e) * x.d, k = x.mk || x.sym, L = (per[k] || []).filter(function (v) { return v > 0; }).sort(function (a, z) { return a - z; });
+      out[x.id] = Math.abs(mv) > 1e-9 && x.gross / mv > 0 ? x.gross / mv : L.length && x.vol ? L[L.length >> 1] * x.vol : null; });
+    return out;
+  }
   /** other ways to manage the same trade, replayed on the chart:
       Chart rules start at your entry with your first stop (or -1R), ignore your own exit and run until the rule's target or
       stop is hit, at most one day after your exit (then the last price counts). They start at the bar after your entry bar,
@@ -21208,19 +21251,22 @@ var PROG = (function () {
             T.forEach(function (x) { if (!M[x.id] ? !isNaN(x.t0) : M[x.id].t0 >= fromS) { x._new = 1; if (M[x.id] && M[x.id].rp) x._old = M[x.id].rp; M[x.id] = x; } });
             T = Object.keys(M).map(function (k) { return M[k]; }).sort(function (a, z) { return a.t0 - z.t0; });
             say((T.filter(function (x) { return x._new && !have[x.id]; }).length) + " new closed trade(s) since the last review."); }
-          T.forEach(function (x) { if (prev && !x._new && !(x.t1 > cut)) return; x.name = names[x.sym] || x.name || String(x.sym);
+          var noAlt = function (x) { return x.mv && x.mv.some(function (m) { return !m.alt; }); };
+          T.forEach(function (x) { if (prev && !x._new && !(x.t1 > cut) && !noAlt(x)) return; x.name = names[x.sym] || x.name || String(x.sym);
             var q = Lg[x.id], f0 = slFirst(q); if (f0 != null && (x.sl == null || !slLoss(x.d, x.e, x.sl))) x.sl = f0;
             if (q && q.mv && q.mv.length) x.mv = q.mv.map(function (m) { return { t: m.t, k: m.k, from: m.from, to: m.to, r: m.r, toR: slR(q, m.to) != null ? +slR(q, m.to).toFixed(2) : null, kind: slKind(q, m) }; }); });
-          var redo = function (x) { return !prev || x._new || x.t1 > cut || !x.rp; };
+          var redo = function (x) { return !prev || x._new || x.t1 > cut || !x.rp || noAlt(x); };
           if (!prev) say(T.length + " closed trades found. Replaying them on the price history.");
           var mks = {}; T.forEach(function (x) { if (x.mk && redo(x)) mks[x.mk] = Math.min(mks[x.mk] || 1e12, x.t0); });
           var list = Object.keys(mks), k = 0, bars = {};
           var next = function () {
             if (k >= list.length) {
               api.close();
+              var EPX = trEurPx(T);
               T.forEach(function (x) { if (!redo(x)) return; var b = x.mk ? bars[x.mk] : null, old = x._old || OLD[x.id], nr = b && b.length ? trReplay(x, b, riskMoney) : null;
                 /* never trade a full chart replay for a worse one (missing price history) */
-                x.rp = nr && (nr.ex || !(old && old.ex)) ? nr : old || nr; delete x._new; delete x._old; });
+                x.rp = nr && (nr.ex || !(old && old.ex)) ? nr : old || nr; delete x._new; delete x._old;
+                if (b && b.length && x.mv && x.mv.length) x.mv.forEach(function (m) { m.alt = trMoveAlt(x, b, m, EPX[x.id]) || { na: 1 }; }); });
               var res = { at: Date.now(), days: days, T: T, risk: C.risk, bal: C.bal, cur: C.cur, full: prev ? prev.full || prev.at : Date.now(),
                 added: prev ? T.filter(function (x) { return !have[x.id]; }).length : T.length }; trPut({ last: res, days: days }); return done(null, res);
             }
@@ -22420,9 +22466,28 @@ var PROG = (function () {
     var W = T.filter(function (x) { return x.mv && x.mv.length; });
     if (!W.length) return '<div class="hmsm mu">Nothing logged yet. From now on the app writes down each stop and target move of your open trades while it is open; after the next review you see here how those moves worked out.</div>';
     var K = {}; W.forEach(function (x) { var seen = {}; x.mv.forEach(function (m) { if (seen[m.kind]) return; seen[m.kind] = 1; (K[m.kind] = K[m.kind] || []).push(x); }); });
-    var rows = Object.keys(K).map(function (k) { var a = stAgg(K[k]); return [esc(k), a.n, stPct(a.wr), '<b class="' + (a.net >= 0 ? "up" : "dn") + '">' + stEur(a.net) + '</b>', a.avgR == null ? "\u2013" : bxRtxt(a.avgR)]; });
-    return '<div class="hmsm">' + W.length + ' closed trade' + (W.length === 1 ? "" : "s") + ' with logged moves.</div>' + ltable(["Move", "Trades", "Won", "Money", "Avg R"], rows) + '<div class="hmsm mu">A trade counts once per kind of move. "Stop to entry+ before +1R": the stop went to entry or better while price was under +1R.</div>';
+    var ok = function (m) { return m.alt && !m.alt.na; }, first = function (x, k) { var f = null; x.mv.forEach(function (m) { if (!f && m.kind === k) f = m; }); return f; };
+    var rows = Object.keys(K).map(function (k) { var a = stAgg(K[k]), A = K[k].map(function (x) { return first(x, k); }).filter(ok), hit = 0, eur = 0, ne = 0;
+      A.forEach(function (m) { if (m.alt.hit === (m.k === "sl" ? "sl" : "tp")) hit++; if (m.alt.eur != null) { eur += m.alt.eur; ne++; } });
+      return [esc(k), a.n, stPct(a.wr), '<b class="' + (a.net >= 0 ? "up" : "dn") + '">' + stEur(a.net) + '</b>', a.avgR == null ? "\u2013" : bxRtxt(a.avgR),
+        A.length ? hit + ' of ' + A.length : '<span class="mu">\u2013</span>', ne ? stMvEur(eur) : '<span class="mu">\u2013</span>']; });
+    var M = []; W.forEach(function (x) { x.mv.forEach(function (m) { if (ok(m)) M.push({ x: x, m: m }); }); });
+    var tot = 0, nt = 0; M.forEach(function (z) { if (z.m.alt.eur != null) { tot += z.m.alt.eur; nt++; } });
+    var miss = W.some(function (x) { return x.mv.some(function (m) { return !m.alt; }); });
+    var list = M.slice().sort(function (a, z) { return (z.m.t || z.x.t0) - (a.m.t || a.x.t0); }).slice(0, 20).map(function (z) { var x = z.x, m = z.m, a = m.alt, oldK = m.k === "sl" ? "stop" : "target";
+      var hitTxt = a.hit === (m.k === "sl" ? "sl" : "tp") ? '<b>Yes</b>, ' + stNlTime(a.at) : a.hit ? 'No, the ' + (a.hit === "sl" ? "stop" : "target") + ' came first' : a.open ? 'No, still open a day later' : 'No';
+      return [esc(ctWhen(x.t0 * 1000)) + ' ' + esc(x.mk ? COSTS.name(x.mk) : x.name || "") + ' <span class="' + (x.d > 0 ? "up" : "dn") + '">' + (x.d > 0 ? "buy" : "sell") + '</span>',
+        esc(m.kind) + ' <span class="hmsm mu">' + esc(stMvLv(x, m.from) + ' \u2192 ' + stMvLv(x, m.to)) + '</span>', esc('old ' + oldK + ' hit? ') + hitTxt,
+        bxRtxt(x.rp ? x.rp.taken : a.r + a.dr) + ' vs ' + bxRtxt(a.r), a.eur != null ? stMvEur(a.eur) : bxRtxt(a.dr)]; });
+    return '<div class="hmsm">' + W.length + ' closed trade' + (W.length === 1 ? "" : "s") + ' with logged moves.' + (nt ? ' All moves together made you <b class="' + (tot >= 0 ? "up" : "dn") + '">' + stEur(tot) + '</b> compared with leaving each level where it was.' : '') + '</div>' +
+      ltable(["Move", "Trades", "Won", "Money", "Avg R", "Old level hit", "The move made you"], rows) +
+      (list.length ? '<div class="hmsm" style="margin-top:6px"><b>Each move: was the old level hit, and did the move save or cost money?</b></div>' + ltable(["Trade", "Move", "Old level", "You got vs if left", "The move made you"], list) : '') +
+      (miss ? '<div class="hmsm am">Run <b>Review my trades</b> once more to see whether the old stop or target was hit.</div>' : '') +
+      '<div class="hmsm mu">A trade counts once per kind of move. "Stop to entry+ before +1R": the stop went to entry or better while price was under +1R. "If left": the same trade with that stop or target kept where it was before the move (and later moves of it not made), replayed on the 5-minute chart; if you closed the trade yourself, that close still counts unless the old level was hit first. Green = the move saved you money, red = it cost you money. Hindsight on a few trades: not a rule.</div>';
   }
+  function stMvEur(v) { return '<b class="' + (Math.abs(v) < 0.005 ? "mu" : v > 0 ? "up" : "dn") + '">' + (Math.abs(v) < 0.005 ? "\u20ac0.00" : (v > 0 ? "saved " : "cost ") + stEur(Math.abs(v)).replace(/^[+\u2212-]/, "")) + '</b>'; }
+  function stMvLv(x, v) { var dist = x.sl != null && (x.sl - x.e) * x.d < 0 ? Math.abs(x.e - x.sl) : 0; (x.mv || []).forEach(function (z) { if (!(dist > 0) && z.k === "sl" && z.from != null && (z.from - x.e) * x.d < 0) dist = Math.abs(x.e - z.from); });
+    if (v == null) return "none"; if (!(dist > 0)) return String(v); var r = (v - x.e) * x.d / dist; return (r >= 0 ? "+" : "\u2212") + Math.abs(r).toFixed(1) + "R"; }
   function stOpenPaint() { var jn = $("hmJumpN"), n0 = STO.s ? STO.s.P.length : 0; if (jn) { jn.textContent = n0 || ""; jn.hidden = !n0; } var el = $("stOpen"); if (!el) return; var L = trGet().last; el.innerHTML = stOpenHtml(L && L.T ? L.T : []); var b = $("stORef"); if (b) b.onclick = function () { stOpenRead(true, stOpenPaint); stOpenPaint(); };
     if (!el._big) { el._big = 1; el.addEventListener("click", function (e) { var f = e.target.closest && e.target.closest("[data-ttf]"); if (f) { var v = f.getAttribute("data-ttf"), c = v.lastIndexOf(":"); var tid = v.slice(0, c); ttfSet(tid, v.slice(c + 1)); stOpenPaint(); stNeedBars(tid); return; }
       if (e.target.closest && e.target.closest("[data-ema]")) { emaSet(!emaOn()); stOpenPaint(); if (BIG.o) bigEma(); return; } var t = e.target.closest && e.target.closest("[data-big]"); if (t) bigOpen(t.getAttribute("data-big")); });
