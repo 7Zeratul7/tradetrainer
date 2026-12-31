@@ -169,6 +169,17 @@ const mock = (T0) => {
     const late2 = await pg.evaluate(() => { const L = JSON.parse(localStorage.tt_slog || '{}'); L['77'] = { mk: 'USDJPY', d: 1, e: 162.729, t0: 1798469558, sl0: 162.485, tp0: 163.239, sl: 162.485, tp: 163.239, seen: Math.floor(Date.now() / 1000), mv: [] }; localStorage.tt_slog = JSON.stringify(L);
       const R = TT.st.slRecord([{ id: '77', mk: 'USDJPY', d: 1, e: 162.729, t0: 1798469558, slNow: 162.485, tp: 163.239, sl0: 162.023 }], null); return R['77']; });
     ok(late2.sl0 === 162.023 && late2.mv.length === 1 && late2.mv[0].t == null && late2.mv[0].from === 162.023 && late2.mv[0].to === 162.485, W + ': first stop learnt later from the order history: the earlier move shows as "before" ' + JSON.stringify(late2 && late2.mv));
+    /* Mark's EURUSD sell, 31 Dec: stop moved past entry (in profit); the old app took that stop for the first stop and the card said "no stop" */
+    const prof = await pg.evaluate(() => { const L = JSON.parse(localStorage.tt_slog || '{}'); L['88'] = { mk: 'EURUSD', d: -1, e: 1.06577, t0: 1798500000, sl0: 1.06353, tp0: 1.05293, sl: 1.06353, tp: 1.05293, seen: Math.floor(Date.now() / 1000),
+        mv: [{ t: null, k: 'sl', from: 1.06353, to: 1.06935, r: null }, { t: 1798502000, k: 'sl', from: 1.06935, to: 1.06353, r: 2.7 }] }; localStorage.tt_slog = JSON.stringify(L);
+      const f = TT.st.slFirst(L['88']); const R = TT.st.slRecord([{ id: '88', mk: 'EURUSD', d: -1, e: 1.06577, t0: 1798500000, slNow: 1.06353, tp: 1.05293, sl0: f }], null)['88'];
+      const b = []; for (let i = 0; i < 300; i++) b.push({ t: 1798500000 - 86400 + i * 300, o: 1.064, h: 1.0642, l: 1.0638, c: 1.064 });
+      const o = TT.st.openOne({ id: '88', mk: 'EURUSD', d: -1, e: 1.06577, sl: f, slNow: 1.06353, tp: 1.05293, t0: 1798500000, cost: 0 }, b);
+      const o2 = TT.st.openOne({ id: '89', mk: 'EURUSD', d: -1, e: 1.06577, sl: null, slNow: 1.06353, tp: 1.05293, t0: 1798500000, cost: 0 }, b);
+      const r2 = TT.st.openRules(o2, []).map(x => x.t).join('|');
+      return { f, sl0: R.sl0, mv: R.mv.length, from: R.mv[0] && R.mv[0].from, stopR: o.stopR != null ? +o.stopR.toFixed(2) : null, r: o.r != null, r2 }; });
+    ok(prof.f === 1.06935 && prof.sl0 === 1.06935 && prof.mv === 1 && prof.from === 1.06935 && prof.stopR === 0.63 && prof.r && /past entry at 1\.06353/.test(prof.r2) && !/Set a stop/.test(prof.r2),
+      W + ': a stop moved past entry is recognised: the real first stop is put back, the stop shows +0.63R, and without a first stop the card says the stop is past entry ' + JSON.stringify(prof));
     const auto = await pg.evaluate(() => { clearTimeout(TT.tr.A().due); TT.tr.A().due = 0; TT.tr.seen(['300', '301']); const a = !!TT.tr.A().due; TT.tr.seen(['300', '301']); TT.tr.seen(['300']); const b = !!TT.tr.A().due; clearTimeout(TT.tr.A().due); TT.tr.A().due = 0; return [a, b]; });
     ok(!auto[0] && auto[1], W + ': a position that disappears (closed) schedules a review by itself ' + JSON.stringify(auto));
     await pg.click('#stOpen .stobig');

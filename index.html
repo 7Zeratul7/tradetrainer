@@ -1253,7 +1253,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.36.0", build: "2026-12-30", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.36.0", build: "2026-12-31", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -20986,7 +20986,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.hb = { side: hbSide, etf: hbEtf, etfCheck: hbEtfCheck, boardAt: trBoardAt }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, moveAlt: trMoveAlt, eurPx: trEurPx, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, tgt: function (T) { return labTargets(T); }, slRecord: function (l, px) { return slRecord(l, px); }, sto: function () { return STO; }, openOne: function (p, b, q) { return stOpenOne(p, b, q); }, openRules: function (o, T) { return stOpenRules(o, T, 1); }, openHtml: function (T) { return stOpenHtml(T); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.hb = { side: hbSide, etf: hbEtf, etfCheck: hbEtfCheck, boardAt: trBoardAt }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, moveAlt: trMoveAlt, eurPx: trEurPx, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, tgt: function (T) { return labTargets(T); }, slRecord: function (l, px) { return slRecord(l, px); }, slFirst: function (q) { return slFirst(q); }, sto: function () { return STO; }, openOne: function (p, b, q) { return stOpenOne(p, b, q); }, openRules: function (o, T) { return stOpenRules(o, T, 1); }, openHtml: function (T) { return stOpenHtml(T); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -21253,7 +21253,8 @@ var PROG = (function () {
             say((T.filter(function (x) { return x._new && !have[x.id]; }).length) + " new closed trade(s) since the last review."); }
           var noAlt = function (x) { return x.mv && x.mv.some(function (m) { return !m.alt; }); };
           T.forEach(function (x) { if (prev && !x._new && !(x.t1 > cut) && !noAlt(x)) return; x.name = names[x.sym] || x.name || String(x.sym);
-            var q = Lg[x.id]; if (q && q.mv && q.mv.length) x.mv = q.mv.map(function (m) { return { t: m.t, k: m.k, from: m.from, to: m.to, r: m.r, toR: slR(q, m.to) != null ? +slR(q, m.to).toFixed(2) : null, kind: slKind(q, m) }; }); });
+            var q = Lg[x.id], f0 = slFirst(q); if (f0 != null && (x.sl == null || !slLoss(x.d, x.e, x.sl))) x.sl = f0;
+            if (q && q.mv && q.mv.length) x.mv = q.mv.map(function (m) { return { t: m.t, k: m.k, from: m.from, to: m.to, r: m.r, toR: slR(q, m.to) != null ? +slR(q, m.to).toFixed(2) : null, kind: slKind(q, m) }; }); });
           var redo = function (x) { return !prev || x._new || x.t1 > cut || !x.rp || noAlt(x); };
           if (!prev) say(T.length + " closed trades found. Replaying them on the price history.");
           var mks = {}; T.forEach(function (x) { if (x.mk && redo(x)) mks[x.mk] = Math.min(mks[x.mk] || 1e12, x.t0); });
@@ -22135,14 +22136,29 @@ var PROG = (function () {
      while the app is open). Kept in tt_slog (synced; moves from two devices are merged), joined to the trade at the review. */
   var SLOG_KEY = "tt_slog";
   function slGet() { try { return JSON.parse(localStorage.getItem(SLOG_KEY)) || {}; } catch (e) { return {}; } }
+  /** a first stop is always on the losing side of entry: a stop past entry (in profit) is a later move, never the first stop */
+  function slLoss(d, e, v) { return v != null && e != null && (e - v) * d > 1e-12; }
+  /** the earliest stop on the losing side the log knows for a trade: its first stop, else the first such stop it saw moved */
+  function slFirst(q) {
+    if (!q) return null; if (slLoss(q.d, q.e, q.sl0)) return q.sl0;
+    var mv = (q.mv || []).filter(function (m) { return m.k === "sl"; });
+    for (var i = 0; i < mv.length; i++) { if (slLoss(q.d, q.e, mv[i].from)) return mv[i].from; if (slLoss(q.d, q.e, mv[i].to)) return mv[i].to; }
+    return slLoss(q.d, q.e, q.sl) ? q.sl : null;
+  }
   /** p: { id, mk, d, e, t0, slNow, tp, sl0 (first stop, if known) }; px: price now (or null) */
   function slRecord(list, px) {
     var L = slGet(), now = Math.floor(Date.now() / 1000), ch = false;
     list.forEach(function (p) {
       var id = String(p.id), q = L[id];
-      if (!q) { q = L[id] = { mk: p.mk, d: p.d, e: p.e, t0: p.t0, sl0: p.sl0 != null ? p.sl0 : p.slNow, tp0: p.tp, sl: p.slNow, tp: p.tp, seen: now, mv: [] }; ch = true;
+      if (p.sl0 != null && !slLoss(p.d, p.e, p.sl0)) p.sl0 = null;
+      if (!q) { q = L[id] = { mk: p.mk, d: p.d, e: p.e, t0: p.t0, sl0: p.sl0 != null ? p.sl0 : slLoss(p.d, p.e, p.slNow) ? p.slNow : null, tp0: p.tp, sl: p.slNow, tp: p.tp, seen: now, mv: [] }; ch = true;
         /* the stop is already somewhere else than the first stop: that move happened before the app saw it */
         if (p.sl0 != null && p.slNow != null && Math.abs(p.sl0 - p.slNow) > 1e-9) q.mv.push({ t: null, k: "sl", from: p.sl0, to: p.slNow, r: null }); }
+      /* repair: a first stop past entry (in profit) was a later stop taken for the first one (v4.35.0 and older); put the real one back
+         and drop the made-up "before" move that started from it */
+      if (q.sl0 != null && !slLoss(q.d, q.e, q.sl0)) { var bad = q.sl0, good = p.sl0 != null ? p.sl0 : null;
+        q.mv = q.mv.filter(function (m) { return !(m.t == null && m.k === "sl" && m.from != null && Math.abs(m.from - bad) < 1e-9); });
+        q.sl0 = good != null ? good : slFirst(q); ch = true; }
       if (p.sl0 != null && q.sl0 !== p.sl0 && !q.mv.some(function (m) { return m.t == null; })) { q.sl0 = p.sl0; ch = true; }
       /* the first stop came in later (the Trade tab saw the trade first, without the order history): the stop the app first saw
          is already a move away from it, made before the app saw it */
@@ -22188,11 +22204,18 @@ var PROG = (function () {
         if (!pos.length) { api.close(); return end(null, []); }
         var from = Math.min.apply(null, pos.map(function (p) { return p.t0; })) * 1000 - 6e5;
         api.req(2175, { ctidTraderAccountId: A.acct, fromTimestamp: Math.floor(from), toTimestamp: Date.now() }, function (q) {
-          var first = {}; (q.order || []).slice().sort(function (a, z) { return (+((a.tradeData || {}).openTimestamp) || 0) - (+((z.tradeData || {}).openTimestamp) || 0); }).forEach(function (o) {
-            var id = String(o.positionId); if (!id || first[id] != null) return;
-            if (o.stopLoss > 0) first[id] = +o.stopLoss; else if (o.relativeStopLoss > 0 && o.executionPrice > 0) first[id] = +o.executionPrice - ((o.tradeData || {}).tradeSide === 2 ? -1 : 1) * o.relativeStopLoss / 1e5;
-            else if ((o.orderType === 4 || o.orderType === "STOP_LOSS_TAKE_PROFIT") && o.stopPrice > 0) first[id] = +o.stopPrice; });
-          var mks = {}; var LgS = slGet(); pos.forEach(function (p) { var q0 = LgS[p.id]; p.sl = first[p.id] != null ? first[p.id] : q0 && q0.sl0 != null ? q0.sl0 : p.slNow; if (p.mk) mks[p.mk] = Math.min(mks[p.mk] || 1e12, p.t0 - 86400, stFromFor(p.id, p.t0)); });
+          /* the first stop: one set on the opening order wins; else the first stop the app logged; else cTrader's stop order
+             (that one shows where the stop is NOW, so after a move it is not the first stop). A stop past entry is never the first stop. */
+          var ent = {}, first = {}, prot = {}; pos.forEach(function (p) { ent[p.id] = p; });
+          (q.order || []).slice().sort(function (a, z) { return (+((a.tradeData || {}).openTimestamp) || 0) - (+((z.tradeData || {}).openTimestamp) || 0); }).forEach(function (o) {
+            var id = String(o.positionId), P0 = ent[id], v = null; if (!id || !P0) return;
+            if (o.orderType === 4 || o.orderType === "STOP_LOSS_TAKE_PROFIT") { if (o.stopPrice > 0 && prot[id] == null && slLoss(P0.d, P0.e, +o.stopPrice)) prot[id] = +o.stopPrice; return; }
+            if (first[id] != null) return;
+            if (o.stopLoss > 0) v = +o.stopLoss; else if (o.relativeStopLoss > 0 && o.executionPrice > 0) v = +o.executionPrice - ((o.tradeData || {}).tradeSide === 2 ? -1 : 1) * o.relativeStopLoss / 1e5;
+            if (slLoss(P0.d, P0.e, v)) first[id] = v; });
+          var mks = {}; var LgS = slGet(); pos.forEach(function (p) { var f0 = slFirst(LgS[p.id]);
+            p.sl = first[p.id] != null ? first[p.id] : f0 != null ? f0 : prot[p.id] != null ? prot[p.id] : slLoss(p.d, p.e, p.slNow) ? p.slNow : null;
+            if (p.mk) mks[p.mk] = Math.min(mks[p.mk] || 1e12, p.t0 - 86400, stFromFor(p.id, p.t0)); });
           var list = Object.keys(mks), k = 0, bars = {};
           /* the bars from history stop at the last closed bar or lag behind: the live bid/ask goes on top, so the card shows what cTrader shows */
           var live = {}, spots = function (cb) {
@@ -22390,7 +22413,8 @@ var PROG = (function () {
       else if (k === "lock") { if (o.r == null) return; C.push(o.mfe >= 1.5 ? (o.stopR != null && o.stopR >= 0.99 ? { s: "up", t: KEPT, d: nm + ": your stop is at " + rs(o.stopR) + "." } : { s: "am", t: "Move your stop to " + f(o.lockPx) + " (+1R) now", d: nm + ". It reached +" + o.mfe.toFixed(1) + "R." }) : { s: "mu", t: "Nothing to do yet. At " + f(o.at15) + " (+1.5R) move your stop to " + f(o.lockPx) + " (+1R)", d: nm + "." }); }
       else { var v = r.R.test(x); C.push(v == null ? { s: "mu", t: "Does not apply to this trade", d: nm + "." } : v ? { s: "up", t: KEPT, d: nm + "." } : { s: "am", t: "Nothing to change now. Skip trades like this next time", d: nm + ": broken at entry. Your replay without such trades: " + sgn(r.dR) + "." }); }
     });
-    if (o.r == null) C.push({ s: "am", t: "Set a stop in cTrader now", d: "No stop found, so the trade has no 1R and no rule can be checked." });
+    if (o.r == null) C.push(o.slNow != null && !slLoss(o.d, o.e, o.slNow) ? { s: "up", t: "Kept: your stop is past entry at " + f(o.slNow), d: "This trade can no longer lose. The app never saw your first stop, so it has no 1R to check the other rules with." }
+      : { s: "am", t: "Set a stop in cTrader now", d: "No stop found, so the trade has no 1R and no rule can be checked." });
     if (!act.length) C.push({ s: "mu", t: "No active rules yet: nothing to check", d: "None of the tested rules has proven itself on your trades. See the rule lab." });
     /* only active rules: the week's focus, the best-slot map and unproven target plans stay off this list */
     var why = labTgtWhy(TQ), tpTxt = function () { return o.tp != null ? "Your TP is at " + f(o.tp) + " (+" + o.tpR.toFixed(1) + "R). " : "You have no TP. "; };
