@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.40.0', W + ': version 4.14.0');
+    ok(await pg.textContent('#verTag') === 'v4.41.0', W + ': version 4.14.0');
     ok(/Open the dashboard/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();
@@ -41,17 +41,21 @@ const srv = http.createServer((q, r) => {
     ok(S.mk[0][0] === 'Gold' && S.mk[S.mk.length - 1][0] === 'EURUSD', W + ': markets sorted best to worst ' + JSON.stringify(S.mk));
     ok(S.hb.some(h => h[0] === '09\u201312' && h[1] === 24) && S.hb.some(h => /15\u201316/.test(h[0]) && h[1] === 20), W + ': hour blocks on Dutch time ' + JSON.stringify(S.hb));
     ok(S.rev === 10 && S.flip === 10, W + ': ten flips straight after a loss found (' + S.rev + ', ' + S.flip + ')');
-    ok(S.wkd > 4 && S.fb.includes('dn:Weekend trading') && S.fb.includes('dn:Leak: EURUSD') && S.fb.some(f => /^up:Your edge: Gold/.test(f)), W + ': feedback names edge, leak and weekend ' + JSON.stringify(S.fb));
+    ok(S.wkd > 4 && S.fb.some(f => /^am:Weekend /.test(f)) && S.fb.includes('dn:Trade EURUSD like this') && !S.fb.some(f => /Leak|alone|off:/.test(f)) && S.fb.some(f => /^up:Your edge: Gold/.test(f)), W + ': feedback names edge, leak and weekend ' + JSON.stringify(S.fb));
     ok(S.q && /No new trades 15:00\u201316:00/.test(S.q.go), W + ': costly hour says which hours: ' + (S.q && S.q.go));
     ok(!S.fb.some(f => /smaller|lower risk|less risk|reduce/i.test(f + '')), W + ': no advice to lower risk or size');
     const wk = await pg.evaluate(() => ['2026-11-30', '2026-12-28', '2027-01-04', '2026-01-01', '2020-12-31'].map(TT.st.week).join(','));
     ok(wk === '49,53,1,1,53', W + ': ISO week numbers (' + wk + ')');
     const Z = await pg.evaluate(([T]) => TT.st.streaks(T.map(x => ({ ...x }))).map(z => z.R.short + ':' + z.cur + '/' + z.best + '/' + z.ok + '/' + z.last.length), [T]);
-    ok(Z.length === 2 && Z.includes('Skip 15–16h:2/3/12/20') && !Z.some(z => /lock|BTC/.test(z)), W + ': streaks only for rules the lab proved (BTC has too few trades; the +1R lock is only a variant of the better 2R target) ' + JSON.stringify(Z));
+    ok(Z.length === 1 && Z.includes('Skip 15–16h:2/3/12/20') && !Z.some(z => /lock|BTC/.test(z)), W + ': streaks only for rules the lab proved (BTC has too few trades; the +1R lock is only a variant of the better 2R target) ' + JSON.stringify(Z));
     const lab = await pg.evaluate(([T]) => TT.st.lab(T.map(x => ({ ...x }))).map(r => r.id + ':' + r.s), [T]);
-    ok(!lab.some(l => /BTC/.test(l)) && lab.includes('quick:mu') && lab.includes('hour:15-16:up') && lab.includes('mk:XAUUSD:dn') && lab.includes('tp:2:up') && lab.includes('lock:alt') && lab.filter(l => /:up$/.test(l) && /^(tp|lock|be|sw|half|trail|ch|b2|l2|c22|tstop)/.test(l)).length === 1, W + ': rule lab verdicts (one active exit plan, the rest variants) ' + JSON.stringify(lab));
+    ok(!lab.some(l => /BTC/.test(l)) && lab.includes('quick:mu') && lab.includes('hour:15-16:up') && !lab.some(l => /^(mk|wkd)(:|$)/.test(l)) && lab.includes('tp:2:up') && lab.includes('lock:alt') && lab.filter(l => /:up$/.test(l) && /^(tp|lock|be|sw|half|trail|ch|b2|l2|c22|tstop)/.test(l)).length === 1, W + ': rule lab verdicts (one active exit plan, the rest variants) ' + JSON.stringify(lab));
+    { const B = await pg.evaluate(([T]) => { const C = T.map(x => ({ ...x })); for (let i = 0; i < 3; i++) { const t = C[C.length - 1].t0 + 7200 * (i + 1); C.push({ ...C[C.length - 1], id: 'b' + i, t0: t, t1: t + 600 }); }
+        const L = TT.st.lab(C); return { ids: L.filter(r => /BTCUSD/.test(r.id)).map(r => r.id + ':' + r.s), fb: TT.st.calc(C, 0).fb.map(f => f.t + ' | ' + f.go) }; }, [T]);
+      ok(['flip:BTCUSD', 'wait:BTCUSD', 'chase:BTCUSD', 'qhold:BTCUSD', 'wb:BTCUSD:0.25', 'wb:BTCUSD:0.5'].every(k => B.ids.some(i => i.startsWith(k + ':'))) && !B.ids.some(i => /^mk:/.test(i)), W + ': 5+ BTC trades get BTC rules for how to trade it, no "No BTC" rule ' + JSON.stringify(B.ids));
+      ok(!B.fb.some(f => /Leave|alone|Weekends off/.test(f)), W + ': no "don\'t trade" feedback ' + JSON.stringify(B.fb)); }
     const Zh = await pg.evaluate(([T]) => TT.st.streaks(T.map(x => ({ ...x, rp: x.rp ? { ...x.rp, lk: x.rp.lkOn ? x.rp.taken - 0.5 : x.rp.taken } : x.rp }))).map(z => z.R.short), [T]);
-    ok(Zh.length === 2 && !Zh.includes('+1R lock'), W + ': a lock rule that hurts in the replay is not one of the rules ' + JSON.stringify(Zh));
+    ok(Zh.length === 1 && !Zh.includes('+1R lock'), W + ': a lock rule that hurts in the replay is not one of the rules ' + JSON.stringify(Zh));
     const sl = await pg.evaluate(([T]) => { const M = TT.st.slots(T.map(x => ({ ...x }))); return [M.Gold['09\u201312'].n, M.EURUSD['15\u201316 US open'].net]; }, [T]);
     ok(sl[0] === 20 && sl[1] === -100, W + ': best-slot map cells ' + JSON.stringify(sl));
     const fo = await pg.evaluate(([T, now]) => { localStorage.removeItem('tt_st'); const C = T.map(x => ({ ...x })); const G = TT.st.focus(C, now * 1000); const f = G.F[G.wk]; const sc = TT.st.score(C, G.wk, f.spec); return { wk: G.wk, spec: f.spec, n: sc.n, again: JSON.stringify(TT.st.focus(C.slice(0, 5), now * 1000).F[G.wk].spec) === JSON.stringify(f.spec) }; }, [T, now]);
@@ -97,7 +101,7 @@ const srv = http.createServer((q, r) => {
       return { open: d.open, sum: d.querySelector('summary').textContent, top: st(top), rest: st(d) }; });
     ok(labF && !labF.open && /^Show the other \d+ rules?/.test(labF.sum) && labF.rest.length > 0 && labF.rest.every(s => !/Active|Variant/.test(s)) && labF.top.every(s => /Active|Variant/.test(s)), W + ': rule lab shows only Active/Variant rules, the rest folded ' + JSON.stringify(labF && { sum: labF.sum, top: labF.top, rest: labF.rest.length }));
     const why = await pg.$$eval('.labwhy', e => e.map(x => x.textContent));
-    ok(why.some(t => /^Helped in both halves/.test(t)) && why.some(t => /^Also helped .* You can only use one way to exit/.test(t)) && why.some(t => /^Only \d+ trades? so far, 15 needed/.test(t)) && why.some(t => /^Helped overall .*not a rule yet/.test(t)) && why.some(t => /cost you|almost no difference/.test(t)), W + ': each rule says why it has its status ' + JSON.stringify(why.filter(t => /not a rule yet|cost you/.test(t)).slice(0, 2)));
+    ok(why.some(t => /^Helped in both halves/.test(t)) && why.some(t => /^Also helped .* You can only use one way to exit/.test(t)) && why.some(t => /^Only \d+ trades? so far, 15 needed/.test(t)) && (!labF.rest.includes('Not steady') || why.some(t => /^Helped overall .*not a rule yet/.test(t))) && why.some(t => /cost you|almost no difference/.test(t)), W + ': each rule says why it has its status ' + JSON.stringify(why.filter(t => /not a rule yet|cost you/.test(t)).slice(0, 2)));
     await pg.click('details.labrest summary'); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => document.querySelector('details.labrest').open && window.ttLabRest === true), W + ': tapping opens the other rules and remembers it');
     await pg.click('details.labrest summary'); await pg.waitForTimeout(100);
