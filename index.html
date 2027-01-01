@@ -788,7 +788,7 @@
   .stpkb{height:12px}.stpkt{height:100%;background:var(--bg3);border:1px solid var(--line);border-radius:4px;overflow:hidden}.stpkt b{display:block;height:100%}.stpkt b.up{background:var(--up)}.stpkt b.am{background:var(--amber)}.stpkt b.dn{background:var(--dn)}
   @media(max-width:620px){.stpkr{grid-template-columns:1fr 92px}.stpkb{grid-column:1/-1;grid-row:2}}
   .stmv{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12px}.stmv ul{margin:4px 0 0 16px}.stmv li{margin:2px 0}
-  .labst{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--bg3);color:var(--muted)}.labst.up{background:#12301f;color:var(--up)}.labst.dn{background:#331814;color:var(--dn)}.labst.am{background:#241a08;color:var(--amber)}.strules{margin-top:12px;padding:10px 12px;border:1px solid #20452f;border-left:4px solid var(--up);border-radius:10px;background:#0f1d16;font-size:13px;line-height:1.5}.strules h4{font-size:15px;color:var(--up);margin-bottom:4px}.strules h4 .mu{font-weight:400;font-size:12px}.strules ol{margin:4px 0 6px 20px}.strules li{margin:3px 0}
+  .labst{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--bg3);color:var(--muted)}.labst.up{background:#12301f;color:var(--up)}.labst.dn{background:#331814;color:var(--dn)}.labst.am{background:#241a08;color:var(--amber)}.strules{margin-top:12px;padding:10px 12px;border:1px solid #20452f;border-left:4px solid var(--up);border-radius:10px;background:#0f1d16;font-size:13px;line-height:1.5}.strules h4{font-size:15px;color:var(--up);margin-bottom:4px}.strules h4 .mu{font-weight:400;font-size:12px}.strules ol{margin:4px 0 6px 20px}.strules li{margin:3px 0}.stmk{margin-top:10px;padding:10px 12px;border:1px solid #4a3a12;border-left:4px solid var(--amber);border-radius:10px;background:#1c170b;font-size:13px;line-height:1.5}.stmk h4{font-size:15px;color:var(--amber);margin-bottom:4px}.stmk h4 .mu{font-weight:400;font-size:12px}.stmk ol{margin:4px 0 6px 20px}.stmk li{margin:3px 0}
   .labst.alt{background:#12301f;color:var(--up);opacity:.6}
   .sthint{font-size:12px;color:var(--muted);margin-bottom:6px}
   .stopen{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}
@@ -1265,7 +1265,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.38.1", build: "2026-12-31", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.39.0", build: "2027-01-01", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -12080,7 +12080,7 @@ var PROG = (function () {
       });
       var box = el.querySelector(".lnowp");
       box.innerHTML = '<div class="lnowt"><b>' + (t.weekday ? t.weekday + " " + t.day + " " + t.month + " " + t.year + " · " : "") + lhm(t.H) + '</b> <span class="mu">your time, Amsterdam (' + t.timeZoneName + ')</span></div>' +
-        (t.wd === 6 || (t.wd === 7 && t.H < 23) || (t.wd === 5 && t.H >= 23) ? '<div class="lnowx">Weekend: only BTCUSD trades, thin and with wider spreads. Range rules, smaller size.</div>' : '') +
+        (t.wd === 6 || (t.wd === 7 && t.H < 23) || (t.wd === 5 && t.H >= 23) ? '<div class="lnowx">Weekend: only BTCUSD trades, thinner and with wider spreads. Trade it with your BTC plan (Dashboard, rule lab: \u201cTrade BTCUSD like this\u201d).</div>' : '') +
         '<div class="lnowg">' + rows.join("") + '</div>' +
         (ev ? '<div class="lnowx">Next on the clock: <b>' + ev.name + '</b> at ' + lhm(ev.h) + (ev.dd ? ' on ' + LDAYS[ev.wd] : '') + ' — in ' + lIn(ev.mins) + '</div>' : '') +
         (Math.abs(t.nyDiff - 6) > 0.01 ? '<div class="lwarn" style="margin:8px 0 0">This week New York is <b>' + t.nyDiff + ' hours</b> behind you instead of 6: the clocks change on different dates. US times (US data, the US open and close, EIA, FOMC) are <b>' + (t.nyDiff < 6 ? 'one hour earlier' : 'one hour later') + '</b> than the timeline shows.</div>' : '');
@@ -14386,7 +14386,7 @@ var PROG = (function () {
           "Don't chase the first news bar. After it closes, read it like any breakout: follow-through → trade the first pullback; no follow-through → wait for the failure.",
           "If you are already in a trade with a good profit before a big release, taking half or all of it off is reasonable. The release is a reason on the calendar, the same way a rejection at a magnet is a reason on the chart."]) +
         lh("Weekend: BTCUSD") +
-        lp("Bitcoin trades through the weekend at most brokers, but with fewer participants: more trading ranges, sudden spikes, and wider spreads. Use range rules unless there is a clear breakout with follow-through, and trade smaller.");
+        lp("Bitcoin trades through the weekend at most brokers, but with fewer participants: more trading ranges, sudden spikes, and wider spreads. Use range rules unless there is a clear breakout with follow-through. Your own BTC plan, tested on your trades, is in the rule lab on the Dashboard (\u201cTrade BTCUSD like this\u201d).");
     },
     quiz: [
       { q: "What time does the US cash session open, in Amsterdam, in a normal week?", o: ["14:30", "15:30", "16:00"], a: 1, why: "09:30 New York time is 15:30 in Amsterdam (14:30 in the weeks when the clocks differ)." },
@@ -19869,10 +19869,10 @@ var PROG = (function () {
     return o;
   }
   /** the hour on the Dutch clock: green 09-11 and 15-17, amber next to them, red at night, midday and late evening */
-  function hmHourChk(dt) {
+  function hmHourChk(dt, mk) {
     var p = {}; try { new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Amsterdam", hour: "numeric", hourCycle: "h23", weekday: "short" }).formatToParts(dt || new Date()).forEach(function (x) { p[x.type] = x.value; }); } catch (e) { return null; }
     var h = +p.hour, we = p.weekday === "Sat" || p.weekday === "Sun", hh = ("0" + h).slice(-2) + ":00";
-    if (we) return ["dn", "Weekend: thin markets. Weekend trades were among the worst in the test."];
+    if (we) return mk === "BTCUSD" ? ["am", "Weekend: BTCUSD trades with fewer people and wider spreads. Same plan as on weekdays: see \u201cTrade BTCUSD like this\u201d below."] : ["dn", "Weekend: this market is closed."];
     if (h === 15) return ["dn", "US open (15:00\u201316:00): in your own trades this hour cost \u2212\u20AC129 in 20 trades, mostly gold with stops that were too wide. Enter before 15:00 or wait until 16:00."];
     if ((h >= 9 && h < 11) || h === 16) return ["up", "Busy hour (" + hh + "): London or New York is open and settled. The best hours in the test."];
     if (h === 8 || h === 13 || h === 14 || h === 17 || h === 18) return ["am", "Quieter hour (" + hh + "). The best hours are 09\u201311 and 16\u201317."];
@@ -20151,7 +20151,9 @@ var PROG = (function () {
     if (X && dist > 0) { var q = dist / X.atr;
       dot(q >= 0.2 ? "up" : q >= 0.1 ? "am" : "dn", "Stop = " + Math.round(q * 100) + "% of the daily range (" + f(X.atr) + "). " + (q >= 0.2 ? "Outside the noise." : "Under 1/5 the stop sits in the noise: stops under 1/10 lost 0.2R a trade in the test. A wider stop with a smaller size is better.")); }
     if (costR != null && isFinite(costR)) dot(costR <= 0.05 ? "up" : costR <= 0.1 ? "am" : "dn", "Costs = " + Math.round(costR * 100) + "% of the risk. " + (costR <= 0.05 ? "Fine." : costR <= 0.1 ? "On the high side: aim for 5% or less." : "Too high: above 10% nothing was profitable in the test, whatever the win rate. Use a wider stop or another market."));
-    var hc = hmHourChk(); if (hc) dot(hc[0], hc[1]);
+    var hc = hmHourChk(null, mk); if (hc) dot(hc[0], hc[1]);
+    if (LAB_MKR.indexOf(mk) >= 0) { var TL = trGet().last, PL = TL && TL.T ? labMkLines(labMkPlan(TL.T, mk)) : [];
+      if (PL.length) dot("am", "<b>Trade " + esc(COSTS.name(mk) || mk) + " like this</b> (your own " + esc(COSTS.name(mk) || mk) + " trades):" + PL.map(function (l) { return '<br>\u2022 ' + esc(l.t) + ' <span class="mu">(' + esc(l.d) + ')</span>'; }).join("")); }
     hmNewsCheck(mk, dot);
     hmHoursCheck(mk, dot);
     stSlotCheck(mk, dot);
@@ -21245,11 +21247,15 @@ var PROG = (function () {
     if (hb.length >= 12 && dist > 0) { var q14 = hb.slice(-14); q14.forEach(function (z) { atr += z.h - z.l; }); atr /= q14.length;
       var ema = hb[0].c, a = 2 / 21; hb.forEach(function (z) { ema = z.c * a + ema * (1 - a); });
       ex.atrR = f(atr / dist); ex.ema = (T.e - ema) * d > 0 ? 1 : -1; ex.ext = atr > 0 ? f(Math.abs(T.e - ema) / atr) : null;
-      ex.d12 = (T.e - hb[hb.length - 12].c) * d > 0 ? 1 : -1; }
+      ex.d12 = (T.e - hb[hb.length - 12].c) * d > 0 ? 1 : -1;
+      /* chasing: where the entry sits in the last hour's range, counted your way (1 = at the top for a buy, the bottom for a
+         sell), and how big that hour was in hour-ATRs (a spike is 1.5+) */
+      if (i >= 12) { var h1 = -1e18, l1 = 1e18; for (m = i - 12; m < i; m++) { h1 = Math.max(h1, b[m].h); l1 = Math.min(l1, b[m].l); }
+        if (h1 > l1) { ex.chs = f(Math.max(0, Math.min(1.5, d > 0 ? (T.e - l1) / (h1 - l1) : (h1 - T.e) / (h1 - l1)))); ex.chm = f((h1 - l1) / atr); } } }
     /* what the market board showed at entry on the 1-hour and 4-hour charts: 1 = with the trade, -1 = against it, 0 = neither */
     ex.b1 = trBoardAt(b, i, T.t0, 3600, 0, d); ex.b4 = trBoardAt(b, i, T.t0, 14400, 7200, d);
     /* one rule on the chart: tp = target in R (or null), mv(pk, stop) = the new stop after the best price pk */
-    var sim = function (tp, mv) { var stop = -1, pk = -1e9, last = i;   /* from the bar after entry: the entry bar also holds prices from before you were in */
+    var sim = function (tp, mv, s0) { var stop = s0 != null ? s0 : -1, pk = -1e9, last = i;   /* from the bar after entry: the entry bar also holds prices from before you were in */
       for (k = i + 1; k < n && b[k].t < end; k++) { if (L(k) <= stop) return stop; if (tp != null && H(k) >= tp) return tp;
         pk = Math.max(pk, H(k)); if (mv) stop = Math.max(stop, mv(pk, stop)); last = k; }
       return R(b[last].c); };
@@ -21257,6 +21263,8 @@ var PROG = (function () {
     var best = 0, bestT = null, stopT = null; for (k = i + 1; k < n && b[k].t < end; k++) { if (L(k) <= -1) { stopT = b[k].t; break; } if (H(k) > best) { best = H(k); bestT = b[k].t; } }
     ex.best = f(best); ex.bestT = bestT; ex.stopT = stopT;
     [1.5, 2, 3, 4, 5].forEach(function (x) { ex["tp" + x] = f(sim(x)); }); ex.hold = f(sim(null));
+    /* the stop a little past your level: 0.25R / 0.5R further (same lot, so a full stop-out costs 1.25R / 1.5R), target +3R */
+    ex.wb25 = f(sim(3, null, -1.25)); ex.wb50 = f(sim(3, null, -1.5));
     var lvl = trSwing(b, i, d, R);
     ex.swR = f(lvl); ex.sw = lvl != null ? f(sim(lvl)) : null;
     /* swing variants: the last swing at least 1R / 1.5R away; swing or 3R, whichever is further; 0.1R in front of the swing;
@@ -21623,20 +21631,24 @@ var PROG = (function () {
   function stEur(v, cur) { return (v >= 0 ? "+" : "\u2212") + (cur || "\u20AC") + Math.abs(v).toFixed(Math.abs(v) >= 100 ? 0 : 2); }
   function stPct(v) { return Math.round(v * 100) + "%"; }
   /** feedback from your own numbers: s = up (keep doing), am (worth a look), dn (costs you money). imp = euros at stake, to pick the one thing to change */
+  function stAllT(S) { var L = trGet().last; return L && L.T && L.T.length ? L.T : S.L; }
   function stFeedback(S, days) {
     var F = [], e = function (v) { return stEur(v); };
     if (S.A.n < 10) return [{ s: "mu", t: "Not enough trades yet", d: S.A.n + " trades in this period. From about 20 trades the patterns start to mean something.", imp: 0 }];
     var edge = S.mk.filter(function (g) { return g.a.n >= 8 && g.a.net > 0; }).slice(0, 2);
     if (edge.length) F.push({ s: "up", t: "Your edge: " + edge.map(function (g) { return g.k; }).join(" and "), d: edge.map(function (g) { return g.k + " " + e(g.a.net) + " over " + g.a.n + " trades, " + stPct(g.a.wr) + " won"; }).join("; ") + ".", go: "Make " + (edge.length > 1 ? "these" : "this") + " your main market" + (edge.length > 1 ? "s" : "") + ": look here first every session.", imp: 0 });
     S.mk.filter(function (g) { return g.a.n >= 5 && g.a.net <= -15; }).slice().sort(function (a, z) { return a.a.net - z.a.net; }).slice(0, 2).forEach(function (g) {
-      F.push({ s: "dn", t: "Leak: " + g.k, d: g.k + " lost " + e(g.a.net).slice(1) + " over " + g.a.n + " trades (" + g.a.w + " won)." + (S.A.net - g.a.net > S.A.net ? " Without it you would be at " + e(S.A.net - g.a.net) + "." : ""), go: "Leave " + g.k + " alone for your next 20 trades. Come back to it when your main markets are steady.", imp: -g.a.net, rule: g.L[0].mk ? { k: "mk", mk: g.L[0].mk } : null });
+      var mk0 = g.L[0].mk, ln = labMkLines(mk0 ? labMkPlan(stAllT(S), mk0) : null).filter(function (l) { return l.s !== "dn"; }).map(function (l) { return l.t.charAt(0).toLowerCase() + l.t.slice(1); });
+      F.push({ s: "dn", t: "Trade " + g.k + " like this", d: g.k + " lost " + e(g.a.net).slice(1) + " over " + g.a.n + " trades (" + g.a.w + " won).", go: ln.length ? "On " + g.k + ": " + ln.join("; ") + ". See \u201cTrade " + g.k + " like this\u201d in the rule lab." : "Use " + g.k + "'s target plan and check its trades in the rule lab: its own rules appear there as they are tested.", imp: -g.a.net, mk: mk0 || null });
     });
     var hb = S.hb.filter(function (g) { return g.a.n >= 8; }).slice().sort(function (a, z) { return z.a.net - a.a.net; });
     if (hb.length && hb[0].a.net > 0) F.push({ s: "up", t: "Best time: " + hb[0].k, d: hb[0].a.n + " trades made " + e(hb[0].a.net) + " with " + stPct(hb[0].a.wr) + " won (Dutch time, by when you opened).", go: "Be at the screen for this block.", imp: 0 });
     S.hb.filter(function (g) { return g.a.n >= 5 && g.a.net <= -15; }).slice().sort(function (a, z) { return a.a.net - z.a.net; }).slice(0, 2).forEach(function (g) {
       F.push({ s: "dn", t: "Costly time: " + g.k, d: g.a.n + " trades opened here lost " + e(g.a.net).slice(1) + ", " + stPct(g.a.wr) + " won.", go: "No new trades " + g.k.replace(/^.*?(\d\d)\u2013(\d\d).*$/, "$1:00\u2013$2:00") + " (Dutch time). Set a phone alarm at the start as a reminder.", imp: -g.a.net, rule: (function () { var h = ST_HB.filter(function (b) { return b[2] === g.k; })[0]; return h ? { k: "hour", h0: h[0], h1: h[1] } : null; })() });
     });
-    if (S.wkd.n >= 3 && S.wkd.net < 0) F.push({ s: "dn", t: "Weekend trading", d: S.wkd.n + " weekend trades lost " + e(S.wkd.net).slice(1) + ".", go: "Weekends off: thin markets, wide spreads, and your results show it.", imp: -S.wkd.net, rule: { k: "wkd" } });
+    if (S.wkd.n >= 3 && S.wkd.net < 0) { var wm = {}; S.L.forEach(function (x) { if (x._nl.wd === "Sat" || x._nl.wd === "Sun") wm[x.mk] = 1; }); var wk1 = Object.keys(wm).length === 1 ? Object.keys(wm)[0] : null, wkN = wk1 ? COSTS.name(wk1) || wk1 : "";
+      var wkd2 = wk1 ? stAgg(S.L.filter(function (x) { return x.mk === wk1 && x._nl.wd !== "Sat" && x._nl.wd !== "Sun"; })) : null;
+      F.push({ s: "am", t: "Weekend " + (wkN || "trading"), d: S.wkd.n + " weekend trades: " + e(S.wkd.net) + "." + (wkd2 && wkd2.n ? " " + wkN + " on weekdays: " + wkd2.n + " trades, " + e(wkd2.net) + "." : "") + " Thinner market and wider spreads, so the same plan matters more.", go: wk1 && LAB_MKR.indexOf(wk1) >= 0 ? "Trade weekend " + wkN + " with the " + wkN + " plan: see \u201cTrade " + wkN + " like this\u201d in the rule lab." : "Use the same rules at the weekend as on weekdays.", imp: -S.wkd.net / 2 }); }
     if (S.rev.n >= 2) F.push({ s: S.rev.net < 0 ? "dn" : "am", t: "Trading straight after a loss", d: S.rev.n + " trades opened within 15 minutes of a loss: together " + e(S.rev.net) + "." + (S.flip ? " " + S.flip + " of them were a flip: the other way on the same market." : ""), go: "After a loss, stand up for 15 minutes. Then look again with a fresh chart.", imp: Math.max(0, -S.rev.net), rule: { k: "wait" } });
     var qr = stRule({ k: "quick" }), quick = stAgg(S.L.filter(function (x) { return qr.test(x) === false; }));
     if (quick.n >= 8 && quick.net <= -15) F.push({ s: "dn", t: "Quick closes cost you", d: quick.n + " trades you closed yourself within an hour (not by the stop or target): together " + e(quick.net) + ".", go: "Give a trade at least an hour unless the stop is hit: no early tap on the close button.", imp: -quick.net, rule: { k: "quick" } });
@@ -21845,17 +21857,21 @@ var PROG = (function () {
   }
   /* ---------------- Rules you can follow, measured on every trade ----------------
      A rule's test says per trade: true = followed, false = broken, null = does not apply. */
-  var ST_STREAK = [{ k: "quick" }, { k: "wait" }, { k: "hour", h0: 15, h1: 16 }, { k: "mk", mk: "BTCUSD" }, { k: "lock" }];
+  var ST_STREAK = [{ k: "quick" }, { k: "wait" }, { k: "hour", h0: 15, h1: 16 }, { k: "lock" }];
   function stRule(r) {
     var hh = function (h) { return ("0" + h).slice(-2) + ":00"; };
     if (r.k === "quick") return { name: "Hold at least 1 hour", short: "No quick close", why: "unless the stop or the target closes it", test: function (x) { return x.t1 - x.t0 >= 3600 || !!(x.rp && x.rp.stopped) || (x.tp != null && Math.abs(x.x - x.tp) <= Math.abs(x.e - x.tp) * 0.05); } };
-    if (r.k === "wait") return { name: "Wait 15 minutes after a loss", short: "15-min wait", test: function (x) { return !x._rev; } };
+    var mkN = r.mk ? (COSTS.name(r.mk) || r.mk) : "", on = function (x) { return !r.mk || x.mk === r.mk; }, exOf0 = function (x) { return (x.rp && x.rp.ex) || x.ex || null; };
+    if (r.k === "wait") return r.mk ? { name: mkN + ": wait 15 minutes after a loss before the next " + mkN + " trade", short: mkN + " 15-min wait", test: function (x) { return on(x) ? !x._rev : null; } } : { name: "Wait 15 minutes after a loss", short: "15-min wait", test: function (x) { return !x._rev; } };
+    if (r.k === "chase") return { name: (r.mk ? mkN + ": no" : "No") + " buy at the top or sell at the bottom of the last hour: wait for a pullback", short: (r.mk ? mkN + " " : "") + "no chase", why: "entry in the outer 15% of the last hour's range, your way", test: function (x) { var e = exOf0(x); return on(x) && e && e.chs != null ? e.chs < 0.85 : null; } };
+    if (r.k === "qhold") return { name: mkN + ": no close by hand in the first 15 minutes: let your stop or the +3R target close it", short: mkN + " hold 15 min", test: function (x) { return x.mk === r.mk ? x.t1 - x.t0 >= 900 || !!(x.rp && x.rp.stopped) || (x.tp != null && Math.abs(x.x - x.tp) <= Math.abs(x.e - x.tp) * 0.05) : null; } };
+    if (r.k === "wb") return { name: mkN + ": stop " + r.x + "R past the obvious level (same lot), target +3R", short: mkN + " stop +" + r.x + "R", why: "compared with the +3R target and your own stop, so only the extra room counts", test: function () { return null; } };
     if (r.k === "hour") return { name: "No new trades " + hh(r.h0) + "\u2013" + hh(r.h1), short: "Skip " + r.h0 + "\u2013" + r.h1 + "h", test: function (x) { var h = x._nl.h; return r.h1 > r.h0 ? !(h >= r.h0 && h < r.h1) : !(h >= r.h0 || h < r.h1); } };
     if (r.k === "mk") { var nm = COSTS.name(r.mk) || r.mk; return { name: "No " + nm, short: "No " + nm, test: function (x) { return x.mk !== r.mk; } }; }
     if (r.k === "wkd") return { name: "No weekend trades", short: "No weekends", test: function (x) { return x._nl.wd !== "Sat" && x._nl.wd !== "Sun"; } };
     if (r.k === "crowd") return { name: "At most 2 trades open at once", short: "Max 2 open", test: function (x) { return x._open < 2; } };
     if (r.k === "busy") return { name: "At most 5 trades a day", short: "Max 5 a day", test: function (x) { return x._dayN <= 5; } };
-    if (r.k === "flip") return { name: "No flip after a loss (other way, same market, within 15 min)", short: "No flip", test: function (x) { return !x._flip; } };
+    if (r.k === "flip") return r.mk ? { name: mkN + ": no flip after a loss (the other way within 15 min)", short: mkN + " no flip", test: function (x) { return on(x) ? !x._flip : null; } } : { name: "No flip after a loss (other way, same market, within 15 min)", short: "No flip", test: function (x) { return !x._flip; } };
     if (r.k === "max3") return { name: "At most 3 trades a day", short: "Max 3 a day", test: function (x) { return x._dayN <= 3; } };
     if (r.k === "dstop") return { name: "Stop for the day after " + r.n + " losses", short: "Stop after " + r.n + " losses", test: function (x) { return (x._dayLoss || 0) < r.n; } };
     if (r.k === "tp") return { name: "Fixed target at +" + r.x + "R", short: r.x + "R target", test: function (x) { return x.rp && x.rp.mfe >= r.x ? x.rp.taken >= r.x - 0.1 : null; } };
@@ -21920,7 +21936,7 @@ var PROG = (function () {
      A rule is active only when 15+ trades are affected, it adds over +0.5R, and it helps in both halves of your history. */
   var LAB_MIN = 15;
   function labCands(T) {
-    var C = [{ k: "wait" }, { k: "flip" }, { k: "wkd" }, { k: "crowd" }, { k: "busy" }, { k: "max3" }, { k: "dstop", n: 2 }, { k: "dstop", n: 3 }, { k: "quick" },
+    var C = [{ k: "wait" }, { k: "flip" }, { k: "chase" }, { k: "crowd" }, { k: "busy" }, { k: "max3" }, { k: "dstop", n: 2 }, { k: "dstop", n: 3 }, { k: "quick" },
       { k: "tp", x: 2 }, { k: "tp", x: 3 }, { k: "tp", x: 5 }, { k: "lock" }, { k: "be" },
       { k: "half", x: 1 }, { k: "half", x: 2 }, { k: "trail", x: 1 }, { k: "trail", x: 2 }, { k: "sw" }, { k: "sw", m: 1 }, { k: "sw", m: 1.5 }, { k: "swo3" }, { k: "swf" }, { k: "swh" }, { k: "sw3" }, { k: "sw13" }, { k: "tstop", h: 2 }, { k: "tstop", h: 4 }, { k: "c22" },
       { k: "tp", x: 1.5 }, { k: "tp", x: 4 }, { k: "b2" }, { k: "l2" }, { k: "ch" },
@@ -21928,15 +21944,25 @@ var PROG = (function () {
       { k: "bd1", tf: "lo" }, { k: "bd4", tf: "60" }, { k: "bw4", tf: "60" }];
     ["Mon", "Tue", "Wed", "Thu", "Fri"].forEach(function (w) { C.push({ k: "wd", wd: w }); });
     ST_HB.forEach(function (h) { C.push({ k: "hour", h0: h[0], h1: h[1] }); });
-    var mk = {}; T.forEach(function (x) { if (x.mk) mk[x.mk] = (mk[x.mk] || 0) + 1; }); Object.keys(mk).forEach(function (m) { if (mk[m] >= 5) C.push({ k: "mk", mk: m }); });
+    /* no "don't trade this market" or "no weekends" rules: a market that costs you gets rules for HOW to trade it (LAB_MKR) */
+    var mk = {}; T.forEach(function (x) { if (x.mk) mk[x.mk] = (mk[x.mk] || 0) + 1; });
+    LAB_MKR.forEach(function (m) { if ((mk[m] || 0) >= 5) labMkCands(m).forEach(function (sp) { C.push(sp); }); });
     return C;
   }
+  /** markets with their own "trade it like this" rules, tested only on that market's trades */
+  var LAB_MKR = ["BTCUSD"];
+  function labMkCands(m) { return [{ k: "flip", mk: m }, { k: "wait", mk: m }, { k: "chase", mk: m }, { k: "qhold", mk: m }, { k: "wb", mk: m, x: 0.25 }, { k: "wb", mk: m, x: 0.5 }]; }
   function labId(sp) { return sp.k + (sp.mk ? ":" + sp.mk : "") + (sp.h0 != null ? ":" + sp.h0 + "-" + sp.h1 : "") + (sp.n ? ":" + sp.n : "") + (sp.x ? ":" + sp.x : "") + (sp.h ? ":" + sp.h : "") + (sp.wd ? ":" + sp.wd : "") + (sp.m ? ":m" + sp.m : "") + (sp.tf ? ":" + sp.tf : ""); }
-  var LAB_EX = { tp: 1, lock: 1, be: 1, half: 1, trail: 1, sw: 1, tstop: 1, c22: 1, b2: 1, l2: 1, ch: 1, swo3: 1, swf: 1, swh: 1, sw3: 1, sw13: 1 };
+  var LAB_EX = { tp: 1, lock: 1, be: 1, half: 1, trail: 1, sw: 1, tstop: 1, c22: 1, b2: 1, l2: 1, ch: 1, swo3: 1, swf: 1, swh: 1, sw3: 1, sw13: 1, qhold: 1, wb: 1 };
   function labIsExit(sp) { return !!LAB_EX[sp.k]; }
   /** a management rule's result on one trade in R, or null when it would not have changed the trade */
   function labAlt(x, sp) { var rp = x.rp; if (!rp) return null;
     var e = rp.ex, chart = e && e.tp2 !== undefined;   /* reviews from v4.21.0 on replay these rules on the chart */
+    if (sp.mk && x.mk !== sp.mk) return null;
+    /* closed by hand within 15 minutes (not by the stop or TP): held to your first stop or +3R instead */
+    if (sp.k === "qhold") return chart && e.tp3 != null && stRule(sp).test(x) === false ? e.tp3 : null;
+    /* the stop further out, against the +3R target with your own stop, so the extra room is all that counts */
+    if (sp.k === "wb") { var w = e && e["wb" + Math.round(sp.x * 100)]; return w != null && e.tp3 != null && Math.abs(w - e.tp3) > 0.005 ? rp.taken + w - e.tp3 : null; }
     if (sp.k === "tp") return chart ? e["tp" + sp.x] : rp.mfe >= sp.x ? sp.x : null;
     if (sp.k === "lock") return chart ? e.lk : rp.lkOn && rp.lk != null ? rp.lk : null;
     if (sp.k === "be") return chart ? e.be : rp.beOn && rp.be != null ? rp.be : null;
@@ -21967,7 +21993,7 @@ var PROG = (function () {
        the other proven ones are shown as variants of it, right under it, so the list has no doubles */
     /* a plan that gives a target on every trade wins a near tie (within 2R) with one that only covers some trades: you
        always need a target to set, and a 1-2R gap between such plans flips from review to review */
-    var ex = res.filter(function (r) { return r.on && labIsExit(r.sp); }), best = ex[0] || null, full = function (r) { return r.n >= T.length * 0.9; };
+    var ex = res.filter(function (r) { return r.on && labIsExit(r.sp) && !r.sp.mk; }), best = ex[0] || null, full = function (r) { return r.n >= T.length * 0.9; };
     if (best && !full(best)) { var fb = ex.filter(full)[0]; if (fb && fb.dR >= best.dR - LAB_TIE) best = fb; }
     ex.forEach(function (r) { if (r === best) return; r.on = false; r.s = "alt"; r.vs = best; });
     var rk = function (r) { return r.on ? 0 : r.s === "alt" ? 1 : 2; };
@@ -21982,7 +22008,8 @@ var PROG = (function () {
     return '<div class="strules"><h4>Rules to follow now <span class="mu">(' + act.length + (tg ? ' + a target per market' : '') + ', proven on your ' + T.length + ' trades)</span></h4>' +
       (act.length ? '<ol>' + act.map(function (r) { return '<li><b>' + esc(r.R.name) + '</b> <span class="up">' + sg(r.dR) + '</span> <span class="mu">(' + stEur(r.dE) + ', ' + r.n + ' trades, both halves)</span></li>'; }).join("") + '</ol>' :
         '<div class="hmsm">None yet: no tested rule has proven itself on your trades.</div>') + tg +
-      '<div class="hmsm mu">Only these count. Your open trades are checked against them, and the big chart draws the target of that trade\'s market. Each market with ' + LAB_MIN + '+ trades gets its own test of every target plan; markets with fewer use the best plan over all your trades. Other ways to set the target that also helped show as <b>Variant</b> in the rule lab: you can only use one.</div></div>';
+      '<div class="hmsm mu">Only these count. Your open trades are checked against them, and the big chart draws the target of that trade\'s market. Each market with ' + LAB_MIN + '+ trades gets its own test of every target plan; markets with fewer use the best plan over all your trades. Other ways to set the target that also helped show as <b>Variant</b> in the rule lab: you can only use one.</div></div>' +
+      LAB_MKR.map(function (m) { return labMkHtml(T, m); }).join("");
   }
   function labStName(r) { return r.on ? "Active" : r.s === "alt" ? "Variant" : r.s === "mu" ? "Watching" : r.s === "am" ? "Not steady" : "Hurts"; }
   function labActive(T) { return labRun(T).filter(function (r) { return r.on; }); }
@@ -22025,6 +22052,36 @@ var PROG = (function () {
     return '<div class="sttgt"><h4>Target per market</h4><ul>' + ks.map(function (m) { var t = labTgtText(M[m]), c = t.indexOf(": ");
       return '<li><b>' + esc(t.slice(0, c + 1)) + '</b> ' + esc(t.slice(c + 2)) + '</li>'; }).join("") + '</ul></div>';
   }
+  /** "Trade <market> like this": the market's target plan plus its own rules, each with the lab's verdict, and its weekend vs
+      weekday result. Never "don't trade it": a market that costs money gets rules for how to trade it, tested on its trades. */
+  function labMkPlan(T, mk) {
+    T = T || []; var L = T.filter(function (x) { return x.mk === mk; }); if (!L.length) return null;
+    var rows = labRun(T).filter(function (r) { return r.sp.mk === mk; }), tq = labTargetFor(T, mk);
+    var we = function (x) { var w = (x._nl || stNl(x.t0)).wd; return w === "Sat" || w === "Sun"; };
+    return { mk: mk, name: COSTS.name(mk) || mk, n: L.length, all: stAgg(L), wkd: stAgg(L.filter(we)), wkday: stAgg(L.filter(function (x) { return !we(x); })), tq: tq, rows: rows };
+  }
+  function labMkStatus(r) { return r.on ? ["up", "Active"] : r.s === "mu" ? ["mu", "Watching, " + r.n + " of " + LAB_MIN + " trades"] : r.s === "am" ? ["am", "Helps, not steady yet"] : ["dn", "Hurts: not a rule"]; }
+  /** the plan as short lines (rules that hurt are left out): for the order card, feedback and Claude's notes */
+  function labMkLines(P) {
+    if (!P) return []; var o = [], q = P.tq, sg = function (v) { return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1) + "R"; };
+    if (q && q.r && q.r.sp.k === "tp") o.push({ s: q.src === "market" ? "up" : "mu", t: "Target +" + q.r.sp.x + "R", d: q.src === "market" ? "proven on your " + q.n + " " + P.name + " trades, " + sg(q.r.dR) : "the overall plan" });
+    else if (q && q.r) o.push({ s: q.src === "market" ? "up" : "mu", t: q.r.R.name, d: q.src === "market" ? "proven on your " + P.name + " trades, " + sg(q.r.dR) : "the overall plan" });
+    else if (q && q.src === "own") o.push({ s: "up", t: "No fixed target: exit your way", d: "every fixed target did worse on your " + P.name + " trades" });
+    P.rows.forEach(function (r) { if (r.s === "dn") return; var st = labMkStatus(r); o.push({ s: st[0], t: r.R.name.replace(P.name + ": ", ""), d: st[1] + (r.n ? ", " + sg(r.dR) + " on " + r.n + " trade" + (r.n === 1 ? "" : "s") : "") }); });
+    return o;
+  }
+  function labMkHtml(T, mk) {
+    var P = labMkPlan(T, mk); if (!P || !P.rows.length) return "";
+    var sg = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "R"; }, q = P.tq;
+    var li = [];
+    if (q) li.push('<li class="' + (q.src === "market" || q.src === "own" ? "up" : "mu") + '"><b>Target:</b> ' + esc(labTgtText(q).replace(/^[^:]*: /, "")) + ' <span class="pill ' + (q.src === "market" || q.src === "own" ? "ok" : "") + '">' + (q.src === "market" || q.src === "own" ? "Active" : "Overall plan") + '</span></li>');
+    P.rows.forEach(function (r) { var st = labMkStatus(r);
+      li.push('<li class="' + st[0] + '"><b>' + esc(r.R.name.replace(P.name + ": ", "")) + '</b> <span class="' + st[0] + '">' + st[1] + '</span>' + (r.n ? ' <span class="mu">(' + sg(r.dR) + ', ' + stEur(r.dE) + (r.R.why ? '; ' + esc(r.R.why) : '') + ')</span>' : ' <span class="mu">(no ' + esc(P.name) + ' trade broke it yet)</span>') + '</li>'); });
+    var w = P.wkd, d = P.wkday;
+    return '<div class="stmk"><h4>Trade ' + esc(P.name) + ' like this <span class="mu">(tested on your ' + P.n + ' ' + esc(P.name) + ' trades: ' + stEur(P.all.net) + ')</span></h4><ol>' + li.join("") + '</ol>' +
+      (w.n && d.n ? '<div class="hmsm">Weekend ' + w.n + ' trade' + (w.n === 1 ? "" : "s") + ' <b class="' + (w.net >= 0 ? "up" : "dn") + '">' + stEur(w.net) + '</b>, weekdays ' + d.n + ' <b class="' + (d.net >= 0 ? "up" : "dn") + '">' + stEur(d.net) + '</b>: the same plan on both.</div>' : '') +
+      '<div class="hmsm mu">These rules are tested only on your ' + esc(P.name) + ' trades and re-judged with every review. <b>Active</b> = ' + LAB_MIN + '+ trades changed, over +0.5R, better in both halves. <b>Watching</b> = it helped where it applied, but too few trades to call it proven. Rules that hurt are shown so you know, not to follow.</div></div>';
+  }
   /** remember the verdicts per review, to show what became active or was dropped since the last one */
   function labChanges(T, at) {
     var S = stGet(), M = S.lab || {}, res = labRun(T), cur = {}; res.forEach(function (r) { cur[r.id] = r.on ? 1 : 0; });
@@ -22054,7 +22111,7 @@ var PROG = (function () {
   /** the focus of each week, kept in tt_st (so every device shows the same one); picked once per week */
   function stFocus(T, now) {
     var S = stGet(), wk = stWeekKey(now || Date.now()), F = S.focus || {};
-    if (F[wk] && !F[wk].lab) delete F[wk];   /* a focus from before the rule lab is picked again */
+    if (F[wk] && (!F[wk].lab || (F[wk].spec && (F[wk].spec.k === "mk" || F[wk].spec.k === "wkd")))) delete F[wk];   /* also a "don't trade" pick from before v4.39.0 */   /* a focus from before the rule lab is picked again */
     if (!F[wk]) { var start = Date.parse(wk + "T00:00:00Z") / 1000, before = T.filter(function (x) { return x.t1 < start; }), pick = before.length >= 10 ? stPickRule(before) : null;
       if (!pick) return null; pick.lab = 1; F[wk] = pick; var ks = Object.keys(F).sort(); while (ks.length > 12) delete F[ks.shift()]; S.focus = F; stPut(S); }
     return { wk: wk, F: F };
@@ -22465,6 +22522,10 @@ var PROG = (function () {
     var KEPT = "Kept: nothing to do", rs = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "R"; }, sgn = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "R"; };
     var nowNl = stNlTime(Date.now() / 1000), nowH = +nowNl.slice(0, 2);
     act.forEach(function (r) { var k = r.sp.k, nm = r.R.name;
+      if (r.sp.mk && r.sp.mk !== o.mk) return;   /* another market's own rule */
+      if (k === "qhold") { C.push(mins >= 15 ? { s: "up", t: KEPT, d: nm + "." } : { s: "am", t: "Don't close this trade before " + stNlTime(o.t0 + 900), d: nm + ". Open " + mins + " min." }); return; }
+      if (k === "wb") { C.push({ s: "mu", t: "Nothing to do now", d: nm + ": for the next trade, place the stop that much past the level." }); return; }
+      if (r.sp.mk && r.R.test(x) == null) return;
       if (k === "quick") C.push(mins >= 60 ? { s: "up", t: KEPT, d: nm + ": open " + Math.floor(mins / 60) + "h " + (mins % 60) + "m." } : { s: "am", t: "Don't close this trade before " + stNlTime(o.t0 + 3600), d: nm + " (unless your stop or TP closes it). Open " + mins + " min." });
       else if (k === "tp") return;
       else if (k === "be") { if (o.r == null) return; C.push(o.mfe >= 1 ? (o.stopR != null && o.stopR >= -0.05 ? { s: "up", t: KEPT, d: nm + ": your stop is at " + rs(o.stopR) + "." } : { s: "am", t: "Move your stop to " + f(o.e) + " (break-even) now", d: nm + ". It reached +" + o.mfe.toFixed(1) + "R." }) : { s: "mu", t: "Nothing to do yet. At " + f(o.e + o.d * o.dist) + " (+1R) move your stop to " + f(o.e), d: nm + "." }); }

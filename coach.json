@@ -49,8 +49,14 @@
     },
     {
       "s": "am",
-      "t": "Watching: lock at +1.5R, fixed 3R, 15–16h, Bitcoin",
-      "d": "Good overall but not in both halves: lock +1R at +1.5R +9.6R (−7R in the second half), fixed +3R +9.0R (−3.7R in the first), half off at the swing with the rest at +3R +6.6R, no trades 15–16h +6.3R, no Bitcoin +4.8R, wait 15 minutes after a loss +2.1R.",
+      "t": "Trade Bitcoin like this",
+      "d": "Your 22 Bitcoin trades: −€96. The weekend is not the problem: 16 weekend trades −€37, 6 weekday trades (24–25 Dec) −€59. Proven: fixed +3R target, +11.2R. Still watching, too few trades to call proven yet, but all helped: stop 0.5R past the obvious level with the same lot +5.9R (11 trades), wait 15 minutes after a loss +4.3R (6), no flip after a stop +3.3R (5), no close by hand in the first 15 minutes +3.2R (3), no buy at the top or sell at the bottom of the last hour +2.9R (7). On your 14 Bitcoin trades that were not a flip or a chase, +3R with the wider stop would have made +11.9R, against −4.8R on all 22.",
+      "go": "On Bitcoin: TP at +3R, stop a bit past the level, wait for a pullback, no flip after a stop, and let the first 15 minutes play out. Chasing only hurts on Bitcoin: on all markets together, skipping those entries would have cost −9.7R."
+    },
+    {
+      "s": "am",
+      "t": "Watching: lock at +1.5R, fixed 3R, 15–16h",
+      "d": "Good overall but not in both halves: lock +1R at +1.5R +9.6R (−7R in the second half), fixed +3R +9.0R (−3.7R in the first), half off at the swing with the rest at +3R +6.6R, no trades 15–16h +6.3R, wait 15 minutes after a loss +2.1R.",
       "go": "Not rules yet. The lab checks them again every review."
     },
     {
