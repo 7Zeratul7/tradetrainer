@@ -788,7 +788,7 @@
   .stpkb{height:12px}.stpkt{height:100%;background:var(--bg3);border:1px solid var(--line);border-radius:4px;overflow:hidden}.stpkt b{display:block;height:100%}.stpkt b.up{background:var(--up)}.stpkt b.am{background:var(--amber)}.stpkt b.dn{background:var(--dn)}
   @media(max-width:620px){.stpkr{grid-template-columns:1fr 92px}.stpkb{grid-column:1/-1;grid-row:2}}
   .stmv{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12px}.stmv ul{margin:4px 0 0 16px}.stmv li{margin:2px 0}
-  .labst{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--bg3);color:var(--muted)}.labst.up{background:#12301f;color:var(--up)}.labst.dn{background:#331814;color:var(--dn)}.labst.am{background:#241a08;color:var(--amber)}.strules{margin-top:12px;padding:10px 12px;border:1px solid #20452f;border-left:4px solid var(--up);border-radius:10px;background:#0f1d16;font-size:13px;line-height:1.5}.strules h4{font-size:15px;color:var(--up);margin-bottom:4px}.strules h4 .mu{font-weight:400;font-size:12px}.strules ol{margin:4px 0 6px 20px}.strules li{margin:3px 0}.stmk{margin-top:10px;padding:10px 12px;border:1px solid #4a3a12;border-left:4px solid var(--amber);border-radius:10px;background:#1c170b;font-size:13px;line-height:1.5}.stmk h4{font-size:15px;color:var(--amber);margin-bottom:4px}.stmk h4 .mu{font-weight:400;font-size:12px}.stmk ol{margin:4px 0 6px 20px}.stmk li{margin:3px 0}
+  .labst{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--bg3);color:var(--muted)}.labst.up{background:#12301f;color:var(--up)}.labst.dn{background:#331814;color:var(--dn)}.labst.am{background:#241a08;color:var(--amber)}.strules{margin-top:12px;padding:10px 12px;border:1px solid #20452f;border-left:4px solid var(--up);border-radius:10px;background:#0f1d16;font-size:13px;line-height:1.5}.strules h4{font-size:15px;color:var(--up);margin-bottom:4px}.strules h4 .mu{font-weight:400;font-size:12px}.strules ol{margin:4px 0 6px 20px}.strules li{margin:3px 0}.stmkp{margin-top:10px;padding:10px 12px;border:1px solid #4a3a12;border-left:4px solid var(--amber);border-radius:10px;background:#1c170b;font-size:13px;line-height:1.5}.stmkp h4{font-size:15px;color:var(--amber);margin-bottom:4px}.stmkp h4 .mu{font-weight:400;font-size:12px}.stmkp ol{margin:4px 0 6px 20px}.stmkp li{margin:3px 0}
   .labst.alt{background:#12301f;color:var(--up);opacity:.6}
   .sthint{font-size:12px;color:var(--muted);margin-bottom:6px}
   .stopen{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px}
@@ -1265,7 +1265,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.39.0", build: "2027-01-01", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.40.0", build: "2027-01-01", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -22080,18 +22080,20 @@ var PROG = (function () {
     if (q && q.r && q.r.sp.k === "tp") o.push({ s: q.src === "market" ? "up" : "mu", t: "Target +" + q.r.sp.x + "R", d: q.src === "market" ? "proven on your " + q.n + " " + P.name + " trades, " + sg(q.r.dR) : "the overall plan" });
     else if (q && q.r) o.push({ s: q.src === "market" ? "up" : "mu", t: q.r.R.name, d: q.src === "market" ? "proven on your " + P.name + " trades, " + sg(q.r.dR) : "the overall plan" });
     else if (q && q.src === "own") o.push({ s: "up", t: "No fixed target: exit your way", d: "every fixed target did worse on your " + P.name + " trades" });
-    P.rows.forEach(function (r) { if (r.s === "dn") return; var st = labMkStatus(r); o.push({ s: st[0], t: r.R.name.replace(P.name + ": ", ""), d: st[1] + (r.n ? ", " + sg(r.dR) + " on " + r.n + " trade" + (r.n === 1 ? "" : "s") : "") }); });
+    var wbTop = P.rows.filter(function (r) { return r.sp.k === "wb" && r.s !== "dn"; })[0];   /* one stop distance: the better one */
+    P.rows.forEach(function (r) { if (r.s === "dn" || (r.sp.k === "wb" && r !== wbTop)) return; var st = labMkStatus(r); o.push({ s: st[0], t: labMkName(P, r), d: st[1] + (r.n ? ", " + sg(r.dR) : "") }); });
     return o;
   }
+  function labMkName(P, r) { var t = r.R.name.replace(P.name + ": ", ""); return t.charAt(0).toUpperCase() + t.slice(1); }
   function labMkHtml(T, mk) {
     var P = labMkPlan(T, mk); if (!P || !P.rows.length) return "";
     var sg = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "R"; }, q = P.tq;
     var li = [];
     if (q) li.push('<li class="' + (q.src === "market" || q.src === "own" ? "up" : "mu") + '"><b>Target:</b> ' + esc(labTgtText(q).replace(/^[^:]*: /, "")) + ' <span class="pill ' + (q.src === "market" || q.src === "own" ? "ok" : "") + '">' + (q.src === "market" || q.src === "own" ? "Active" : "Overall plan") + '</span></li>');
     P.rows.forEach(function (r) { var st = labMkStatus(r);
-      li.push('<li class="' + st[0] + '"><b>' + esc(r.R.name.replace(P.name + ": ", "")) + '</b> <span class="' + st[0] + '">' + st[1] + '</span>' + (r.n ? ' <span class="mu">(' + sg(r.dR) + ', ' + stEur(r.dE) + (r.R.why ? '; ' + esc(r.R.why) : '') + ')</span>' : ' <span class="mu">(no ' + esc(P.name) + ' trade broke it yet)</span>') + '</li>'); });
+      li.push('<li class="' + st[0] + '"><b>' + esc(labMkName(P, r)) + '</b> <span class="' + st[0] + '">' + st[1] + '</span>' + (r.n ? ' <span class="mu">(' + sg(r.dR) + ', ' + stEur(r.dE) + (r.R.why ? '; ' + esc(r.R.why) : '') + ')</span>' : ' <span class="mu">(no ' + esc(P.name) + ' trade broke it yet)</span>') + '</li>'); });
     var w = P.wkd, d = P.wkday;
-    return '<div class="stmk"><h4>Trade ' + esc(P.name) + ' like this <span class="mu">(tested on your ' + P.n + ' ' + esc(P.name) + ' trades: ' + stEur(P.all.net) + ')</span></h4><ol>' + li.join("") + '</ol>' +
+    return '<div class="stmkp"><h4>Trade ' + esc(P.name) + ' like this <span class="mu">(tested on your ' + P.n + ' ' + esc(P.name) + ' trades: ' + stEur(P.all.net) + ')</span></h4><ol>' + li.join("") + '</ol>' +
       (w.n && d.n ? '<div class="hmsm">Weekend ' + w.n + ' trade' + (w.n === 1 ? "" : "s") + ' <b class="' + (w.net >= 0 ? "up" : "dn") + '">' + stEur(w.net) + '</b>, weekdays ' + d.n + ' <b class="' + (d.net >= 0 ? "up" : "dn") + '">' + stEur(d.net) + '</b>: the same plan on both.</div>' : '') +
       '<div class="hmsm mu">These rules are tested only on your ' + esc(P.name) + ' trades and re-judged with every review. <b>Active</b> = ' + LAB_MIN + '+ trades changed, over +0.5R, better in both halves. <b>Watching</b> = it helped where it applied, but too few trades to call it proven. Rules that hurt are shown so you know, not to follow.</div></div>';
   }

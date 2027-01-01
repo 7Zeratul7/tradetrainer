@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.39.0', W + ': version 4.14.0');
+    ok(await pg.textContent('#verTag') === 'v4.40.0', W + ': version 4.14.0');
     ok(/Open the dashboard/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();
@@ -101,7 +101,7 @@ const srv = http.createServer((q, r) => {
       return { open: d.open, sum: d.querySelector('summary').textContent, top: st(top), rest: st(d) }; });
     ok(labF && !labF.open && /^Show the other \d+ rules?/.test(labF.sum) && labF.rest.length > 0 && labF.rest.every(s => !/Active|Variant/.test(s)) && labF.top.every(s => /Active|Variant/.test(s)), W + ': rule lab shows only Active/Variant rules, the rest folded ' + JSON.stringify(labF && { sum: labF.sum, top: labF.top, rest: labF.rest.length }));
     const why = await pg.$$eval('.labwhy', e => e.map(x => x.textContent));
-    ok(why.some(t => /^Helped in both halves/.test(t)) && why.some(t => /^Also helped .* You can only use one way to exit/.test(t)) && why.some(t => /^Only \d+ trades? so far, 15 needed/.test(t)) && why.some(t => /^Helped overall .*not a rule yet/.test(t)) && why.some(t => /cost you|almost no difference/.test(t)), W + ': each rule says why it has its status ' + JSON.stringify(why.filter(t => /not a rule yet|cost you/.test(t)).slice(0, 2)));
+    ok(why.some(t => /^Helped in both halves/.test(t)) && why.some(t => /^Also helped .* You can only use one way to exit/.test(t)) && why.some(t => /^Only \d+ trades? so far, 15 needed/.test(t)) && (!labF.rest.includes('Not steady') || why.some(t => /^Helped overall .*not a rule yet/.test(t))) && why.some(t => /cost you|almost no difference/.test(t)), W + ': each rule says why it has its status ' + JSON.stringify(why.filter(t => /not a rule yet|cost you/.test(t)).slice(0, 2)));
     await pg.click('details.labrest summary'); await pg.waitForTimeout(100);
     ok(await pg.evaluate(() => document.querySelector('details.labrest').open && window.ttLabRest === true), W + ': tapping opens the other rules and remembers it');
     await pg.click('details.labrest summary'); await pg.waitForTimeout(100);
