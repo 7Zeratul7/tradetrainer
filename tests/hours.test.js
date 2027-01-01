@@ -15,7 +15,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   };
   /* the pure state, at fixed moments */
   const pg = await open(1440, '2026-12-23T21:00:00Z');
-  ok(await pg.textContent('#verTag') === 'v4.40.0', 'version 4.12.0');
+  ok(await pg.textContent('#verTag') === 'v4.41.0', 'version 4.12.0');
   const L = await pg.evaluate(() => { const at = s => Date.parse(s), f = (m, t) => TT.hours.line(m, at(t)); return {
     gerWed: f('GER40', '2026-12-23T21:00:00Z'), goldThu: f('XAUUSD', '2026-12-24T10:00:00Z'), gerThu: f('GER40', '2026-12-24T10:00:00Z'), nqThu: f('NQ', '2026-12-24T10:00:00Z'),
     fxXmas: f('EURUSD', '2026-12-25T12:00:00Z'), btcXmas: f('BTCUSD', '2026-12-25T12:00:00Z'), goldNye: f('XAUUSD', '2026-12-31T12:00:00Z'), nqJan1: f('NQ', '2027-01-01T12:00:00Z'),
