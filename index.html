@@ -1265,7 +1265,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.37.1", build: "2026-12-31", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.38.0", build: "2026-12-31", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -21091,17 +21091,52 @@ var PROG = (function () {
       var p = P[d.positionId] || (P[d.positionId] = { id: String(d.positionId), sym: +d.symbolId, open: [], close: [] });
       (d.closePositionDetail ? p.close : p.open).push(d);
     });
+    /* stops per position in time order: a position that turned around (a bigger opposite order on a netting account, or
+       "Reverse") has the buy's stop first and the sell's stop later, so each leg takes the first stop on its own losing side */
+    var SL = {}, TP = {};
+    orders.slice().sort(function (a, z) { return (+((a.tradeData || {}).openTimestamp) || 0) - (+((z.tradeData || {}).openTimestamp) || 0); }).forEach(function (o) {
+      var id = o.positionId, at = +((o.tradeData || {}).openTimestamp) || 0, v = null, w = null; if (!id) return;
+      if (o.stopLoss > 0) v = +o.stopLoss; else if (o.relativeStopLoss > 0 && o.executionPrice > 0) v = +o.executionPrice - ((o.tradeData || {}).tradeSide === 2 ? -1 : 1) * o.relativeStopLoss / 1e5;
+      else if ((o.orderType === 4 || o.orderType === "STOP_LOSS_TAKE_PROFIT") && o.stopPrice > 0) v = +o.stopPrice;
+      if (o.takeProfit > 0) w = +o.takeProfit; else if ((o.orderType === 4 || o.orderType === "STOP_LOSS_TAKE_PROFIT") && o.limitPrice > 0) w = +o.limitPrice;
+      if (v != null) (SL[id] = SL[id] || []).push([at, v]); if (w != null) (TP[id] = TP[id] || []).push([at, w]);
+    });
     var out = [];
     Object.keys(P).forEach(function (k) {
       var p = P[k]; if (!p.close.length) return;   /* still open */
-      var o0 = p.open.slice().sort(function (a, z) { return a.executionTimestamp - z.executionTimestamp; })[0], c = p.close.slice().sort(function (a, z) { return a.executionTimestamp - z.executionTimestamp; });
-      var first = o0 || c[0], d = o0 ? (+o0.tradeSide === 1 ? 1 : -1) : (+c[0].tradeSide === 1 ? -1 : 1);
-      var vol = 0, pxv = 0, net = 0, gross = 0, cost = 0, md = 2;
-      c.forEach(function (x) { var D = x.closePositionDetail, v = +(D.closedVolume || x.filledVolume); md = D.moneyDigits != null ? +D.moneyDigits : x.moneyDigits != null ? +x.moneyDigits : 2;
-        var f = Math.pow(10, md); vol += v; pxv += v * x.executionPrice; gross += +D.grossProfit / f; cost += (+D.swap + +D.commission) / f; });
-      var mk = byId[p.sym] || null, entry = +(c[0].closePositionDetail.entryPrice || (o0 && o0.executionPrice)), cl = c[c.length - 1].closePositionDetail, bal = cl.balance != null ? +cl.balance / Math.pow(10, md) : null;
-      out.push({ id: p.id, mk: mk, sym: p.sym, d: d, t0: Math.floor(+(o0 ? o0.executionTimestamp : first.executionTimestamp) / 1000), t1: Math.floor(+c[c.length - 1].executionTimestamp / 1000),
-        e: entry, x: pxv / vol, vol: vol, net: +(gross + cost).toFixed(2), gross: +gross.toFixed(2), cost: +cost.toFixed(2), sl: sl[p.id] != null ? sl[p.id] : null, tp: tp[p.id] != null ? tp[p.id] : null, bal: bal != null ? +bal.toFixed(2) : null });
+      /* walk the deals in time order and cut the position into legs: a leg ends when the volume is back to zero, and an opposite
+         deal bigger than what was open closes this leg and opens the next one the other way. A plain position is one leg. */
+      var all = p.open.concat(p.close).sort(function (a, z) { return a.executionTimestamp - z.executionTimestamp || (a.closePositionDetail ? -1 : 1); });
+      var legs = [], cur = null, net = 0;
+      var start = function (d, px, t, v) { cur = { d: d, e: px, t0: t, vo: v, c: [] }; legs.push(cur); net = v; };
+      all.forEach(function (x) {
+        var s = +x.tradeSide === 1 ? 1 : -1, v = +x.filledVolume || +x.volume || 0, D = x.closePositionDetail;
+        if (D) {
+          var cv = +(D.closedVolume || v);
+          if (!cur) start(-s, +D.entryPrice || +x.executionPrice, null, cv);   /* its opening lies before what was read */
+          cur.c.push(x); net -= cv;
+          if (net <= 0) { cur.done = true; cur = null; net = 0; if (v - cv > 0) start(s, +x.executionPrice, x.executionTimestamp, v - cv); }
+        } else if (!cur) start(s, +x.executionPrice, x.executionTimestamp, v);
+        else if (s === cur.d) { cur.e = (cur.e * net + x.executionPrice * v) / (net + v); cur.vo += v; net += v; }   /* added to it */
+        else { net -= v; if (net <= 0) { cur.done = true; var r = -net; cur = null; net = 0; if (r > 0) start(s, +x.executionPrice, x.executionTimestamp, r); } }
+      });
+      var nL = legs.length; legs.forEach(function (L, i) { L.id = i === nL - 1 ? p.id : p.id + "-" + (i + 1); L.nx = legs[i + 1]; });   /* the last leg keeps the id: it is the one cTrader shows open */
+      legs = legs.filter(function (L) { return L.c.length; });
+      legs.forEach(function (L, li) {
+        var c = L.c, vol = 0, pxv = 0, net = 0, gross = 0, cost = 0, md = 2, d = L.d;
+        c.forEach(function (x) { var D = x.closePositionDetail, v = +(D.closedVolume || x.filledVolume); md = D.moneyDigits != null ? +D.moneyDigits : x.moneyDigits != null ? +x.moneyDigits : 2;
+          var f = Math.pow(10, md); vol += v; pxv += v * x.executionPrice; gross += +D.grossProfit / f; cost += (+D.swap + +D.commission) / f; });
+        var mk = byId[p.sym] || null, entry = nL > 1 ? L.e : +(c[0].closePositionDetail.entryPrice || L.e), cl = c[c.length - 1].closePositionDetail, bal = cl.balance != null ? +cl.balance / Math.pow(10, md) : null;
+        var t0 = L.t0 != null ? L.t0 : c[0].executionTimestamp, nx = L.nx, tEnd = nx && nx.t0 != null ? nx.t0 : Infinity;
+        var inLeg = function (q) { return q[0] >= t0 - 5000 && q[0] < tEnd; };
+        var stop = null, tgt = null;
+        if (nL > 1) {
+          (SL[p.id] || []).filter(inLeg).some(function (q) { if ((entry - q[1]) * d > 0) { stop = q[1]; return true; } return false; });
+          (TP[p.id] || []).filter(inLeg).some(function (q) { if ((q[1] - entry) * d > 0) { tgt = q[1]; return true; } return false; });
+        } else { stop = sl[p.id] != null ? sl[p.id] : null; tgt = tp[p.id] != null ? tp[p.id] : null; }
+        out.push({ id: L.id, mk: mk, sym: p.sym, d: d, t0: Math.floor(+t0 / 1000), t1: Math.floor(+c[c.length - 1].executionTimestamp / 1000),
+          e: entry, x: pxv / vol, vol: vol, net: +(gross + cost).toFixed(2), gross: +gross.toFixed(2), cost: +cost.toFixed(2), sl: stop, tp: tgt, bal: bal != null ? +bal.toFixed(2) : null });
+      });
     });
     return out.sort(function (a, z) { return a.t0 - z.t0; });
   }

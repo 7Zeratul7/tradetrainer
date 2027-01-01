@@ -58,7 +58,7 @@ const mock = (T0) => {
     await pg.goto('file://' + REPO + '/index.html');
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
-    ok(await pg.textContent('#verTag') === 'v4.37.1', W + ': version 4.10.0');
+    ok(await pg.textContent('#verTag') === 'v4.38.0', W + ': version 4.10.0');
     const bal = await pg.$('[data-acc="bal"]'); if (bal) { await bal.fill('485'); await pg.fill('[data-acc="risk"]', '2'); }
     await pg.click('[data-a="tr"]'); await pg.click('[data-td="30"]'); await pg.click('#trGo');
     await pg.waitForSelector('#trOut .ltable', { timeout: 60000 });
@@ -92,6 +92,15 @@ const mock = (T0) => {
       [{ orderId: 31, positionId: 300, orderType: 1, executionPrice: 2000, tradeData: { symbolId: 1, tradeSide: 1, openTimestamp: 1e12 } },
        { orderId: 32, positionId: 300, orderType: 'STOP_LOSS_TAKE_PROFIT', stopPrice: 1980, tradeData: { symbolId: 1, tradeSide: 2, openTimestamp: 1e12 + 1e4 } }], { 1: 'XAUUSD' }));
     ok(late.length === 1 && late[0].sl === 1980, W + ': a stop added after entry (stop-loss order) is found');
+    const rev = await pg.evaluate(() => TT.tr.positions(
+      [{ positionId: 400, symbolId: 2, executionTimestamp: 1e12, executionPrice: 7373.8, tradeSide: 1, dealStatus: 2, filledVolume: 25 },
+       { positionId: 400, symbolId: 2, executionTimestamp: 1e12 + 6e4, executionPrice: 7330, tradeSide: 2, dealStatus: 2, filledVolume: 75, closePositionDetail: { entryPrice: 7373.8, grossProfit: -1020, swap: 0, commission: -2, closedVolume: 25, moneyDigits: 2 } },
+       { positionId: 400, symbolId: 2, executionTimestamp: 1e12 + 9e6, executionPrice: 7268, tradeSide: 1, dealStatus: 2, filledVolume: 50, closePositionDetail: { entryPrice: 7330, grossProfit: 2880, swap: 0, commission: -4, closedVolume: 50, balance: 54820, moneyDigits: 2 } }],
+      [{ orderId: 41, positionId: 400, orderType: 1, executionPrice: 7373.8, stopLoss: 7351.1, takeProfit: 7400.7, tradeData: { symbolId: 2, tradeSide: 1, openTimestamp: 1e12 } },
+       { orderId: 42, positionId: 400, orderType: 1, executionPrice: 7330, tradeData: { symbolId: 2, tradeSide: 2, openTimestamp: 1e12 + 6e4 } },
+       { orderId: 43, positionId: 400, orderType: 'STOP_LOSS_TAKE_PROFIT', stopPrice: 7352, limitPrice: 7200, tradeData: { symbolId: 2, tradeSide: 1, openTimestamp: 1e12 + 12e4 } }], { 2: 'ES' }));
+    const rv = rev.map(x => [x.id, x.d, x.e, x.x, x.vol, x.sl, x.tp, x.net].join(' '));
+    ok(JSON.stringify(rv) === JSON.stringify(['400-1 1 7373.8 7330 25 7351.1 7400.7 -10.22', '400 -1 7330 7268 50 7352 7200 28.76']), W + ': a position that turned from buy to sell is two trades, each with its own side, entry, stop and money ' + JSON.stringify(rv));
     ok(/\+9\.40/.test(txt) || /\u2212?10\.80/.test(txt) || /€/.test(txt), W + ': net money shown');
     const rows = await pg.$$eval('#trOut .ltable', t => t[t.length - 1].innerText);
     ok(/closed early/.test(rows), W + ': the buy closed at +0.5R before a +2.35R move is "closed early"');
