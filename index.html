@@ -773,7 +773,7 @@
   .stfl{display:flex;flex-direction:column;gap:3px}.stfl span{font:700 10px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}.stfl b{font-size:16px;color:#efe2c8}.stfl i{font-style:normal;font-size:12.5px;color:#c9b99a}
   .stmeter{height:12px;background:#0006;border-radius:6px;overflow:hidden;margin-top:4px}.stmeter b{display:block;height:100%;border-radius:6px;background:var(--muted)}.stmeter b.up{background:var(--up)}.stmeter b.am{background:var(--amber)}.stmeter b.dn{background:var(--dn)}
   .stfn{margin-top:5px;font-size:13px}.stfn b{font-size:16px}.stfp{margin-top:6px;font-size:12px;line-height:1.6}.stfph span{color:var(--muted);display:inline-block;min-width:58px}
-  .stttf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 4px;font-size:13px}.stttf>span:first-child{color:var(--muted);margin-right:2px}.stttf button{min-width:44px;padding:5px 10px;border-radius:8px;border:1px solid var(--line,#444);background:transparent;color:inherit;font:inherit;cursor:pointer}.stttf button.on{background:#2d6cdf;border-color:#2d6cdf;color:#fff;font-weight:700}.stttf .mu{font-size:12px}.stchtf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 4px;font-size:12px}.stema{padding:4px 10px;border-radius:8px;border:1px solid #5aa9ff;background:transparent;color:#5aa9ff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.stema.on{background:#5aa9ff;color:#0e1116}.bigema{margin-left:6px}.sttgt{margin-top:8px}.sttgt h4{margin:0 0 4px;font-size:14px}.sttgt ul{margin:0;padding-left:18px;line-height:1.6;font-size:13px}.stfl2{margin-top:6px;font-size:13px}.stfl2 summary{cursor:pointer;color:var(--amber);text-decoration:underline}.stfl2 ul{margin:6px 0 0;padding-left:18px;line-height:1.5}.stfl2 li.up>b{color:var(--up)}.stfl2 li.dn>b{color:var(--dn)}.stfl2 li div{font-size:12px}
+  .stttf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 4px;font-size:13px}.stttf>span:first-child{color:var(--muted);margin-right:2px}.stttf button{min-width:44px;padding:5px 10px;border-radius:8px;border:1px solid var(--line,#444);background:transparent;color:inherit;font:inherit;cursor:pointer}.stttf button.on{background:#2d6cdf;border-color:#2d6cdf;color:#fff;font-weight:700}.stttf .mu{font-size:12px}.stchtf{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 4px;font-size:12px}.stema{padding:4px 10px;border-radius:8px;border:1px solid #5aa9ff;background:transparent;color:#5aa9ff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}.stema.on{background:#5aa9ff;color:#0e1116}.bigema{margin-left:6px}.sttgt{margin-top:8px}.sttgt h4{margin:0 0 4px;font-size:14px}.sttgt ul{margin:0;padding-left:18px;line-height:1.6;font-size:13px}.stfl2{margin-top:6px;font-size:13px}.labwhy{font-size:12px;color:var(--muted);font-weight:400;line-height:1.35;margin-top:2px;max-width:420px}.stfl2 summary{cursor:pointer;color:var(--amber);text-decoration:underline}.stfl2 ul{margin:6px 0 0;padding-left:18px;line-height:1.5}.stfl2 li.up>b{color:var(--up)}.stfl2 li.dn>b{color:var(--dn)}.stfl2 li div{font-size:12px}
   .stlock{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}.stlock>.hmsm{grid-column:1/-1}
   .stlr{border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:8px;background:var(--bg2);padding:8px 10px;font-size:12.5px;line-height:1.5}.stlr.up{border-left-color:var(--up)}.stlr.dn{border-left-color:var(--dn)}.stlr.am{border-left-color:var(--amber)}.stlr>b{font-size:13.5px}.stlr div{color:#c9ccd3;margin-top:3px}
   .stmap{border-collapse:separate;border-spacing:2px;font-size:11.5px;width:100%;min-width:520px}.stmap th{color:var(--muted);font-weight:600;padding:3px 4px;white-space:nowrap;text-align:center}.stmap tr th:first-child{text-align:left}
@@ -1265,7 +1265,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.38.0", build: "2026-12-31", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.39.0", build: "2027-01-01", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
@@ -21955,7 +21955,7 @@ var PROG = (function () {
     var sum = function (q, k) { return q.reduce(function (s, a) { return s + a[k]; }, 0); }, h = Math.floor(aff.length / 2), a1 = sum(aff.slice(0, h), "dR"), a2 = sum(aff.slice(h), "dR"), dR = sum(aff, "dR");
     var top = aff.reduce(function (m, q) { return Math.max(m, q.dR); }, 0), solo = dR - top > 0.5;   /* not carried by one lucky trade */
     var on = aff.length >= LAB_MIN && dR > 0.5 && a1 > 0 && a2 > 0 && solo;
-    return { sp: sp, id: labId(sp), R: R, n: aff.length, dR: dR, dE: sum(aff, "dE"), h1: a1, h2: a2, on: on, s: on ? "up" : aff.length < LAB_MIN ? "mu" : dR > 0.5 ? "am" : "dn" };
+    return { sp: sp, id: labId(sp), R: R, n: aff.length, dR: dR, dE: sum(aff, "dE"), h1: a1, h2: a2, top: top, on: on, s: on ? "up" : aff.length < LAB_MIN ? "mu" : dR > 0.5 ? "am" : "dn" };
   }
   /** every candidate, best first; cached per set of trades */
   var LAB_C = { key: "", res: null };
@@ -21983,6 +21983,19 @@ var PROG = (function () {
       (act.length ? '<ol>' + act.map(function (r) { return '<li><b>' + esc(r.R.name) + '</b> <span class="up">' + sg(r.dR) + '</span> <span class="mu">(' + stEur(r.dE) + ', ' + r.n + ' trades, both halves)</span></li>'; }).join("") + '</ol>' :
         '<div class="hmsm">None yet: no tested rule has proven itself on your trades.</div>') + tg +
       '<div class="hmsm mu">Only these count. Your open trades are checked against them, and the big chart draws the target of that trade\'s market. Each market with ' + LAB_MIN + '+ trades gets its own test of every target plan; markets with fewer use the best plan over all your trades. Other ways to set the target that also helped show as <b>Variant</b> in the rule lab: you can only use one.</div></div>';
+  }
+  /** the reason for a rule's status in plain words (shown under each rule in the lab) */
+  function labWhy(r) {
+    var sg = function (v) { return (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(1) + "R"; }, n = r.n + " trade" + (r.n === 1 ? "" : "s");
+    if (r.on) return "Helped in both halves of your history (" + sg(r.h1) + " then " + sg(r.h2) + ") on " + n + ", and still " + sg(r.dR - (r.top || 0)) + " without its single best trade.";
+    if (r.s === "alt") return "Also helped (" + sg(r.dR) + "), but " + (r.vs ? r.vs.R.name + " did better (" + sg(r.vs.dR) + ")" : "the active plan did better") + ". You can only use one way to exit, so only the best one counts.";
+    if (r.s === "mu") return "Only " + n + " so far, " + LAB_MIN + " needed before it can be judged" + (r.n ? " (so far " + sg(r.dR) + ")" : "") + ".";
+    if (r.s === "am") { var w = [];
+      if (r.h1 <= 0) w.push("it lost in the first half of your history (" + sg(r.h1) + ") and only helped in the second (" + sg(r.h2) + ")");
+      else if (r.h2 <= 0) w.push("it helped in the first half (" + sg(r.h1) + ") but lost in the second (" + sg(r.h2) + "), so it stopped working lately");
+      if (r.dR - (r.top || 0) <= 0.5) w.push("most of the gain is one trade (" + sg(r.top || 0) + "); without it only " + sg(r.dR - (r.top || 0)));
+      return "Helped overall (" + sg(r.dR) + "), but " + (w.length ? w.join(", and ") : "not steadily") + ". That can be luck, so it is not a rule yet."; }
+    return Math.abs(r.dR) <= 0.5 ? "Made almost no difference (" + sg(r.dR) + " over " + n + ")." : "Would have cost you " + sg(r.dR) + " over " + n + ": your own way did better.";
   }
   function labStName(r) { return r.on ? "Active" : r.s === "alt" ? "Variant" : r.s === "mu" ? "Watching" : r.s === "am" ? "Not steady" : "Hurts"; }
   function labActive(T) { return labRun(T).filter(function (r) { return r.on; }); }
@@ -22031,15 +22044,19 @@ var PROG = (function () {
     if (M.at !== at) { M = { at: at, prev: M.cur || null, cur: cur }; S.lab = M; stPut(S); }
     return M.prev || {};
   }
+  /* the other (not active, not variant) rules stay folded until tapped; window.ttLabRest keeps them open across re-draws while the app runs */
   function labHtml(T, at) {
     var res = labRun(T); if (!res.length) return "";
     var prev = labChanges(T, at), act = res.filter(function (r) { return r.on; });
     var row = function (r) { var was = prev[r.id], ch = was == null ? "" : was && !r.on ? ' <span class="dn">dropped</span>' : !was && r.on ? ' <span class="up">new</span>' : "";
-      return ['<span class="labst ' + r.s + '"' + (r.vs ? ' title="Also proven, but you can only use one exit plan: ' + esc(r.vs.R.name) + ' is better"' : '') + '>' + labStName(r) + '</span>' + ch, esc(r.R.name) + (r.sp.k === "quick" ? ' <span class="mu" title="Not replayable: counted by what the early closes made">*</span>' : ''),
+      return ['<span class="labst ' + r.s + '"' + (r.vs ? ' title="Also proven, but you can only use one exit plan: ' + esc(r.vs.R.name) + ' is better"' : '') + '>' + labStName(r) + '</span>' + ch, esc(r.R.name) + (r.sp.k === "quick" ? ' <span class="mu" title="Not replayable: counted by what the early closes made">*</span>' : '') + '<div class="labwhy">' + esc(labWhy(r)) + '</div>',
         r.n + (r.n < LAB_MIN ? ' <span class="mu">of ' + LAB_MIN + '</span>' : ''), '<b class="' + (r.dR >= 0 ? "up" : "dn") + '">' + (r.dR >= 0 ? "+" : "\u2212") + Math.abs(r.dR).toFixed(1) + 'R</b>', stEur(r.dE),
         '<span class="' + (r.h1 > 0 ? "up" : "dn") + '">' + (r.h1 >= 0 ? "+" : "\u2212") + Math.abs(r.h1).toFixed(1) + '</span> / <span class="' + (r.h2 > 0 ? "up" : "dn") + '">' + (r.h2 >= 0 ? "+" : "\u2212") + Math.abs(r.h2).toFixed(1) + '</span>']; };
     return '<div class="hmsm">' + (act.length ? '<b class="up">' + act.length + ' active rule' + (act.length === 1 ? "" : "s") + '</b>: these drive your streaks, the open-trade checks and the weekly focus.' : 'No rule has proven itself yet.') + ' ' + res.length + ' rules tested on ' + T.length + ' trades.' + (function () { var v = res.filter(function (r) { return r.s === "alt"; }).length; return v ? ' <b>Variant</b> = another way to place the target or stop that also helps, but less than the active one: you can only use one, so only the best counts (' + v + ' variant' + (v === 1 ? '' : 's') + ').' : ''; })() + '</div>' +
-      ltable(["Status", "Rule", "Trades", "Effect", "Money", "1st / 2nd half"], res.map(row)) +
+      (function () { var H = ["Status", "Rule", "Trades", "Effect", "Money", "1st / 2nd half"], top = res.filter(function (r) { return r.on || r.s === "alt"; }), rest = res.filter(function (r) { return !(r.on || r.s === "alt"); });
+        var cnt = function (s) { return rest.filter(function (r) { return r.s === s; }).length; }, parts = [["mu", "watching"], ["am", "not steady"], ["dn", "hurt"]].map(function (q) { var n = cnt(q[0]); return n ? n + " " + q[1] : ""; }).filter(Boolean);
+        return (top.length ? ltable(H, top.map(row)) : '<div class="hmsm mu">No active or variant rules yet.</div>') +
+          (rest.length ? '<details class="stfl2 labrest"' + (window.ttLabRest ? ' open' : '') + ' ontoggle="window.ttLabRest=this.open"><summary>Show the other ' + rest.length + ' rule' + (rest.length === 1 ? '' : 's') + (parts.length ? ' (' + parts.join(", ") + ')' : '') + '</summary>' + ltable(H, rest.map(row)) + '</details>' : ''); })() +
       '<div class="hmsm mu">Effect = what your result would have been with the rule, against what you did. Skip rules: the trades it would have stopped, turned around. Target, stop and trailing rules: replayed on the chart from your entry with your first stop, past your exit, until the rule\'s target or stop is hit (at most a day after your exit), so every trade counts. <b>Active</b> = ' + LAB_MIN + '+ trades affected, more than +0.5R even without its single best trade, and it helped in both halves of your history. Every review tests all rules again: a rule that stops helping is dropped, one that starts helping becomes active. * Hold 1 hour cannot be replayed: counted by what the early closes made. Half off, trailing, swing target, time stop and 22:00 rules show after your next review run.</div>';
   }
   /* ---------------- This week's focus: one rule, picked at the start of the week from your biggest leak until then ---------------- */
