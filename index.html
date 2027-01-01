@@ -703,6 +703,7 @@
   .hmday.stop{border-color:var(--dn);background:#231311}
   .hmlink{color:var(--amber);text-decoration:underline;font-size:inherit;padding:0 2px}
   .hmchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.hmchips:last-child{margin-bottom:0}
+  .sttp{margin:18px 0 6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}.sttpl{font-weight:700;margin-bottom:8px}.sttpc{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 4px}.sttpc label{display:flex;gap:6px;align-items:center;font-size:13px}.sttpc input{background:var(--bg3);color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:36px}
   .hmchip{border:1px solid var(--line);background:var(--bg3);border-radius:18px;padding:8px 12px;font-size:13px;font-weight:600;color:#cfd4dd;min-height:38px}
   .hmchip.on{border-color:var(--amber);background:#241a08;color:var(--amber)}
   .hmchip.up.on{border-color:var(--up);background:#12291d;color:var(--up)}.hmchip.dn.on{border-color:var(--dn);background:#2c1512;color:var(--dn)}
@@ -21016,7 +21017,7 @@ var PROG = (function () {
       });
     };
   }
-  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.hb = { side: hbSide, etf: hbEtf, etfCheck: hbEtfCheck, boardAt: trBoardAt }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, moveAlt: trMoveAlt, eurPx: trEurPx, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, tgt: function (T) { return labTargets(T); }, slRecord: function (l, px) { return slRecord(l, px); }, slFirst: function (q) { return slFirst(q); }, sto: function () { return STO; }, openOne: function (p, b, q) { return stOpenOne(p, b, q); }, openRules: function (o, T) { return stOpenRules(o, T, 1); }, openHtml: function (T) { return stOpenHtml(T); }, calc: function (T, d, n) { return stCalc(T, d, n); }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, trade: hrTradeNote, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
+  if (window.TT) { window.TT.big = { open: function (id) { bigOpen(id); }, close: function () { bigClose(); }, S: function () { return BIG; }, lines: function () { bigLines(); }, days: function (a) { bigDays(a); } }; window.TT.bx = { classify: hbClassify, sim: bxSim, nights: bxNights, run: bxRun, seed: bxSeed }; window.TT.hb = { side: hbSide, etf: hbEtf, etfCheck: hbEtfCheck, boardAt: trBoardAt }; window.TT.ck = { hour: hmHourChk, day: hmDayCtx, html: hmChecksHtml }; window.TT.tr = { seen: function (ids) { trSeenOpen(ids); }, positions: trPositions, replay: trReplay, moveAlt: trMoveAlt, eurPx: trEurPx, ftmo: trFtmo, send: trSend, auto: trAuto, A: function () { return TRA; } }; window.TT.live = CTL; window.TT.news = { check: hmNewsCheck, list: hmNewsList }; window.TT.st = { lab: function (T) { return labRun(T); }, tgt: function (T) { return labTargets(T); }, slRecord: function (l, px) { return slRecord(l, px); }, slFirst: function (q) { return slFirst(q); }, sto: function () { return STO; }, openOne: function (p, b, q) { return stOpenOne(p, b, q); }, openRules: function (o, T) { return stOpenRules(o, T, 1); }, openHtml: function (T) { return stOpenHtml(T); }, calc: function (T, d, n) { return stCalc(T, d, n); }, tpRange: function (p, n, f, t) { return stTpRange(p, n, f, t); }, tpFilter: function (T, p, n, f, t) { return stTpFilter(T, p, n, f, t); }, tp: function () { return ST_TPS; }, streaks: function (T) { stPrep(T); return stStreaks(T); }, slots: function (T) { return stSlots(T); }, focus: function (T, n) { stPrep(T); return stFocus(T, n); }, score: function (T, wk, sp) { return stFocusScore(T, wk, sp); }, week: function (k) { return stIsoWeek(k); }, show: function () { stShow(); } }; window.TT.hours = { state: hrState, line: hrLine, trade: hrTradeNote, check: hmHoursCheck, html: hmHoursHtml, hol: HR_HOL }; }   /* for the tests */
   /** everything saved, as one file to share: the bars, the account's contract figures and the spread estimates. No keys, no tokens. */
   function bxExport(say) {
     bxDb(function (db) {
@@ -21589,13 +21590,8 @@ var PROG = (function () {
     var A = stAgg(L), eq = [], c = 0, top = 0, dd = 0, peakAt = null;
     L.slice().sort(function (a, z) { return a.t1 - z.t1; }).forEach(function (x) { c += x.net; eq.push([x.t1, c, x]); if (c > top) { top = c; peakAt = x.t1; } dd = Math.max(dd, top - c); });
     var byDay = stGroup(L, function (x) { return stNl(x.t1).day; }); byDay.sort(function (a, z) { return a.k < z.k ? -1 : 1; });
-    var S = { L: L, A: A, eq: eq, peak: top, peakAt: peakAt, dd: dd, now: c, ddNow: top - c, days: byDay,
-      mk: stGroup(L, stMk).sort(function (a, z) { return z.a.net - a.a.net; }),
-      hb: stGroup(L, function (x) { return stHb(x._nl.h); }, ST_HB.map(function (h) { return h[2]; })),
-      wd: stGroup(L, function (x) { return x._nl.wd; }, ST_WD),
-      side: stGroup(L, function (x) { return x.d > 0 ? "Buy" : "Sell"; }, ["Buy", "Sell"]),
-      hold: stGroup(L, function (x) { var h = (x.t1 - x.t0) / 3600; return h < 0.25 ? "under 15 min" : h < 1 ? "15 min to 1 hour" : h < 4 ? "1 to 4 hours" : h < 24 ? "4 to 24 hours" : "over a day"; }, ["under 15 min", "15 min to 1 hour", "1 to 4 hours", "4 to 24 hours", "over a day"]),
-      wk: stGroup(L, function (x) { var d = new Date(x.t1 * 1000), m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7)); return m.toISOString().slice(0, 10); }).sort(function (a, z) { return a.k < z.k ? -1 : 1; }) };
+    var S = { L: L, A: A, eq: eq, peak: top, peakAt: peakAt, dd: dd, now: c, ddNow: top - c, days: byDay };
+    var Bk = stBreak(L); Object.keys(Bk).forEach(function (k) { S[k] = Bk[k]; });
     /* habits: a new trade within 15 minutes of a losing close (and flips: the other way on the same market), trades opened while two or more were open */
     var rev = [], flip = [], crowd = [], maxOpen = 0;
     L.forEach(function (x) { if (x._rev) { rev.push(x); if (x._flip) flip.push(x); } if (x._open >= 2) crowd.push(x); maxOpen = Math.max(maxOpen, x._open + 1); });
@@ -21769,6 +21765,61 @@ var PROG = (function () {
       .then(function (j) { ST_COACH.d = j && (j.headline || j.notes) ? j : null; }, function () {})
       .then(function () { ST_COACH.busy = false; cb(); });
   }
+  /* period buttons above the breakdown tables (per market, time of day, ...): All by default, not saved, so the app opens on All */
+  var ST_TP = [["all", "All"], ["today", "Today"], ["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["month", "This month"], ["lmonth", "Last month"], ["custom", "Custom"]];
+  var ST_TPS = { p: "all", from: "", to: "" };
+  /** [first day, last day] (Dutch dates, YYYY-MM-DD, both included) of a table period, or null for all. Pure: also used by the tests. */
+  function stTpRange(p, now, from, to) {
+    var today = stNl(Math.floor(now / 1000)).day, ym = today.slice(0, 7);
+    if (p === "today") return [today, today];
+    if (p === "7" || p === "30" || p === "90") return [stNl(Math.floor(now / 1000) - (+p - 1) * 86400).day, today];
+    if (p === "month") return [ym + "-01", today];
+    if (p === "lmonth") { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1; if (!m) { y--; m = 12; } var lm = y + "-" + (m < 10 ? "0" : "") + m; return [lm + "-01", lm + "-31"]; }
+    if (p === "custom") { var a = from || "0000-01-01", z = to || today; return a <= z ? [a, z] : [z, a]; }
+    return null;
+  }
+  /** trades closed inside the table period (by their Dutch close date) */
+  function stTpFilter(T, p, now, from, to) {
+    var r = stTpRange(p, now, from, to); if (!r) return (T || []).slice();
+    return (T || []).filter(function (x) { var d = stNl(x.t1).day; return d >= r[0] && d <= r[1]; });
+  }
+  /** the breakdown groups of a list of trades (they must have been through stPrep, for _nl) */
+  function stBreak(L) {
+    return {
+      mk: stGroup(L, stMk).sort(function (a, z) { return z.a.net - a.a.net; }),
+      hb: stGroup(L, function (x) { return stHb(x._nl.h); }, ST_HB.map(function (h) { return h[2]; })),
+      wd: stGroup(L, function (x) { return x._nl.wd; }, ST_WD),
+      side: stGroup(L, function (x) { return x.d > 0 ? "Buy" : "Sell"; }, ["Buy", "Sell"]),
+      hold: stGroup(L, function (x) { var h = (x.t1 - x.t0) / 3600; return h < 0.25 ? "under 15 min" : h < 1 ? "15 min to 1 hour" : h < 4 ? "1 to 4 hours" : h < 24 ? "4 to 24 hours" : "over a day"; }, ["under 15 min", "15 min to 1 hour", "1 to 4 hours", "4 to 24 hours", "over a day"]),
+      wk: stGroup(L, function (x) { var d = new Date(x.t1 * 1000), m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - (d.getUTCDay() + 6) % 7)); return m.toISOString().slice(0, 10); }).sort(function (a, z) { return a.k < z.k ? -1 : 1; }) };
+  }
+  function stTpDay(d) { return d ? +d.slice(8) + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+d.slice(5, 7) - 1] + " " + d.slice(0, 4) : ""; }
+  function stTabsHtml(T) {
+    var all = (T || []).slice().sort(function (a, z) { return a.t0 - z.t0; }); stPrep(all);
+    var now = Date.now(), P = ST_TPS, first = all.length ? stNl(all[0].t1).day : "", today = stNl(Math.floor(now / 1000)).day;
+    if (P.p === "custom") { if (!P.from) P.from = first || today; if (!P.to) P.to = today; }
+    var L = stTpFilter(all, P.p, now, P.from, P.to), r = stTpRange(P.p, now, P.from, P.to), B = stBreak(L), A = stAgg(L), o = [];
+    o.push('<div class="sttp"><div class="sttpl">Period for the tables below</div><div class="hmchips">' + ST_TP.map(function (b) { return '<button type="button" class="hmchip' + (b[0] === P.p ? " on" : "") + '" data-tp="' + b[0] + '">' + b[1] + '</button>'; }).join("") + '</div>' +
+      (P.p === "custom" ? '<div class="sttpc"><label>From <input type="date" id="stTpFrom" value="' + esc(P.from) + '" max="' + today + '"></label><label>To <input type="date" id="stTpTo" value="' + esc(P.to) + '" max="' + today + '"></label></div>' : '') +
+      '<div class="hmsm mu" id="stTpSum">' + (r ? stTpDay(r[0]) + (r[1] !== r[0] ? ' to ' + stTpDay(r[1] > today ? today : r[1]) : '') : 'All your trades') + ': <b>' + A.n + ' trade' + (A.n === 1 ? '' : 's') + '</b>' + (A.n ? ', <b class="' + (A.net >= 0 ? "up" : "dn") + '">' + stEur(A.net) + '</b>' : '') + ' (by close date, Dutch time; the "Show" buttons at the top don\'t change these tables)</div></div>');
+    if (!L.length) { o.push('<div class="hmsm mu">No trades closed in this period.</div>'); return o.join(""); }
+    o.push('<h4 class="bxh">Per market</h4>' + stTable("Market", B.mk));
+    o.push('<h4 class="bxh">Time of day <span class="mu">(Dutch time, when you opened)</span></h4>' + stTable("Opened", B.hb));
+    o.push('<h4 class="bxh">Day of the week</h4>' + stTable("Day", B.wd));
+    o.push('<h4 class="bxh">Buy or sell</h4>' + stTable("Side", B.side));
+    o.push('<h4 class="bxh">Holding time</h4>' + stTable("Held", B.hold));
+    if (B.wk.length > 1) o.push('<h4 class="bxh">Per week</h4>' + stTable("Week", B.wk.map(function (g) { return { k: "Week " + stIsoWeek(g.k) + " \u00b7 " + +g.k.slice(8) + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+g.k.slice(5, 7) - 1], a: g.a }; })));
+    return o.join("");
+  }
+  /** buttons and date fields of the table period: repaint only the tables, so the page does not jump */
+  function stTabsWire(T) {
+    var box = $("stTabs"); if (!box) return;
+    var again = function () { box.innerHTML = stTabsHtml(T); stTabsWire(T); };
+    [].forEach.call(box.querySelectorAll("[data-tp]"), function (b) { b.onclick = function () { ST_TPS.p = b.dataset.tp; again(); }; });
+    var f = $("stTpFrom"), t = $("stTpTo");
+    if (f) f.onchange = function () { ST_TPS.from = f.value; again(); };
+    if (t) t.onchange = function () { ST_TPS.to = t.value; again(); };
+  }
   function stHtml(res, days) {
     if (!res || !res.T || !res.T.length) return '<div class="hmwarn">No trades yet. Pick how far back above and press <b>Review my trades</b>: your stats are counted from it.</div>';
     var S = stCalc(res.T, days), A = S.A, o = [], tile = function (k, v, c, sub) { return '<div class="sttile"><span>' + k + '</span><b class="' + (c || "") + '">' + v + '</b>' + (sub ? '<i>' + sub + '</i>' : '') + '</div>'; };
@@ -21788,12 +21839,7 @@ var PROG = (function () {
     o.push('<h4 class="bxh">Best-slot map</h4>' + stSlotHtml(S.L));
     o.push('<h4 class="bxh">Stop and target moves <span class="mu">(logged by the app while it was open)</span></h4>' + stMovesHtml(S.L));
     o.push('<h4 class="bxh">What your numbers say</h4>' + stFbHtml(S.fb));
-    o.push('<h4 class="bxh">Per market</h4>' + stTable("Market", S.mk));
-    o.push('<h4 class="bxh">Time of day <span class="mu">(Dutch time, when you opened)</span></h4>' + stTable("Opened", S.hb));
-    o.push('<h4 class="bxh">Day of the week</h4>' + stTable("Day", S.wd));
-    o.push('<h4 class="bxh">Buy or sell</h4>' + stTable("Side", S.side));
-    o.push('<h4 class="bxh">Holding time</h4>' + stTable("Held", S.hold));
-    if (S.wk.length > 1) o.push('<h4 class="bxh">Per week</h4>' + stTable("Week", S.wk.map(function (g) { return { k: "Week " + stIsoWeek(g.k) + " \u00b7 " + +g.k.slice(8) + " " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][+g.k.slice(5, 7) - 1], a: g.a }; })));
+    o.push('<div id="stTabs">' + stTabsHtml(res.T) + '</div>');
     o.push('<div class="hmsm mu">From your last review (' + ctWhen(res.at) + '). Money is after commission and swap; "won" = closed in profit. Avg R uses your stop (or your usual risk when no stop was found). Small groups (under 10 trades) can be luck.</div>');
     return o.join("");
   }
@@ -21836,6 +21882,7 @@ var PROG = (function () {
     };
     go.onclick = function () { run(false); };
     now1.onclick = function () { run(true); };
+    if (res && res.T) stTabsWire(res.T);
     [].forEach.call(el.querySelectorAll("[data-sd]"), function (b) { b.onclick = function () { var T = stGet(); T.days = +b.dataset.sd; stPut(T); paintMyStats(); }; });
     stLoadCoach(function () { var c = $("stCoach"); if (c) c.outerHTML = stCoachHtml(res && res.T); });
     if (typeof trAuto === "function") trAuto();
