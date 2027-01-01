@@ -1116,6 +1116,13 @@ var SYNC = (function () {
       return api("POST", "/gists", { description: RDESC, public: false, files: { "README.md": { content: "Made by the Trade Trainer app. It holds your latest trade review so Claude can read it. The app rewrites it after each review." } } });
     }).then(function (g) { cfg.rgist = g.id; cfg.rowner = (g.owner && g.owner.login) || ""; saveCfg(); return g.id; });
   }
+  /** the file names the review gist holds now (from the gist list: names only, no contents), or null when that can't be read */
+  function realFiles(id) {
+    return api("GET", "/gists?per_page=100").then(function (list) {
+      var g = (list || []).filter(function (x) { return x.id === id; })[0];
+      return g && g.files ? Object.keys(g.files) : null;
+    }, function () { return null; });
+  }
   /** main: the review without price paths; paths: {position id: bars}. Resolves to the gist id, or null when nothing changed */
   function review(main, paths, force) {
     if (!on()) return Promise.reject(new Error("Sync is not connected on this device."));
@@ -1138,8 +1145,13 @@ var SYNC = (function () {
       var i = 0;
       var next = function () {   /* the price paths go first, one request each, and review.json last, so it never points at a file that is not there yet */
         if (i < files.length) { var f = files[i++], up = {}; up[f[0]] = { content: f[1] }; return api("PATCH", "/gists/" + id, { files: up }).then(next); }
-        var up = {}; up[RMAIN] = { content: mtxt }; gone.forEach(function (n) { up[n] = null; });
-        return api("PATCH", "/gists/" + id, { files: up });
+        /* old part files go only if the gist really holds them: GitHub refuses the whole write (422 Validation Failed) when asked
+           to delete a file that is not there, e.g. one another device already removed (cfg.rfiles is per device) */
+        var last = function (del) { var up = {}; up[RMAIN] = { content: mtxt }; del.forEach(function (n) { up[n] = null; }); return api("PATCH", "/gists/" + id, { files: up }); };
+        return realFiles(id).then(function (have) {
+          var del = have ? have.filter(function (n) { return /^review-(paths|trades)-\d+\.json$/.test(n) && !keep[n]; }) : gone;
+          return last(del).catch(function (e) { if (e.status !== 422 || !del.length) throw e; return last([]); });
+        });
       };
       return next();
     };
@@ -1253,7 +1265,7 @@ var SYNC = (function () {
 <script>
 /* Trade Trainer — version. Bump this when the file changes so a deployed
    copy can be identified from the UI, the page source, or the console. */
-var APP = { name: "Trade Trainer", version: "4.37.0", build: "2026-12-31", basis: "Al Brooks price action" };
+var APP = { name: "Trade Trainer", version: "4.37.1", build: "2026-12-31", basis: "Al Brooks price action" };
 
 /* =====================================================================
    TRADE TRAINER — market engine (Al Brooks price-action framework)
