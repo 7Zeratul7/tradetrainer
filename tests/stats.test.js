@@ -30,7 +30,7 @@ const srv = http.createServer((q, r) => {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.route('**/news.json*', r => r.fulfill({ status: 404, body: '' }));
     await pg.goto('http://localhost:' + port + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.39.0', W + ': version 4.14.0');
+    ok(await pg.textContent('#verTag') === 'v4.40.0', W + ': version 4.14.0');
     ok(/Open the dashboard/.test(await pg.textContent('#hmSt')), W + ': Trade screen offers My stats before any review');
     await pg.evaluate(([T, now]) => localStorage.setItem('tt_tr', JSON.stringify({ days: 30, last: { at: now * 1000, days: 30, T, risk: 2, bal: 500, cur: 'EUR' } })), [T, now]);
     await pg.reload();
@@ -102,6 +102,16 @@ const srv = http.createServer((q, r) => {
     ok(await pg.evaluate(() => document.querySelector('details.labrest').open && window.ttLabRest === true), W + ': tapping opens the other rules and remembers it');
     await pg.click('details.labrest summary'); await pg.waitForTimeout(100);
     const sw = await pg.$eval('#myStatsBody', e => e.scrollWidth <= e.clientWidth + 1); ok(sw, W + ': no sideways scroll on the page');
+    /* period buttons above the breakdown tables: All by default, Last month, Custom with dates */
+    ok(await pg.$eval('#stTabs [data-tp="all"]', b => b.classList.contains('on')) && /All your trades: 44 trades/.test(await pg.textContent('#stTpSum')), W + ': table period starts on All (44 trades)');
+    const R = await pg.evaluate(([T, now]) => { const st = TT.st, n = now * 1000; return { d7: st.tpRange('7', n), lm: st.tpRange('lmonth', Date.UTC(2027, 0, 1, 12)), jan: st.tpRange('lmonth', Date.UTC(2027, 1, 3, 12)), c: st.tpFilter(T, 'custom', n, '2026-12-01', '2026-12-05').length, sw: st.tpFilter(T, 'custom', n, '2026-12-05', '2026-12-01').length, all: st.tpFilter(T, 'all', n).length }; }, [T, now]);
+    ok(R.d7[0] === '2026-12-22' && R.d7[1] === '2026-12-28' && R.lm[0] === '2026-12-01' && R.lm[1] === '2026-12-31' && R.jan[0] === '2027-01-01' && R.c === 12 && R.sw === 12 && R.all === 44, W + ': period ranges and custom filter (' + JSON.stringify(R) + ')');
+    await pg.click('#stTabs [data-tp="custom"]');
+    await pg.fill('#stTpFrom', '2026-12-01'); await pg.dispatchEvent('#stTpFrom', 'change');
+    await pg.fill('#stTpTo', '2026-12-05'); await pg.dispatchEvent('#stTpTo', 'change');
+    const ct = (await pg.textContent('#stTabs')).replace(/\s+/g, ' ');
+    ok(/1 Dec 2026 to 5 Dec 2026: 12 trades/.test(ct) && /Per market/.test(ct) && /BTC/.test(ct) && !/Week 50/.test(ct), W + ': custom period redraws only the tables (' + ct.slice(0, 160) + ')');
+    await pg.click('#stTabs [data-tp="all"]');
     await pg.click('[data-sd="7"]');
     const t7 = (await pg.textContent('#stOut')).replace(/\s+/g, ' ');
     ok(/No trades closed in this period|TRADES/i.test(t7) && await pg.evaluate(() => JSON.parse(localStorage.tt_st).days === 7), W + ': period chip switches and is saved');
