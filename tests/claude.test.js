@@ -51,11 +51,12 @@ function github(pg, G) {
     G.calls.push(m + ' ' + u.pathname);
     const send = (o, st) => r.fulfill({ status: st || 200, contentType: 'application/json', body: JSON.stringify(o) });
     if (!/^Bearer ghp_/.test(q.headers()['authorization'] || '')) return send({ message: 'Bad credentials' }, 401);
-    if (m === 'GET' && u.pathname === '/gists') return send(Object.keys(G.gists).map(id => ({ id, description: G.gists[id].description, owner: { login: 'markbus7' } })));
+    if (m === 'GET' && u.pathname === '/gists') return send(Object.keys(G.gists).map(id => ({ id, description: G.gists[id].description, owner: { login: 'markbus7' }, files: Object.fromEntries(Object.keys(G.gists[id].files).map(k => [k, { filename: k }])) })));
     if (m === 'POST' && u.pathname === '/gists') { const id = 'g' + (++G.n); G.gists[id] = { description: body.description, files: {} }; Object.keys(body.files).forEach(k => G.gists[id].files[k] = body.files[k].content); return send({ id, owner: { login: 'markbus7' } }, 201); }
     const id = u.pathname.split('/')[2], g = G.gists[id];
     if (!g) return send({ message: 'Not Found' }, 404);
     if (m === 'GET') { const files = {}; Object.keys(g.files).forEach(k => files[k] = { filename: k, content: g.files[k], truncated: false }); return send({ id, files }); }
+    if (m === 'PATCH' && Object.keys(body.files).some(k => body.files[k] === null && !(k in g.files))) return send({ message: 'Validation Failed' }, 422);   /* like GitHub: deleting a file that is not there */
     if (m === 'PATCH') { G.sizes.push(JSON.stringify(body).length); Object.keys(body.files).forEach(k => { if (body.files[k] === null) delete g.files[k]; else g.files[k] = body.files[k].content; }); return send({ id }); }
     return send({}, 400);
   });
@@ -69,7 +70,7 @@ function github(pg, G) {
     await pg.route('**/board.json*', r => r.fulfill({ status: 404, body: '' }));
     await github(pg, G);
     await pg.goto('file://' + REPO + '/index.html');
-    ok(await pg.textContent('#verTag') === 'v4.37.0', W + ': version 4.13.0');
+    ok(await pg.textContent('#verTag') === 'v4.37.1', W + ': version 4.13.0');
     /* not synced: the review says how Claude could read it */
     await pg.evaluate(() => localStorage.setItem('tt_ctr', JSON.stringify({ id: 'x', secret: 'y', token: 't', host: 'live', last: { t: Date.now(), bal: 485, syms: {} } })));
     await pg.reload();
@@ -105,6 +106,14 @@ function github(pg, G) {
     const R2 = G.gists[rid].files, M2 = JSON.parse(R2['review.json']);
     ok(big[0] === rid && Math.max(...G.sizes) < 900000, W + ': big review sent in parts, each request under 900 KB (largest ' + Math.max(...G.sizes) + ')');
     ok(M2.path_files.length === 1 && !R2['review-paths-2.json'] && Object.keys(R2).every(k => /^(README\.md|review\.json|review-paths-1\.json)$/.test(k)), W + ': files left over from a bigger review are removed (' + Object.keys(R2).join(',') + ')');
+    /* another device already removed a part file this device still lists: the write must not fail with 422 */
+    const r3 = await pg.evaluate(async () => { const bars = []; for (let i = 0; i < 9000; i++) bars.push([1.7e9 + i * 300, 1.1, 1.1001, 1.0999, 1.1]); const p = {}; for (let i = 0; i < 3; i++) p['p' + i] = bars;
+      await SYNC.review({ kind: 'trade-review', trades: [{ id: 'p0' }], acct: {} }, p, true); return Object.keys(p).length; });
+    const n3 = Object.keys(G.gists[rid].files).filter(k => /^review-paths-/.test(k)).length;
+    delete G.gists[rid].files['review-paths-' + n3 + '.json'];   /* the other device's smaller review removed the last part */
+    const e3 = await pg.evaluate(() => SYNC.review({ kind: 'trade-review', trades: [{ id: 'p1' }], acct: {} }, { p1: [[1.7e9, 1.1, 1.1, 1.1, 1.1]] }, true).then(id => 'ok ' + id, e => 'err ' + e.message));
+    const R3 = G.gists[rid].files;
+    ok(n3 > 1 && /^ok /.test(e3) && JSON.parse(R3['review.json']).trades[0].id === 'p1' && Object.keys(R3).every(k => /^(README\.md|review\.json|review-paths-1\.json)$/.test(k)), W + ': a part file already removed by another device does not make GitHub refuse the review (' + e3 + ', ' + Object.keys(R3).join(',') + ')');
     await pg.click('#trClose');
     /* automatic: a review older than a day runs again in full by itself when the Trade screen opens, and goes up */
     await pg.evaluate(() => { const T = JSON.parse(localStorage.tt_tr); T.last.at = Date.now() - 25 * 36e5; delete T.last.full; localStorage.tt_tr = JSON.stringify(T); });
